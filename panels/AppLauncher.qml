@@ -9,10 +9,10 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Launcher estilo Spotlight.
-//   digitar = busca em todas as seções     Super+1 = All   Super+2/3/4... = só uma seção
-//   ←/→ = troca de seção   ↑/↓ = navega   Enter = ação   Shift+Enter = ação alternativa   Shift+Delete = apagar
-//   Esc = limpa a busca (ou fecha, se já estiver vazia)
+// Spotlight-style launcher.
+//   typing = searches every section     Super+1 = All   Super+2/3/4... = a single section
+//   ←/→ = switch section   ↑/↓ = navigate   Enter = action   Shift+Enter = alternate action   Shift+Delete = delete
+//   Esc = clears the search (or closes, if it's already empty)
 Scope {
     // qs ipc call launcher toggle | open | close | clipboard
     IpcHandler {
@@ -22,7 +22,7 @@ Scope {
         function open(): void { Launcher.show(0); }
         function close(): void { Launcher.close(); }
         function clipboard(): void { Launcher.showSection("clipboard"); }
-        // Genérico: qs ipc call launcher section apps
+        // Generic: qs ipc call launcher section apps
         function section(key: string): void { Launcher.showSection(key); }
     }
 
@@ -49,17 +49,17 @@ Scope {
             readonly property int rowHeight: 44
             readonly property int headerHeight: 28
 
-            // Recalcula a cada letra, a cada troca de filtro, e quando os dados
-            // das seções mudam (ex.: uma cópia nova no clipboard).
+            // Recalculated on every keystroke, every filter change, and when the
+            // sections' data changes (e.g. a new copy in the clipboard).
             readonly property var results: Launcher.results(search.text)
             readonly property var current: results[list.currentIndex] ?? null
-            // Sem item selecionado (lista vazia) mas com uma seção filtrada: a prévia
-            // continua sendo a daquela seção (ex.: "Nenhuma notificação" + Não perturbe).
+            // No selected item (empty list) but a filtered section: the preview
+            // is still that section's (e.g. "Nenhuma notificação" + Do not disturb).
             readonly property var currentProvider: current
                 ? Launcher.providers[current.providerIndex]
                 : (Launcher.filter > 0 ? Launcher.providers[Launcher.filter - 1] : null)
 
-            // ===== Navegação (pulando os cabeçalhos) =====
+            // ===== Navigation (skipping the headers) =====
             function firstSelectable(): int {
                 return results.findIndex(r => !r.header);
             }
@@ -77,10 +77,10 @@ Scope {
                 }
             }
 
-            // Lista mudou (digitou, trocou filtro): seleção volta pro primeiro item.
+            // List changed (typed, switched filter): selection goes back to the first item.
             onResultsChanged: list.currentIndex = firstSelectable()
 
-            // ===== Fundo: clicar fora fecha =====
+            // ===== Background: clicking outside closes =====
             Rectangle {
                 anchors.fill: parent
                 color: Qt.alpha("black", 0.3)
@@ -93,12 +93,12 @@ Scope {
                 }
             }
 
-            // ===== Painel =====
+            // ===== Panel =====
             Rectangle {
                 id: panel
 
-                // A BORDA DE BAIXO fica fixa (é onde está a busca); o painel tem
-                // altura fixa, então nada pula de lugar enquanto você digita.
+                // The BOTTOM EDGE stays fixed (that's where the search is); the panel has
+                // a fixed height, so nothing jumps around while you type.
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 // y: parent.height * 0.66 - height
@@ -118,19 +118,19 @@ Scope {
                     NumberAnimation { target: panel; property: "scale"; to: 1; duration: Theme.anim.normal; easing.type: Easing.OutCubic }
                 }
 
-                MouseArea { anchors.fill: parent } // clique dentro não fecha
+                MouseArea { anchors.fill: parent } // clicking inside doesn't close
 
                 ColumnLayout {
                     anchors { fill: parent; margins: Theme.spacing.md }
                     spacing: Theme.spacing.sm
 
-                    // ===== Resultados + prévia =====
+                    // ===== Results + preview =====
                     RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         spacing: Theme.spacing.md
 
-                        // Lista de items
+                        // Item list
                         ListView {
                             id: list
 
@@ -139,8 +139,8 @@ Scope {
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
 
-                            // objectProp "key": o ScriptModel reconhece "o mesmo item"
-                            // entre uma busca e outra pela chave (e não recria à toa).
+                            // objectProp "key": the ScriptModel recognizes "the same item"
+                            // between searches by its key (and doesn't recreate it needlessly).
                             model: ScriptModel {
                                 values: window.results
                                 objectProp: "key"
@@ -167,7 +167,7 @@ Scope {
                                 width: ListView.view.width
                                 height: isHeader ? window.headerHeight : window.rowHeight
 
-                                // --- Cabeçalho de seção ---
+                                // --- Section header ---
                                 RowLayout {
                                     visible: row.isHeader
                                     anchors { fill: parent; leftMargin: Theme.spacing.sm; topMargin: Theme.spacing.sm }
@@ -239,13 +239,13 @@ Scope {
                                     enabled: !row.isHeader
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    // Só segue o mouse quando ele SE MEXE (ver lição do launcher)
+                                    // Only follows the mouse when it MOVES (otherwise typing under a still cursor would jump the selection)
                                     onPositionChanged: list.currentIndex = row.index
                                     onClicked: mouse => Launcher.activate(row.modelData, mouse.modifiers & Qt.ShiftModifier)
                                 }
                             }
 
-                            // Nada encontrado
+                            // Nothing found
                             BarText {
                                 anchors.centerIn: parent
                                 visible: list.count === 0
@@ -255,14 +255,14 @@ Scope {
                             }
                         }
 
-                        // Separador
+                        // Separator
                         Rectangle {
                             Layout.fillHeight: true
                             implicitWidth: 1
                             color: Qt.alpha(Theme.colors.outline, 0.3)
                         }
 
-                        // Prévia: o provedor do item selecionado decide o que mostrar
+                        // Preview: the selected item's provider decides what to show
                         Loader {
                             id: preview
                             Layout.fillWidth: true
@@ -271,7 +271,7 @@ Scope {
                             sourceComponent: window.currentProvider?.preview ?? null
                         }
 
-                        // O Loader cria o componente; o Binding entrega o item atual pra ele.
+                        // The Loader creates the component; the Binding hands it the current item.
                         Binding {
                             target: preview.item
                             property: "entry"
@@ -280,20 +280,20 @@ Scope {
                         }
                     }
 
-                    // ===== Separador entre as listas e a parte de baixo =====
+                    // ===== Separator between the lists and the bottom part =====
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 1
-                        color: Qt.alpha(Theme.colors.outline, 0.3) // mesma cor do separador vertical
+                        color: Qt.alpha(Theme.colors.outline, 0.3) // same color as the vertical separator
                     }
 
-                    // ===== Abas + dicas =====
+                    // ===== Tabs + hints =====
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Theme.spacing.sm
 
                         Repeater {
-                            // [Tudo, Apps, Clipboard, ...]
+                            // [All, Apps, Clipboard, ...]
                             model: [{ name: "All", icon: "search" }]
                                 .concat(Launcher.providers.map(p => ({ name: p.name, icon: p.icon })))
 
@@ -329,7 +329,7 @@ Scope {
                                         color: tab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
                                     }
                                     BarText {
-                                        text: `|${tab.index + 1}` // abas numeradas a partir de 1
+                                        text: `|${tab.index + 1}` // tabs numbered from 1
                                         bold: false
                                         font.pixelSize: Theme.font.size.small
                                         color: Theme.colors.outline
@@ -356,7 +356,7 @@ Scope {
                         }
                     }
 
-                    // ===== Busca (embaixo) =====
+                    // ===== Search (at the bottom) =====
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: 44
@@ -404,7 +404,7 @@ Scope {
                                         if (search.text !== "") search.text = "";
                                         else Launcher.close();
                                     } else if (!shift && !ctrl && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
-                                        // ←/→ trocam de seção (o cursor do texto ainda anda com Home/End e mouse)
+                                        // ←/→ switch sections (the text cursor still moves with Home/End and the mouse)
                                         Launcher.cycleFilter(event.key === Qt.Key_Right ? 1 : -1);
                                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                         Launcher.activate(window.current, shift);
@@ -415,7 +415,7 @@ Scope {
                                     } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && event.key === Qt.Key_K)) {
                                         window.move(-1);
                                     } else {
-                                        return; // tecla normal: o TextInput escreve
+                                        return; // regular key: the TextInput types it
                                     }
                                     event.accepted = true;
                                 }

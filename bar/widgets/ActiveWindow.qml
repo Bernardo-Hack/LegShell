@@ -6,28 +6,28 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 
-// Ícone do app + título da janela focada.
-// Título comprido é cortado com "…" e rola quando passa o mouse.
+// App icon + title of the focused window.
+// Long titles are cut with "…" and scroll on hover.
 RowLayout {
     id: root
 
     property int maxWidth: 300
 
-    // Janela focada (null se não tiver nenhuma).
-    // Usa o protocolo Wayland de toplevels em vez do Hyprland.activeToplevel,
-    // porque esse último só é preenchido no PRIMEIRO evento de foco, e depois
-    // de cada reload a barra ficaria vazia até você trocar de janela.
+    // Focused window (null if there is none).
+    // Uses the Wayland toplevel protocol instead of Hyprland.activeToplevel,
+    // because the latter is only filled on the FIRST focus event, so after
+    // every reload the bar would stay empty until you switched windows.
     readonly property Toplevel toplevel: ToplevelManager.activeToplevel
 
-    // "?." e "??": se algo no caminho for null, cai no valor padrão em vez de dar erro.
+    // "?." and "??": if anything along the path is null, fall back to the default instead of erroring.
     readonly property string title: toplevel?.title ?? ""
     readonly property string appId: toplevel?.appId ?? ""
 
-    // appId ("firefox", "kitty"...) → arquivo .desktop → nome do ícone → caminho da imagem.
+    // appId ("firefox", "kitty"...) → .desktop file → icon name → image path.
     readonly property DesktopEntry entry: appId ? DesktopEntries.heuristicLookup(appId) : null
     readonly property string iconSource: Quickshell.iconPath(entry?.icon ?? appId, true)
 
-    // Some da barra quando não tem janela (e o layout fecha o espaço).
+    // Hidden from the bar when there is no window (and the layout closes the gap).
     visible: title !== ""
     spacing: Theme.spacing.sm
 
@@ -37,7 +37,7 @@ RowLayout {
         implicitSize: 16
     }
 
-    // "Janela" que recorta o título (clip) quando ele é maior que maxWidth.
+    // "Window" that clips the title when it is wider than maxWidth.
     Item {
         id: titleBox
 
@@ -52,7 +52,7 @@ RowLayout {
             text: root.title
             bold: false
 
-            // Sem hover: largura da caixa + "…".  Com hover: largura total, pra poder rolar.
+            // No hover: box width + "…".  On hover: full width, so it can scroll.
             width: hover.hovered ? implicitWidth : titleBox.width
             elide: Text.ElideRight
         }
@@ -62,7 +62,7 @@ RowLayout {
             cursorShape: titleBox.overflow > 0 ? Qt.SizeHorCursor : Qt.ArrowCursor
         }
 
-        // Letreiro: espera → rola até o fim → espera → volta. Repete enquanto tiver hover.
+        // Marquee: wait → scroll to the end → wait → go back. Repeats while hovered.
         SequentialAnimation {
             running: hover.hovered && titleBox.overflow > 0
             loops: Animation.Infinite
@@ -71,7 +71,7 @@ RowLayout {
             NumberAnimation {
                 target: titleText; property: "x"
                 to: -titleBox.overflow
-                duration: Math.max(0, titleBox.overflow) * 20 // ~50px por segundo (nunca negativo)
+                duration: Math.max(0, titleBox.overflow) * 20 // ~50px per second (never negative)
             }
             PauseAnimation { duration: 1000 }
             NumberAnimation {
@@ -81,7 +81,7 @@ RowLayout {
                 easing.type: Easing.OutCubic
             }
 
-            // Saiu o mouse no meio da rolagem: volta o texto pro começo.
+            // Mouse left mid-scroll: send the text back to the start.
             onRunningChanged: if (!running) titleText.x = 0
         }
     }

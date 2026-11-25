@@ -4,27 +4,27 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Histórico do clipboard, guardado pelo cliphist (~/.cache/cliphist/db).
+// Clipboard history, stored by cliphist (~/.cache/cliphist/db).
 //
-// Quem GRAVA o histórico é o cliphist.service (systemd, fora da shell):
+// The history is RECORDED by cliphist.service (systemd, outside the shell):
 //   wl-paste --watch cliphist store
-// Assim o histórico continua sendo gravado mesmo com a shell parada/reiniciando.
+// So the history keeps being recorded even while the shell is stopped/restarting.
 // (systemctl --user enable --now cliphist.service)
 //
-// Aqui a gente só LÊ e age sobre ele:
-//   cliphist list     → lista o histórico (mais novo primeiro)
-//   cliphist decode N → devolve o conteúdo completo do item N
+// Here we only READ it and act on it:
+//   cliphist list     → lists the history (newest first)
+//   cliphist decode N → returns the full content of item N
 //
-// A lista é relida quando o launcher abre (services/Launcher.qml), que é
-// quando ela aparece na tela.
+// The list is re-read when the launcher opens (services/Launcher.qml), which is
+// when it shows up on screen.
 Singleton {
     id: root
 
-    // [{ id: "12", text: "prévia (até 100 chars)", isImage: false, info: "" }]
+    // [{ id: "12", text: "preview (up to 100 chars)", isImage: false, info: "" }]
     property var entries: []
 
-    // ===== Lista =====
-    // Várias mudanças seguidas → uma leitura só (espera 150ms de "silêncio").
+    // ===== List =====
+    // Several changes in a row → a single read (waits for 150ms of "silence").
     Timer {
         id: refreshDelay
         interval: 150
@@ -44,7 +44,7 @@ Singleton {
                 root.entries = text.split("\n").filter(l => l.includes("\t")).map(line => {
                     const tab = line.indexOf("\t");
                     const preview = line.slice(tab + 1);
-                    // Imagens aparecem como "[[ binary data 1.2 MiB png 1920x1080 ]]"
+                    // Images show up as "[[ binary data 1.2 MiB png 1920x1080 ]]"
                     const img = preview.match(/^\[\[ binary data (.*) \]\]$/);
                     return {
                         id: line.slice(0, tab),
@@ -57,17 +57,17 @@ Singleton {
         }
     }
 
-    // ===== Ações =====
-    // O id vem do próprio cliphist, mas conferimos que é só número antes de
-    // colocar num comando de shell.
+    // ===== Actions =====
+    // The id comes from cliphist itself, but we check it's only digits before
+    // putting it in a shell command.
     function valid(id: string): bool {
         return /^\d+$/.test(id);
     }
 
-    // O wl-copy fica rodando em segundo plano pra "segurar" o conteúdo copiado.
-    // Se ele nascesse dentro do serviço da shell, morreria quando a shell
-    // reiniciasse (o systemd mata o grupo de processos inteiro) e o clipboard
-    // ficaria vazio. "systemd-run --scope" cria um grupo próprio pra ele (~3ms).
+    // wl-copy keeps running in the background to "hold" the copied content.
+    // If it were born inside the shell's service, it would die when the shell
+    // restarted (systemd kills the whole process group) and the clipboard
+    // would be empty. "systemd-run --scope" gives it its own group (~3ms).
     readonly property var ownScope: ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--"]
 
     function copy(id: string) {
@@ -75,8 +75,8 @@ Singleton {
         Quickshell.execDetached([...ownScope, "sh", "-c", 'cliphist decode "$1" | wl-copy', "sh", id]);
     }
 
-    // Copia e manda Ctrl+V pra janela que estava com foco (Ctrl+Shift+V em terminais).
-    // O sleep dá tempo do launcher fechar e o foco voltar pra janela.
+    // Copies and sends Ctrl+V to the window that had focus (Ctrl+Shift+V in terminals).
+    // The sleep gives the launcher time to close and focus to return to the window.
     function paste(id: string) {
         if (!valid(id)) return;
         const lua = `
@@ -91,9 +91,9 @@ Singleton {
 
     function remove(id: string) {
         if (!valid(id)) return;
-        // "cliphist delete" lê linhas no formato do "list" (id<TAB>prévia)
+        // "cliphist delete" reads lines in the "list" format (id<TAB>preview)
         Quickshell.execDetached(["sh", "-c", 'printf "%s\\t\\n" "$1" | cliphist delete', "sh", id]);
-        entries = entries.filter(e => e.id !== id); // some da tela na hora
+        entries = entries.filter(e => e.id !== id); // disappears from the screen right away
         refreshDelay.restart();
     }
 

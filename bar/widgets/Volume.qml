@@ -4,8 +4,8 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Volume da saída padrão.
-//   rolar = ±5%   |   clique = mudo   |   clique direito = pavucontrol
+// Volume of the default output.
+//   scroll = ±5%   |   click = mute   |   right click = pavucontrol
 BarItem {
     icon: {
         if (Audio.muted || Audio.percent === 0) return "volume-x";
@@ -22,7 +22,7 @@ BarItem {
     onScrolled: steps => Audio.changeVolume(steps * 0.05)
     onClicked: mouse => {
         if (mouse.button === Qt.RightButton)
-            // "uwsm app": vira unidade própria do systemd, e não morre se a shell reiniciar
+            // "uwsm app": becomes its own systemd unit, so it survives a shell restart
             Quickshell.execDetached(["uwsm", "app", "--", "pavucontrol"]);
         else
             Audio.toggleMute();

@@ -8,8 +8,8 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Popups de notificação no canto inferior esquerdo (como no seu Noctalia),
-// no monitor com foco. Mais nova em cima.
+// Notification popups in the bottom-left corner (like in Noctalia),
+// on the focused monitor. Newest on top.
 Scope {
     // qs ipc call notifications toggle | dnd | clear
     IpcHandler {
@@ -35,12 +35,12 @@ Scope {
             bottom: 8
         }
 
-        // A janela tem exatamente o tamanho dos cartões: fora deles, o clique
-        // passa direto pras janelas de baixo.
+        // The window is exactly the size of the cards: outside them, clicks
+        // go straight through to the windows below.
         implicitWidth: 360
         implicitHeight: column.implicitHeight
 
-        exclusionMode: ExclusionMode.Ignore // não empurra as janelas
+        exclusionMode: ExclusionMode.Ignore // doesn't push windows away
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "qs-notifications"
         color: "transparent"
@@ -51,9 +51,9 @@ Scope {
             spacing: Theme.spacing.md
 
             Repeater {
-                // ScriptModel em vez da lista direto: quando chega uma notificação nova,
-                // ele só CRIA o cartão novo. Com a lista crua, o Repeater recriaria
-                // todos (animação de entrada e timer de todo mundo reiniciando).
+                // ScriptModel instead of the plain list: when a new notification arrives,
+                // it only CREATES the new card. With the raw list, the Repeater would recreate
+                // all of them (everyone's enter animation and timer restarting).
                 model: ScriptModel {
                     values: Notifications.popups
                 }

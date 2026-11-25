@@ -5,8 +5,8 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// Ícones da bandeja do sistema (Discord, Steam, nm-applet...).
-//   clique = abre o app   |   clique direito = menu   |   clique do meio = ação secundária
+// System tray icons (Discord, Steam, nm-applet...).
+//   click = opens the app   |   right click = menu   |   middle click = secondary action
 Capsule {
     id: root
 
@@ -34,7 +34,7 @@ Capsule {
                 implicitSize: 16
             }
 
-            // Abre o menu do app (que vem via D-Bus) ancorado neste ícone.
+            // Opens the app's menu (which comes over D-Bus) anchored to this icon.
             QsMenuAnchor {
                 id: menu
                 menu: trayItem.modelData.menu

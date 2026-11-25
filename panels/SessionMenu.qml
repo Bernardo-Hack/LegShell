@@ -8,14 +8,14 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Menu de sessão: tela escurecida + painel central com as ações.
-//   1-5 = escolhe   ←/→ = navega   Enter = confirma   Esc = cancela/fecha
-//   Ações com contagem: apertar de novo (ou Esc) cancela.
+// Session menu: dimmed screen + central panel with the actions.
+//   1-5 = choose   ←/→ = navigate   Enter = confirm   Esc = cancel/close
+//   Actions with a countdown: pressing again (or Esc) cancels.
 Scope {
     id: root
 
-    // Permite abrir/fechar de fora:  qs ipc call session toggle
-    // (é assim que um atalho do Hyprland vai abrir o menu, na Fase 5)
+    // Lets it be opened/closed from outside:  qs ipc call session toggle
+    // (that's how a Hyprland keybind opens the menu)
     IpcHandler {
         target: "session"
 
@@ -24,18 +24,18 @@ Scope {
         function close(): void { Session.closeMenu(); }
     }
 
-    // LazyLoader: a janela só EXISTE enquanto o menu está aberto.
-    // Fechou = destruída (não gasta memória, e o estado zera sozinho).
+    // LazyLoader: the window only EXISTS while the menu is open.
+    // Closed = destroyed (uses no memory, and the state resets by itself).
     LazyLoader {
         active: Session.menuOpen
 
         PanelWindow {
             id: window
 
-            // Abre no monitor que está com foco.
+            // Opens on the focused monitor.
             screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
 
-            // Tela inteira, por cima de tudo (inclusive das barras).
+            // Full screen, on top of everything (including the bars).
             anchors {
                 top: true
                 bottom: true
@@ -45,25 +45,25 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "qs-session"
-            // Exclusive = o teclado inteiro vem pra cá enquanto estiver aberto.
+            // Exclusive = the whole keyboard comes here while it's open.
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
             color: "transparent"
 
-            // ===== Estado =====
+            // ===== State =====
             property int selected: 0
-            // Ação em contagem, pela POSIÇÃO na lista (-1 = nenhuma).
-            // Não dá pra guardar o objeto e comparar com "===": o Repeater entrega
-            // uma CÓPIA de cada item como modelData, então nunca seria "o mesmo".
+            // Action counting down, by its POSITION in the list (-1 = none).
+            // We can't store the object and compare with "===": the Repeater hands out
+            // a COPY of each item as modelData, so it would never be "the same".
             property int pendingIndex: -1
-            property int remaining: 0     // segundos inteiros, pro texto "Em 3…"
-            property real progress: 1     // 1 → 0, contínuo, pra barrinha
+            property int remaining: 0     // whole seconds, for the "Em 3…" text
+            property real progress: 1     // 1 → 0, continuous, for the bar
 
             function choose(index: int) {
                 const action = Session.actions[index];
                 selected = index;
                 if (pendingIndex === index) {
-                    cancel(); // mesma ação de novo = desiste
+                    cancel(); // same action again = give up
                 } else if (action.countdown > 0) {
                     pendingIndex = index;
                     remaining = action.countdown;
@@ -81,7 +81,7 @@ Scope {
                 pendingIndex = -1;
             }
 
-            // Texto: tica de 1 em 1 segundo e executa no fim.
+            // Text: ticks once per second and runs the action at the end.
             Timer {
                 id: countdown
                 interval: 1000
@@ -95,7 +95,7 @@ Scope {
                 }
             }
 
-            // Barrinha: anima "progress" de 1 a 0 suavemente durante a contagem inteira.
+            // Bar: animates "progress" smoothly from 1 to 0 over the whole countdown.
             NumberAnimation {
                 id: progressAnim
                 target: window
@@ -155,7 +155,7 @@ Scope {
                 border.width: 1
                 border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
-                // Entrada: aparece crescendo um pouquinho
+                // Enter: appears growing a tiny bit
                 opacity: 0
                 scale: 0.90
                 ParallelAnimation {
@@ -164,16 +164,16 @@ Scope {
                     NumberAnimation { target: panel; property: "scale"; to: 1; duration: Theme.anim.normal; easing.type: Easing.OutCubic }
                 }
 
-                // Clique DENTRO do painel não pode fechar o menu (o backdrop está por baixo).
+                // A click INSIDE the panel must not close the menu (the backdrop is underneath).
                 MouseArea { anchors.fill: parent }
 
-                // Destaque da seleção: UM retângulo só, que desliza até o botão
-                // selecionado. Fica declarado antes dos botões = desenhado por baixo deles.
+                // Selection highlight: ONE single rectangle that slides to the selected
+                // button. Declared before the buttons = drawn underneath them.
                 Rectangle {
                     id: highlight
 
-                    // O botão selecionado. "count" no binding faz recalcular quando
-                    // o Repeater termina de criar os botões.
+                    // The selected button. "count" in the binding makes it recalculate when
+                    // the Repeater finishes creating the buttons.
                     readonly property Item target: repeater.count > 0 ? repeater.itemAt(window.selected) : null
                     readonly property bool destructive: Session.actions[window.selected]?.destructive ?? false
 
@@ -188,8 +188,8 @@ Scope {
                     border.width: 1
                     border.color: Qt.alpha(destructive ? Theme.colors.error : Theme.colors.primary, 0.6)
 
-                    // Só anima depois da entrada do painel: senão, ao abrir, o destaque
-                    // viria deslizando lá da esquerda (x = 0) até o primeiro botão.
+                    // Only animates after the panel's entrance: otherwise, on open, the highlight
+                    // would slide all the way from the left (x = 0) to the first button.
                     Behavior on x {
                         enabled: panel.opacity >= 1
                         NumberAnimation { duration: Theme.anim.normal; easing.type: Easing.OutCubic }
@@ -224,7 +224,7 @@ Scope {
                 implicitWidth: 104
                 implicitHeight: 104
                 radius: Theme.radius.md
-                // A seleção é desenhada pelo "highlight" lá em cima; aqui só o tom da contagem.
+                // The selection is drawn by the "highlight" above; here only the countdown tint.
                 color: isPending ? Qt.alpha(accent, 0.18) : Qt.alpha(accent, 0)
                 Behavior on color { ColorAnimation { duration: Theme.anim.normal } }
 
@@ -246,7 +246,7 @@ Scope {
                     }
                 }
 
-                // Número do atalho no canto
+                // Shortcut number in the corner
                 BarText {
                     anchors { top: parent.top; right: parent.right; margins: Theme.spacing.sm }
                     text: button.index + 1
@@ -255,7 +255,7 @@ Scope {
                     color: Theme.colors.outline
                 }
 
-                // Barra de progresso da contagem (encolhe até sumir)
+                // Countdown progress bar (shrinks until it disappears)
                 Rectangle {
                     visible: button.isPending
                     anchors { bottom: parent.bottom; left: parent.left; margins: Theme.spacing.sm }

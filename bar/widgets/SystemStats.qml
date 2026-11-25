@@ -3,15 +3,15 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Cápsula com uso da CPU, uso da GPU e RAM usada.
-// Os valores ficam vermelhos quando passam do limite.
+// Capsule with CPU usage, GPU usage and used RAM.
+// Values turn red when they go over the limit.
 Capsule {
     id: root
 
     spacing: Theme.spacing.md
 
-    // Um "componente inline": um mini-componente que só existe neste arquivo.
-    // Evita repetir Icon + Text pra cada indicador.
+    // An "inline component": a mini component that only exists in this file.
+    // Avoids repeating Icon + Text for each indicator.
     component Stat: Row {
         property string icon
         property string value
@@ -29,7 +29,7 @@ Capsule {
         BarText {
             text: parent.value
             color: parent.warning ? Theme.colors.error : Theme.colors.surfaceText
-            font.family: Theme.font.family // Noto Sans: algarismos têm a mesma largura (tabulares)
+            font.family: Theme.font.family // Noto Sans: digits all have the same width (tabular)
             font.pixelSize: Theme.font.size.small
             anchors.verticalCenter: parent.verticalCenter
         }
@@ -37,7 +37,7 @@ Capsule {
 
     Stat {
         icon: "cpu"
-        // padStart(2, "0"): 3 vira "03", assim a largura não muda de 9% pra 10%
+        // padStart(2, "0"): 3 becomes "03", so the width doesn't change from 9% to 10%
         value: `${String(Math.round(SysInfo.cpuUsage * 100)).padStart(2, "0")}%`
         warning: SysInfo.cpuUsage >= 0.9
     }

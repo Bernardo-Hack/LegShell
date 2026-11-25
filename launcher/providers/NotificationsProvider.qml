@@ -2,14 +2,14 @@ import QtQuick
 import qs.launcher
 import qs.services
 
-// Seção "Notificações": o histórico (o que chegou e ainda não foi dispensado).
-//   Enter = ação padrão do app (ex.: abrir a conversa)   Shift+Delete = dispensar
+// "Notifications" section: the history (what arrived and hasn't been dismissed yet).
+//   Enter = the app's default action (e.g. open the conversation)   Shift+Delete = dismiss
 Provider {
     key: "notifications"
     name: "Notificações"
     icon: "bell"
     maxInAll: 3
-    hint: "⏎ abrir   ⇧⌦ dispensar"
+    hint: "⏎ open   ⇧⌦ dismiss"
     preview: Component { NotificationsPreview {} }
 
     function search(text: string): var {
@@ -20,11 +20,11 @@ Provider {
             .map(n => ({
                 key: "notif:" + n.id,
                 title: n.summary || n.appName || "Notificação",
-                // Time.date no binding: o "há X min" se atualiza sozinho
+                // Time.date in the binding: "X min ago" updates by itself
                 subtitle: [n.appName, Notifications.ago(n.id, Time.date)].filter(t => t).join(" · "),
                 iconSource: Notifications.iconFor(n),
                 icon: "bell",
-                notif: n // o objeto Notification (QObject: a referência é preservada)
+                notif: n // the Notification object (QObject: the reference is preserved)
             }));
     }
 

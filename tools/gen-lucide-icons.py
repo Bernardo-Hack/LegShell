@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Gera theme/Icons.qml a partir do codepoints.json do pacote lucide-static.
+"""Generates theme/Icons.qml from the codepoints.json of the lucide-static package.
 
-Para atualizar o Lucide:
+To update Lucide:
     cd /tmp && npm pack lucide-static && tar xzf lucide-static-*.tgz
     cp package/font/lucide.ttf ~/.config/quickshell/assets/fonts/
     python3 ~/.config/quickshell/tools/gen-lucide-icons.py package/font/codepoints.json
@@ -26,16 +26,16 @@ out.write_text(f"""pragma Singleton
 import Quickshell
 import QtQuick
 
-// ARQUIVO GERADO por tools/gen-lucide-icons.py - não edite o mapa na mão.
-// Lucide {version} ({len(codepoints)} ícones). Nomes: https://lucide.dev/icons
+// GENERATED FILE by tools/gen-lucide-icons.py - don't edit the map by hand.
+// Lucide {version} ({len(codepoints)} icons). Names: https://lucide.dev/icons
 //
-// Normalmente você não usa isso direto, e sim o componente:
+// Usually you don't use this directly, but the component instead:
 //   import qs.components
 //   Icon {{ name: "volume-2" }}
 Singleton {{
     id: root
 
-    // Nome da família da fonte, pronto depois que o FontLoader carregar.
+    // Font family name, ready once the FontLoader has loaded.
     readonly property string fontFamily: loader.name
 
     FontLoader {{
@@ -43,11 +43,11 @@ Singleton {{
         source: Qt.resolvedUrl("../assets/fonts/lucide.ttf")
     }}
 
-    // Retorna o caractere do ícone, ou o "?" do Lucide se o nome não existir.
+    // Returns the icon's character, or Lucide's "?" if the name doesn't exist.
     function get(name: string): string {{
         const glyph = map[name];
         if (glyph === undefined) {{
-            console.warn(`Icons: ícone desconhecido "${{name}}"`);
+            console.warn(`Icons: unknown icon "${{name}}"`);
             return map["circle-question-mark"] ?? "?";
         }}
         return glyph;
@@ -58,4 +58,4 @@ Singleton {{
     }})
 }}
 """)
-print(f"{out}: {len(codepoints)} ícones")
+print(f"{out}: {len(codepoints)} icons")

@@ -5,20 +5,20 @@ import QtQuick
 import qs.launcher
 import qs.launcher.providers
 
-// Launcher estilo Spotlight: várias seções ("provedores") numa busca só.
-//   Super+1 = All (tudo junto)   Super+2, Super+3... = só uma seção
+// Spotlight-style launcher: several sections ("providers") in a single search.
+//   Super+1 = All (everything together)   Super+2, Super+3... = a single section
 Singleton {
     id: root
 
     property bool open: false
 
-    // 0 = Tudo; N = só providers[N - 1]
+    // 0 = All; N = only providers[N - 1]
     property int filter: 0
 
-    // ===== Seções =====
-    // A ORDEM aqui define o número da aba: a 1ª seção é a aba 2 (Super+2), a 2ª é
-    // a aba 3... (a aba 1 é sempre o All).
-    // Seção nova = um arquivo em launcher/providers/ + uma linha aqui.
+    // ===== Sections =====
+    // The ORDER here sets the tab number: the 1st section is tab 2 (Super+2), the 2nd is
+    // tab 3... (tab 1 is always All).
+    // New section = one file in launcher/providers/ + one line here.
     readonly property list<Provider> providers: [
         AppsProvider {},
         ClipboardProvider {},
@@ -30,14 +30,14 @@ Singleton {
         open = true;
     }
 
-    // Abre direto numa seção pelo identificador ("apps", "clipboard"...),
-    // não importa a posição dela na lista.
+    // Opens straight into a section by its identifier ("apps", "clipboard"...),
+    // regardless of its position in the list.
     function showSection(key: string) {
         const i = providers.findIndex(p => p.key === key);
-        show(i >= 0 ? i + 1 : 0); // não achou → abre no Tudo
+        show(i >= 0 ? i + 1 : 0); // not found → opens on All
     }
 
-    // Abre na seção; se o launcher já está aberto NELA, fecha (botões/atalhos de toggle).
+    // Opens on the section; if the launcher is already open ON IT, closes (toggle buttons/shortcuts).
     function toggleSection(key: string) {
         const i = providers.findIndex(p => p.key === key);
         if (open && filter === i + 1) close();
@@ -53,27 +53,27 @@ Singleton {
         open = false;
     }
 
-    // Escolhe o filtro (0 = All, N = providers[N - 1]); repetir o mesmo volta pro All.
+    // Picks the filter (0 = All, N = providers[N - 1]); repeating the same one goes back to All.
     function toggleFilter(n: int) {
         if (n < 0 || n > providers.length) return;
         filter = (filter === n) ? 0 : n;
     }
 
-    // Super+1..9 → aba 1..9. As abas são numeradas a partir de 1:
-    //   1 = All (filtro 0), 2 = primeira seção (filtro 1), 3 = segunda...
+    // Super+1..9 → tab 1..9. Tabs are numbered from 1:
+    //   1 = All (filter 0), 2 = first section (filter 1), 3 = second...
     function selectTab(number: int) {
         toggleFilter(number - 1);
     }
 
-    // ←/→: anda pra seção vizinha (Tudo → Apps → Clipboard → Tudo...)
+    // ←/→: moves to the neighboring section (All → Apps → Clipboard → All...)
     function cycleFilter(step: int) {
-        const total = providers.length + 1; // +1 por causa do "Tudo"
+        const total = providers.length + 1; // +1 because of "All"
         filter = (filter + step + total) % total;
     }
 
-    // ===== Resultados =====
-    // Lista "achatada" pro ListView: no modo Tudo, cada seção vem com um
-    // cabeçalho (header: true) seguido dos itens dela.
+    // ===== Results =====
+    // "Flattened" list for the ListView: in All mode, each section comes with a
+    // header (header: true) followed by its items.
     function results(text: string): var {
         const list = [];
         providers.forEach((provider, i) => {
@@ -103,20 +103,20 @@ Singleton {
         return providers[item.providerIndex].remove(item);
     }
 
-    // ===== Submap do Hyprland =====
-    // Com o launcher aberto, o Hyprland entra no submap "qs-launcher" (definido no
-    // seu binds.lua), que quase não tem atalhos: assim o Super+1/Super+2 chega
-    // aqui em vez de trocar de monitor.
+    // ===== Hyprland submap =====
+    // While the launcher is open, Hyprland enters the "qs-launcher" submap (defined in
+    // your binds.lua), which has almost no binds: that way Super+1/Super+2 reach
+    // us instead of switching monitors.
     onOpenChanged: {
-        // Relê o histórico do clipboard a cada abertura (quem grava é o cliphist.service)
+        // Re-reads the clipboard history on every open (cliphist.service records it)
         if (open) Clipboard.refresh();
 
         const submap = open ? "qs-launcher" : "reset";
         Quickshell.execDetached(["hyprctl", "eval", `hl.dispatch(hl.dsp.submap("${submap}"))`]);
     }
 
-    // Segurança: se a shell reiniciou com o launcher aberto, o Hyprland ficaria
-    // preso no submap (sem seus atalhos). Ao iniciar, sai dele se for o caso.
+    // Safety net: if the shell restarted with the launcher open, Hyprland would be
+    // stuck in the submap (without your binds). On startup, leave it if that's the case.
     Component.onCompleted: {
         Quickshell.execDetached(["hyprctl", "eval",
             'if hl.get_current_submap() == "qs-launcher" then hl.dispatch(hl.dsp.submap("reset")) end']);

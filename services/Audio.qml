@@ -4,19 +4,19 @@ import Quickshell
 import Quickshell.Services.Pipewire
 import QtQuick
 
-// Volume da saída de áudio padrão e mute do microfone (Pipewire).
+// Volume of the default audio output and microphone mute (Pipewire).
 Singleton {
     id: root
 
-    // A saída padrão (fone, caixa, HDMI...). Muda sozinha se você trocar no pavucontrol.
+    // The default output (headphones, speakers, HDMI...). Follows changes made in pavucontrol.
     readonly property PwNode sink: Pipewire.defaultAudioSink
 
     readonly property bool ready: sink?.ready ?? false
-    readonly property real volume: sink?.audio?.volume ?? 0   // 0.0 a 1.0
+    readonly property real volume: sink?.audio?.volume ?? 0   // 0.0 to 1.0
     readonly property bool muted: sink?.audio?.muted ?? false
     readonly property int percent: Math.round(volume * 100)
 
-    // Microfone padrão (entrada)
+    // Default microphone (input)
     readonly property PwNode source: Pipewire.defaultAudioSource
     readonly property bool micMuted: source?.audio?.muted ?? false
     readonly property string sinkName: sink?.nickname || sink?.description || ""
@@ -25,7 +25,7 @@ Singleton {
         if (source?.ready) source.audio.muted = !source.audio.muted;
     }
 
-    // Limita entre 0 e 100% e arredonda pra não acumular 0.6499999...
+    // Clamps between 0 and 100% and rounds so 0.6499999... doesn't build up
     function setVolume(value: real) {
         if (!ready) return;
         sink.audio.muted = false;
@@ -40,8 +40,8 @@ Singleton {
         if (ready) sink.audio.muted = !sink.audio.muted;
     }
 
-    // IMPORTANTE: o Pipewire só preenche volume/mute de nós que estão sendo
-    // "rastreados". Sem isso, sink.audio fica sem dados.
+    // IMPORTANT: Pipewire only fills volume/mute for nodes that are being
+    // "tracked". Without this, sink.audio has no data.
     PwObjectTracker {
         objects: [root.sink, root.source].filter(n => n)
     }

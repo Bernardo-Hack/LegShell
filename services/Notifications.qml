@@ -4,26 +4,26 @@ import Quickshell
 import Quickshell.Services.Notifications
 import QtQuick
 
-// Servidor de notificações (o "daemon" que recebe o notify-send, Discord, Firefox...).
-// Só UM programa pode ser o servidor por vez: se o Noctalia estiver com o dele
-// ligado, este não recebe nada.
+// Notification server (the "daemon" that receives notify-send, Discord, Firefox...).
+// Only ONE program can be the server at a time: if Noctalia has its own
+// enabled, this one receives nothing.
 Singleton {
     id: root
 
-    // ===== Estado =====
-    property bool dnd: false          // Não perturbe: sem popups (só críticas)
+    // ===== State =====
+    property bool dnd: false          // Do not disturb: no popups (critical only)
 
-    // Histórico: tudo que chegou e ainda não foi dispensado.
-    // Do mais novo pro mais velho.
+    // History: everything that arrived and hasn't been dismissed yet.
+    // Newest to oldest.
     readonly property var list: server.trackedNotifications.values.slice().reverse()
     readonly property int count: list.length
 
-    // Popups visíveis agora, guardados pelo ID (número), não pelo objeto:
-    // mesma lição do menu de sessão.
+    // Popups visible right now, stored by ID (number), not by object:
+    // same lesson as the session menu.
     property var popupIds: []
     readonly property var popups: list.filter(n => popupIds.includes(n.id))
 
-    // Horário de chegada de cada notificação (id → Date.now()), pro "há 5 min".
+    // Arrival time of each notification (id → Date.now()), for "5 min ago".
     property var receivedAt: ({})
 
     function ago(id: int, now: date): string {
@@ -35,8 +35,8 @@ Singleton {
         return `${Math.floor(min / 60)} h`;
     }
 
-    // Ícone de uma notificação: imagem dela (ex.: foto de contato) > ícone do app
-    // > ícone do .desktop. "" se não tiver nenhum.
+    // A notification's icon: its own image (e.g. contact photo) > app icon
+    // > .desktop icon. "" if there's none.
     function iconFor(n): string {
         if (!n) return "";
         if (n.image) return n.image;
@@ -49,46 +49,46 @@ Singleton {
         return entry ? Quickshell.iconPath(entry.icon, true) : "";
     }
 
-    // ===== Ações =====
+    // ===== Actions =====
     function hidePopup(id: int) {
         popupIds = popupIds.filter(p => p !== id);
     }
 
     function clearAll() {
-        // slice(): copia a lista, porque dismiss() remove da original durante o loop
+        // slice(): copies the list, because dismiss() removes from the original during the loop
         for (const n of server.trackedNotifications.values.slice())
             n.dismiss();
         popupIds = [];
     }
 
-    // Tempo do popup na tela: o que o app pediu, ou 5s. Críticas ficam até fechar.
+    // How long a popup stays on screen: what the app asked for, or 5s. Critical ones stay until closed.
     function timeoutFor(n): int {
         if (n.urgency === NotificationUrgency.Critical) return 0;
         return n.expireTimeout > 0 ? n.expireTimeout : 5000;
     }
 
-    // ===== O servidor =====
+    // ===== The server =====
     NotificationServer {
         id: server
 
-        // Diz aos apps o que sabemos mostrar.
+        // Tells apps what we know how to display.
         bodySupported: true
         bodyMarkupSupported: true
         actionsSupported: true
         imageSupported: true
         persistenceSupported: true
-        keepOnReload: true // hot reload não apaga as notificações
+        keepOnReload: true // hot reload doesn't erase the notifications
 
         onNotification: n => {
-            // "tracked" = guardar no histórico (senão ela some na hora).
+            // "tracked" = keep it in the history (otherwise it disappears right away).
             n.tracked = true;
             root.receivedAt[n.id] = Date.now();
 
             const critical = n.urgency === NotificationUrgency.Critical;
 
-            // Depois de um reload, o servidor REENVIA as notificações antigas
-            // (keepOnReload), marcadas com lastGeneration. Elas voltam pro
-            // histórico, mas só as críticas voltam pra tela (elas ficam até fechar).
+            // After a reload, the server RE-SENDS the old notifications
+            // (keepOnReload), marked with lastGeneration. They go back into the
+            // history, but only critical ones come back on screen (they stay until closed).
             if (n.lastGeneration && !critical) return;
             if (!root.dnd || critical)
                 root.popupIds = [...root.popupIds, n.id];

@@ -5,13 +5,13 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 
-// Prévia de um item do clipboard: o texto completo ou a imagem.
-// A lista só tem os primeiros 100 caracteres; aqui pedimos o conteúdo inteiro
-// ao cliphist, sob demanda (só do item selecionado).
+// Preview of a clipboard item: the full text or the image.
+// The list only has the first 100 characters; here we ask cliphist for the
+// full content, on demand (only for the selected item).
 Item {
     id: root
 
-    property var entry // item selecionado (vem do launcher)
+    property var entry // selected item (comes from the launcher)
 
     readonly property var current: entry?.clip ?? null
     property string fullText: ""
@@ -20,7 +20,7 @@ Item {
     onCurrentChanged: load()
     Component.onCompleted: load()
 
-    // "1 linha" / "3 linhas" (singular e plural certinhos)
+    // "1 linha" / "3 linhas" (correct singular and plural)
     function stats(text: string): string {
         const chars = text.length;
         const lines = text ? text.split("\n").length : 0;
@@ -34,13 +34,13 @@ Item {
         if (!current) return;
 
         if (current.isImage) {
-            // Decodifica pra um arquivo no cache (uma vez só por item) e mostra
+            // Decode into a file in the cache (only once per item) and show it
             const ext = current.info.split(" ").find(w => /^(png|jpe?g|gif|webp|bmp)$/.test(w)) ?? "png";
             decoder.command = ["sh", "-c",
                 'mkdir -p "$1" && f="$1/$2.$3" && { [ -s "$f" ] || cliphist decode "$2" > "$f"; } && printf "%s" "$f"',
                 "sh", Quickshell.cachePath("clipboard"), current.id, ext];
         } else {
-            // Texto: no máximo 20 mil caracteres (não precisa mais que isso pra prévia)
+            // Text: at most 20k characters (a preview doesn't need more than that)
             decoder.command = ["sh", "-c", 'cliphist decode "$1" | head -c 20000', "sh", current.id];
         }
         decoder.running = true;
@@ -60,7 +60,7 @@ Item {
         anchors.fill: parent
         spacing: Theme.spacing.sm
 
-        // ===== Imagem =====
+        // ===== Image =====
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -71,15 +71,15 @@ Item {
                 source: root.imagePath
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
-                // sourceSize (sem definir) = tamanho original do arquivo.
-                // Nunca maior que isso: imagem pequena aparece no tamanho real, sem borrar;
-                // imagem grande é reduzida pra caber (o fillMode mantém a proporção).
+                // sourceSize (left unset) = the file's original size.
+                // Never bigger than that: small images show at real size, without blur;
+                // big images are scaled down to fit (fillMode keeps the aspect ratio).
                 width: Math.min(parent.width, sourceSize.width)
                 height: Math.min(parent.height, sourceSize.height)
             }
         }
 
-        // ===== Texto (rola se for grande) =====
+        // ===== Text (scrolls if it's long) =====
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -93,14 +93,14 @@ Item {
                 width: parent.width
                 text: root.fullText
                 bold: false
-                textFormat: Text.PlainText // texto copiado nunca é interpretado como HTML
+                textFormat: Text.PlainText // copied text is never interpreted as HTML
                 wrapMode: Text.WrapAnywhere
                 font.family: Theme.font.mono
                 color: Theme.colors.surfaceText
             }
         }
 
-        // ===== Rodapé =====
+        // ===== Footer =====
         BarText {
             Layout.fillWidth: true
             visible: root.current !== null

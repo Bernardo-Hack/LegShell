@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// "Pílula" com fundo que agrupa itens lado a lado.
+// "Pill" with a background that groups items side by side.
 //
 //   Capsule {
 //       Icon { name: "cpu" }
@@ -11,12 +11,12 @@ import qs.theme
 Rectangle {
     id: root
 
-    // Tudo que você coloca dentro do Capsule vai pra dentro do RowLayout.
+    // Everything you put inside the Capsule goes into the RowLayout.
     default property alias content: row.data
     property alias spacing: row.spacing
     property int padding: Theme.spacing.md
 
-    // O tamanho vem do conteúdo + padding dos lados.
+    // Size comes from the content + padding on the sides.
     implicitWidth: row.implicitWidth + padding * 2
     implicitHeight: Theme.bar.itemHeight
 

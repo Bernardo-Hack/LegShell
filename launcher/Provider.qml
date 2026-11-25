@@ -1,45 +1,45 @@
 import Quickshell
 import QtQuick
 
-// Base de uma seção do launcher (Apps, Clipboard, ...).
+// Base for a launcher section (Apps, Clipboard, ...).
 //
-// Pra criar uma seção nova:
-//   1. crie launcher/providers/MinhaSecao.qml começando com "Provider { ... }"
-//   2. preencha key (identificador fixo), name/icon e sobrescreva search() e activate()
-//   3. adicione na lista "providers" em services/Launcher.qml
-//      (a 1ª da lista vira a aba 2 / Super+2, a 2ª vira a aba 3...; a aba 1 é o All)
+// To create a new section:
+//   1. create launcher/providers/MySection.qml starting with "Provider { ... }"
+//   2. fill in key (fixed identifier), name/icon and override search() and activate()
+//   3. add it to the "providers" list in services/Launcher.qml
+//      (the 1st in the list becomes tab 2 / Super+2, the 2nd becomes tab 3...; tab 1 is All)
 //
-// Scope (e não QtObject) porque o provedor pode ter filhos: FileView, Process...
+// Scope (not QtObject) because a provider can have children: FileView, Process...
 Scope {
-    // Identificador interno, fixo (ex.: "clipboard"). É por ele que atalhos e IPC
-    // acham a seção, então você pode renomear "name" e reordenar à vontade.
+    // Fixed internal identifier (e.g. "clipboard"). Shortcuts and IPC find the
+    // section by it, so you can rename "name" and reorder freely.
     property string key
 
-    property string name   // nome que aparece na aba
-    property string icon   // ícone Lucide da aba
+    property string name   // name shown on the tab
+    property string icon   // Lucide icon for the tab
 
-    // Quantos itens aparecem no modo "Tudo" (no filtro da seção, aparecem todos)
+    // How many items show in "All" mode (with the section filter, all of them show)
     property int maxInAll: 5
 
-    // Painel de prévia (opcional). O componente recebe "property var entry"
-    // com o item selecionado.
+    // Preview panel (optional). The component receives "property var entry"
+    // with the selected item.
     property Component preview: null
 
-    // Dica das teclas pra esta seção (aparece no rodapé)
+    // Key hint for this section (shown in the footer)
     property string hint: "⏎ open"
 
-    // Devolve a lista de itens que combinam com a busca. Cada item é um objeto:
-    //   { key, title, subtitle?, icon? (Lucide), iconSource? (imagem), ...extras }
-    // "key" precisa ser único e estável: é como a lista sabe que é "o mesmo" item.
+    // Returns the list of items matching the search. Each item is an object:
+    //   { key, title, subtitle?, icon? (Lucide), iconSource? (image), ...extras }
+    // "key" must be unique and stable: it's how the list knows it's "the same" item.
     function search(query: string): var { return []; }
 
-    // O que acontece no Enter. alt = Shift segurado.
+    // What happens on Enter. alt = Shift held.
     function activate(item, alt: bool) {}
 
-    // Shift+Delete. Devolve false se a seção não permite apagar.
+    // Shift+Delete. Returns false if the section doesn't allow deleting.
     function remove(item): bool { return false; }
 
-    // Utilitário pra busca: minúsculo e sem acentos ("Configurações" → "configuracoes")
+    // Search helper: lowercase and without accents ("Configurações" → "configuracoes")
     function normalize(text: string): string {
         return (text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     }

@@ -1,12 +1,12 @@
 import QtQuick
 import qs.theme
 
-// Botão redondo com um ícone do Lucide e efeito de hover.
+// Round button with a Lucide icon and a hover effect.
 //
 //   IconButton {
 //       icon: "power"
 //       iconColor: Theme.colors.error
-//       onClicked: mouse => console.log("clicou com", mouse.button)
+//       onClicked: mouse => console.log("clicked with", mouse.button)
 //   }
 Rectangle {
     id: root
@@ -15,7 +15,7 @@ Rectangle {
     property color iconColor: Theme.colors.surfaceText
     property int iconSize: Theme.font.size.icon
 
-    // Sinal próprio: quem usa o botão escreve "onClicked: ..."
+    // Custom signal: whoever uses the button writes "onClicked: ..."
     signal clicked(var mouse)
 
     readonly property bool hovered: mouseArea.containsMouse
@@ -24,8 +24,8 @@ Rectangle {
     implicitHeight: Theme.bar.itemHeight
     radius: height / 2
 
-    // Fundo aparece só no hover. Qt.alpha(cor, 0) = mesma cor, invisível,
-    // pra animação de cor não passar por preto.
+    // Background only shows on hover. Qt.alpha(color, 0) = same color, invisible,
+    // so the color animation doesn't pass through black.
     color: hovered ? Theme.colors.hover : Qt.alpha(Theme.colors.hover, 0)
     Behavior on color { ColorAnimation { duration: Theme.anim.fast } }
 

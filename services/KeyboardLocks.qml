@@ -4,18 +4,18 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Estado do Caps Lock e Num Lock, lido dos LEDs do teclado no kernel:
-//   /sys/class/leds/input13::capslock/brightness  →  "1" ligado, "0" desligado
-// O Hyprland não avisa quando o Caps Lock muda, então lemos a cada 150ms.
-// (É um arquivo minúsculo do kernel: ler é praticamente de graça.)
+// Caps Lock and Num Lock state, read from the keyboard LEDs in the kernel:
+//   /sys/class/leds/input13::capslock/brightness  →  "1" on, "0" off
+// Hyprland doesn't report Caps Lock changes, so we read it every 150ms.
+// (It's a tiny kernel file: reading it is practically free.)
 Singleton {
     id: root
 
     property bool capsLock: false
     property bool numLock: false
 
-    // Prefixo dos LEDs do teclado, ex.: "/sys/class/leds/input13::".
-    // O número muda se o teclado for reconectado, por isso é descoberto, não fixo.
+    // Keyboard LED prefix, e.g. "/sys/class/leds/input13::".
+    // The number changes if the keyboard is reconnected, so it's discovered, not hardcoded.
     property string ledPrefix: ""
 
     Process {
@@ -42,7 +42,7 @@ Singleton {
         path: root.ledPrefix ? root.ledPrefix + "capslock/brightness" : ""
         printErrors: false
         onLoaded: root.capsLock = text().trim() !== "0"
-        // Teclado desconectado? Procura de novo.
+        // Keyboard disconnected? Look for it again.
         onLoadFailed: if (!finder.running) finder.running = true
     }
 

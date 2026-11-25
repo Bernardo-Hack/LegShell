@@ -4,33 +4,33 @@ import QtQuick
 import qs.theme
 import qs.components
 
-// Workspaces do Hyprland que pertencem ao monitor DESTA barra.
-//   - pílula comprida = workspace ativo no monitor
-//   - clique = vai pro workspace
-//   - rolar o mouse = próximo/anterior (cima = próximo, igual seus binds)
+// Hyprland workspaces that belong to THIS bar's monitor.
+//   - long pill = active workspace on the monitor
+//   - click = go to the workspace
+//   - mouse scroll = next/previous (up = next, same as your binds)
 Capsule {
     id: root
 
-    // A barra passa a tela dela pra cá (cada monitor tem a sua barra).
+    // The bar passes its screen in here (each monitor has its own bar).
     required property ShellScreen screen
 
-    // Tamanhos das pílulas (Noctalia: ativa = 2.5x a inativa)
+    // Pill sizes (Noctalia: active = 2.5x the inactive one)
     readonly property int pillSize: 8
     readonly property int activePillWidth: pillSize * 2.5
 
-    // O monitor do Hyprland que corresponde a essa tela.
+    // The Hyprland monitor that matches this screen.
     readonly property HyprlandMonitor monitor: Hyprland.monitorFor(screen)
 
-    // Lista reativa: quando um workspace é criado/destruído/muda de monitor,
-    // isso é recalculado sozinho e o Repeater se atualiza.
-    // id > 0 tira os workspaces especiais (scratchpad tem id negativo).
+    // Reactive list: when a workspace is created/destroyed/changes monitor,
+    // this is recalculated automatically and the Repeater updates.
+    // id > 0 drops the special workspaces (scratchpad has a negative id).
     readonly property var workspaces: Hyprland.workspaces.values
         .filter(ws => ws.id > 0 && ws.monitor === root.monitor)
         .sort((a, b) => a.id - b.id)
 
     spacing: Theme.spacing.sm
 
-    // Vai pro workspace vizinho na lista (dir = +1 ou -1).
+    // Go to the neighboring workspace in the list (dir = +1 or -1).
     function step(dir: int) {
         const list = root.workspaces;
         const current = list.findIndex(ws => ws.active);
@@ -39,14 +39,14 @@ Capsule {
             next.activate();
     }
 
-    // Um Rectangle (pílula) pra cada workspace da lista.
+    // One Rectangle (pill) for each workspace in the list.
     Repeater {
         model: root.workspaces
 
         delegate: Rectangle {
             id: pill
 
-            // O Repeater entrega cada item da lista como "modelData".
+            // The Repeater hands each list item over as "modelData".
             required property HyprlandWorkspace modelData
 
             readonly property bool isActive: modelData.active
@@ -57,7 +57,7 @@ Capsule {
             implicitWidth: isActive ? root.activePillWidth : root.pillSize
             radius: height / 2
 
-            // Prioridade: urgente > ativo > hover > com janelas > vazio
+            // Priority: urgent > active > hover > has windows > empty
             color: {
                 if (modelData.urgent) return Theme.colors.error;
                 if (isActive) return Theme.colors.primary;
@@ -75,7 +75,7 @@ Capsule {
 
             MouseArea {
                 id: mouseArea
-                // Área de clique maior que a pílula (8px é pequeno pra mirar).
+                // Click area bigger than the pill (8px is hard to aim at).
                 anchors {
                     fill: parent
                     leftMargin: -2
@@ -90,8 +90,8 @@ Capsule {
         }
     }
 
-    // Rolagem: acumula o "delta" pra touchpad não pular 10 workspaces de uma vez.
-    // Uma volta de rodinha de mouse = 120.
+    // Scrolling: accumulate the "delta" so a touchpad doesn't skip 10 workspaces at once.
+    // One mouse wheel notch = 120.
     property real wheelAccum: 0
 
     WheelHandler {

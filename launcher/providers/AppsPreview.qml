@@ -5,15 +5,15 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 
-// Prévia de um app: ícone grande, nome e descrição.
+// App preview: large icon, name and description.
 ColumnLayout {
-    property var entry // item selecionado (vem do launcher)
+    property var entry // selected item (comes from the launcher)
 
     readonly property var app: entry?.app ?? null
 
     spacing: Theme.spacing.md
 
-    Item { Layout.fillHeight: true } // centraliza na vertical
+    Item { Layout.fillHeight: true } // centers vertically
 
     IconImage {
         Layout.alignment: Qt.AlignHCenter

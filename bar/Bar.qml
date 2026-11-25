@@ -6,7 +6,7 @@ import qs.components
 import qs.services
 import qs.bar.widgets
 
-// A barra: uma janela por monitor, com 3 seções (início, centro, fim).
+// The bar: one window per monitor, with 3 sections (start, center, end).
 Scope {
     Variants {
         model: Quickshell.screens
@@ -25,8 +25,8 @@ Scope {
 
             implicitHeight: Theme.bar.height
 
-            // A janela é transparente; quem desenha o fundo é o Rectangle
-            // abaixo, porque ele sabe arredondar só os cantos de baixo.
+            // The window is transparent; the background is drawn by the Rectangle
+            // below, because it can round only the bottom corners.
             color: "transparent"
 
             Rectangle {
@@ -84,7 +84,7 @@ Scope {
 
                 NotificationBell {}
 
-                // Rede + volume coladinhos, como um grupo
+                // Network + volume close together, as a group
                 RowLayout {
                     spacing: 0
 

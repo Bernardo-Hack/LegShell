@@ -3,8 +3,8 @@ pragma Singleton
 import Quickshell
 import QtQuick
 
-// Ações de sessão (bloquear, sair, desligar...) e o estado do menu.
-// Qualquer lugar pode abrir o menu: botão da barra, atalho (via IPC), etc.
+// Session actions (lock, log out, power off...) and the menu state.
+// Anything can open the menu: bar button, keybind (via IPC), etc.
 Singleton {
     id: root
 
@@ -14,23 +14,23 @@ Singleton {
     function closeMenu() { menuOpen = false; }
     function toggleMenu() { menuOpen = !menuOpen; }
 
-    // Mesmas ações e contagens do seu Noctalia.
-    //   countdown: segundos de espera antes de executar (0 = na hora)
-    //   destructive: aparece em vermelho
+    // Same actions and countdowns as in Noctalia.
+    //   countdown: seconds to wait before running (0 = immediately)
+    //   destructive: shown in red
     readonly property var actions: [
         {
             label: "Bloquear", icon: "lock", countdown: 0,
-            // TEMPORÁRIO: usa a tela de bloqueio do Noctalia até termos a nossa (Fase 5)
+            // TEMPORARY: uses Noctalia's lock screen until we have our own (Phase 5)
             command: ["noctalia", "msg", "session", "lock"]
         },
         {
             label: "Sair", icon: "log-out", countdown: 0,
-            // Encerra a sessão pelo systemd-logind (não depende do formato da config do Hyprland)
+            // Ends the session through systemd-logind (doesn't depend on the Hyprland config format)
             command: ["sh", "-c", "loginctl terminate-session \"$XDG_SESSION_ID\""]
         },
         {
             label: "Suspender", icon: "moon", countdown: 3,
-            // Bloqueia antes, pra ninguém pegar a sessão aberta quando acordar
+            // Lock first, so nobody finds the session open when it wakes up
             command: ["sh", "-c", "noctalia msg session lock; sleep 1; systemctl suspend"]
         },
         {

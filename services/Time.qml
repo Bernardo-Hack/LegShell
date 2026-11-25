@@ -3,11 +3,11 @@ pragma Singleton
 import Quickshell
 import QtQuick
 
-// Serviço de horário: o SystemClock existe uma vez só e todo mundo lê daqui.
+// Clock service: the SystemClock exists only once and everyone reads from here.
 Singleton {
     id: root
 
-    // "date" é um objeto JS Date: cada widget formata do jeito que quiser.
+    // "date" is a JS Date object: each widget formats it however it wants.
     readonly property alias date: clock.date
 
     SystemClock {

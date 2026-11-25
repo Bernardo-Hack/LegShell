@@ -3,17 +3,17 @@ pragma Singleton
 import Quickshell
 import QtQuick
 
-// OSD ("on-screen display"): o aviso rápido que aparece quando o volume muda,
-// o microfone muta, o Caps Lock liga...
-// Ele OBSERVA os outros serviços: não importa se o volume mudou pela tecla,
-// pelo pavucontrol ou pela rodinha na barra, o OSD aparece igual.
+// OSD ("on-screen display"): the quick notice that shows up when the volume changes,
+// the microphone mutes, Caps Lock turns on...
+// It OBSERVES the other services: whether the volume changed via a key,
+// pavucontrol or the wheel on the bar, the OSD shows up the same.
 Singleton {
     id: root
 
     property bool visible: false
     property string icon: ""
     property string label: ""
-    property real value: -1      // 0 a 1 = mostra barra; -1 = só texto
+    property real value: -1      // 0 to 1 = shows a bar; -1 = text only
     property bool highlight: false
 
     function show(icon: string, label: string, value: real, highlight: bool) {
@@ -32,9 +32,9 @@ Singleton {
         onTriggered: root.visible = false
     }
 
-    // Na inicialização (e a cada hot reload) os valores vão de "vazio" pro valor
-    // real: volume 0 → 50%, Caps Lock false → true... Isso pareceria uma mudança.
-    // Então só começamos a mostrar 1,5s depois de tudo carregar.
+    // On startup (and on every hot reload) values go from "empty" to the real
+    // value: volume 0 → 50%, Caps Lock false → true... That would look like a change.
+    // So we only start showing 1.5s after everything has loaded.
     property bool armed: false
     Timer {
         running: true
@@ -50,8 +50,8 @@ Singleton {
         show(icon, muted ? "Mudo" : `${p}%`, Audio.volume, false);
     }
 
-    // Connections: escuta sinais de outro objeto. Toda propriedade gera um
-    // sinal "<nome>Changed", e aqui o handler é "on<Nome>Changed".
+    // Connections: listens to another object's signals. Every property has a
+    // "<name>Changed" signal, and here the handler is "on<Name>Changed".
     Connections {
         target: Audio
 
@@ -64,7 +64,7 @@ Singleton {
         }
     }
 
-    // ===== Teclado =====
+    // ===== Keyboard =====
     Connections {
         target: KeyboardLocks
 

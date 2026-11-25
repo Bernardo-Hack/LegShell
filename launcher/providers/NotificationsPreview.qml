@@ -4,19 +4,19 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Prévia da seção Notificações: controles (Não perturbe, limpar tudo) e o
-// cartão completo da notificação selecionada (com os botões de ação do app).
-// Aparece mesmo com a lista vazia, pra dar acesso ao "Não perturbe".
+// Notifications section preview: controls (Do not disturb, clear all) and the
+// full card of the selected notification (with the app's action buttons).
+// Shows even when the list is empty, to give access to "Do not disturb".
 ColumnLayout {
     id: root
 
-    property var entry // item selecionado (vem do launcher; null se a lista estiver vazia)
+    property var entry // selected item (comes from the launcher; null if the list is empty)
 
     readonly property var notif: entry?.notif ?? null
 
     spacing: Theme.spacing.md
 
-    // ===== Controles =====
+    // ===== Controls =====
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.sm
@@ -54,8 +54,8 @@ ColumnLayout {
         color: Theme.colors.error
     }
 
-    // ===== Cartão da selecionada =====
-    // Loader: o NotificationCard exige uma notificação; com a lista vazia, nem cria.
+    // ===== Card of the selected one =====
+    // Loader: NotificationCard requires a notification; with an empty list, it isn't created.
     Loader {
         Layout.fillWidth: true
         active: root.notif !== null
@@ -66,7 +66,7 @@ ColumnLayout {
         }
     }
 
-    // ===== Vazio =====
+    // ===== Empty =====
     ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: Theme.spacing.xl
@@ -87,5 +87,5 @@ ColumnLayout {
         }
     }
 
-    Item { Layout.fillHeight: true } // empurra tudo pra cima
+    Item { Layout.fillHeight: true } // pushes everything up
 }

@@ -2,14 +2,14 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// Item clicável da barra: ícone + texto opcional, com hover, clique e rolagem.
-// Base dos widgets de volume, rede, mídia...
+// Clickable bar item: icon + optional text, with hover, click and scroll.
+// Base for the volume, network, media... widgets.
 //
 //   BarItem {
 //       icon: "volume-2"
 //       text: "50%"
 //       onClicked: mouse => ...
-//       onScrolled: steps => ...   // +1 = rodinha pra cima, -1 = pra baixo
+//       onScrolled: steps => ...   // +1 = wheel up, -1 = wheel down
 //   }
 Rectangle {
     id: root
@@ -27,7 +27,7 @@ Rectangle {
     readonly property bool hovered: mouseArea.containsMouse
     readonly property bool hasText: text !== ""
 
-    // Só ícone = botão redondo. Com texto = pílula do tamanho do conteúdo.
+    // Icon only = round button. With text = pill sized to its content.
     implicitHeight: Theme.bar.itemHeight
     implicitWidth: hasText ? row.implicitWidth + Theme.spacing.md * 2 : implicitHeight
     radius: height / 2
@@ -63,7 +63,7 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         onClicked: mouse => root.clicked(mouse)
 
-        // Mesmo acumulador dos workspaces: 120 = um "clique" da rodinha.
+        // Same accumulator as the workspaces: 120 = one wheel "click".
         property real wheelAccum: 0
         onWheel: wheel => {
             wheelAccum += wheel.angleDelta.y;

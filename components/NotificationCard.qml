@@ -6,9 +6,9 @@ import QtQuick.Layouts
 import qs.theme
 import qs.services
 
-// Cartão de uma notificação. Usado nos popups e no histórico.
-//   popup: true  → some sozinho depois do tempo (pausa com o mouse em cima)
-//   popup: false → fica até ser dispensado (histórico)
+// Card for one notification. Used in the popups and in the history.
+//   popup: true  → disappears on its own after the timeout (pauses on hover)
+//   popup: false → stays until dismissed (history)
 Rectangle {
     id: root
 
@@ -22,7 +22,7 @@ Rectangle {
 
     readonly property string iconSource: Notifications.iconFor(notification)
 
-    // Ações que viram botões ("default" é o clique no cartão, não vira botão)
+    // Actions that become buttons ("default" is the click on the card, not a button)
     readonly property var buttons: notification.actions.filter(a => a.identifier !== "default")
     readonly property var defaultAction: notification.actions.find(a => a.identifier === "default") ?? null
 
@@ -34,8 +34,8 @@ Rectangle {
     border.color: critical ? Theme.colors.error : Qt.alpha(Theme.colors.outline, 0.5)
     clip: true
 
-    // ===== Entrada e saída =====
-    // "transform" move o desenho sem brigar com o layout (que controla o x de verdade).
+    // ===== Enter and exit =====
+    // "transform" moves the drawing without fighting the layout (which owns the real x).
     transform: Translate { id: shift }
 
     Component.onCompleted: if (popup) enterAnim.start()
@@ -46,8 +46,8 @@ Rectangle {
         NumberAnimation { target: root; property: "opacity"; from: 0; to: 1; duration: Theme.anim.slow }
     }
 
-    // dismiss = true  → apaga de vez (some do histórico também)
-    // dismiss = false → só esconde o popup (continua no histórico)
+    // dismiss = true  → deletes it for good (also removed from the history)
+    // dismiss = false → only hides the popup (stays in the history)
     function close(dismiss: bool) {
         if (closing) return;
         closing = true;
@@ -68,7 +68,7 @@ Rectangle {
         }
     }
 
-    // ===== Tempo de vida do popup =====
+    // ===== Popup lifetime =====
     HoverHandler { id: hover }
 
     Timer {
@@ -81,7 +81,7 @@ Rectangle {
         }
     }
 
-    // Clique no cartão = ação padrão do app (ex.: abrir a conversa)
+    // Click on the card = the app's default action (e.g. open the conversation)
     MouseArea {
         anchors.fill: parent
         cursorShape: root.defaultAction ? Qt.PointingHandCursor : Qt.ArrowCursor
@@ -93,13 +93,13 @@ Rectangle {
         }
     }
 
-    // ===== Conteúdo =====
+    // ===== Content =====
     RowLayout {
         id: content
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.lg }
         spacing: Theme.spacing.md
 
-        // Ícone (ou um sino, se o app não mandou nenhum)
+        // Icon (or a bell, if the app didn't send one)
         Rectangle {
             Layout.alignment: Qt.AlignTop
             implicitWidth: 40
@@ -126,7 +126,7 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Theme.spacing.xs
 
-            // App + horário + fechar
+            // App + time + close
             RowLayout {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.sm
@@ -140,7 +140,7 @@ Rectangle {
                     color: Theme.colors.surfaceVariantText
                 }
                 BarText {
-                    // Time.date muda a cada segundo → o "há X min" se atualiza sozinho
+                    // Time.date changes every second → "X min ago" updates by itself
                     text: Notifications.ago(root.notification.id, Time.date)
                     bold: false
                     font.pixelSize: Theme.font.size.small
@@ -167,7 +167,7 @@ Rectangle {
                 visible: text !== ""
                 text: root.notification.body
                 bold: false
-                textFormat: Text.StyledText // aceita <b>, <i>, <a>... que alguns apps mandam
+                textFormat: Text.StyledText // accepts <b>, <i>, <a>... that some apps send
                 wrapMode: Text.Wrap
                 maximumLineCount: 4
                 elide: Text.ElideRight
@@ -175,7 +175,7 @@ Rectangle {
                 onLinkActivated: link => Qt.openUrlExternally(link)
             }
 
-            // Botões de ação (ex.: "Responder", "Marcar como lida")
+            // Action buttons (e.g. "Reply", "Mark as read")
             RowLayout {
                 Layout.topMargin: Theme.spacing.sm
                 visible: root.buttons.length > 0
@@ -217,7 +217,7 @@ Rectangle {
         }
     }
 
-    // Barrinha do tempo restante (só popup com tempo)
+    // Remaining-time bar (only popups with a timeout)
     Rectangle {
         visible: root.popup && root.timeout > 0
         anchors { left: parent.left; bottom: parent.bottom; leftMargin: root.radius; bottomMargin: 2 }

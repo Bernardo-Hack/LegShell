@@ -1,12 +1,12 @@
 import QtQuick
 import qs.theme
 
-// Texto padrão da barra: fonte, tamanho e cor do tema, em NEGRITO por padrão.
+// Default bar text: theme font, size and color, BOLD by default.
 //
-//   BarText { text: "12:00" }                 // negrito
-//   BarText { text: título; bold: false }     // normal
+//   BarText { text: "12:00" }                 // bold
+//   BarText { text: title; bold: false }      // regular
 //
-// Qualquer propriedade de Text continua valendo (color, elide, font.family...).
+// Any Text property still works (color, elide, font.family...).
 Text {
     property bool bold: true
 

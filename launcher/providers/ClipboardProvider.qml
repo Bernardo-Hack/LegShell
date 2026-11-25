@@ -2,8 +2,8 @@ import QtQuick
 import qs.launcher
 import qs.services
 
-// Seção "Clipboard": histórico do cliphist.
-//   Enter = copiar   Shift+Enter = colar direto   Shift+Delete = apagar do histórico
+// "Clipboard" section: the cliphist history.
+//   Enter = copy   Shift+Enter = paste directly   Shift+Delete = delete from history
 Provider {
     key: "clipboard"
     name: "Clipboard"
@@ -16,7 +16,7 @@ Provider {
         const query = normalize(text.trim());
 
         return Clipboard.entries
-            // Busca na prévia que o cliphist guarda (primeiros 100 caracteres)
+            // Searches the preview cliphist stores (first 100 characters)
             .filter(e => !query || (!e.isImage && normalize(e.text).includes(query))
                                 || (e.isImage && "imagem".includes(query)))
             .map(e => ({

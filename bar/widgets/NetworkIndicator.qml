@@ -4,8 +4,8 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Ícone de rede: cabo / força do Wi-Fi / desconectado.
-//   clique = abre o nmtui no terminal
+// Network icon: cable / Wi-Fi strength / disconnected.
+//   click = opens nmtui in a terminal
 BarItem {
     icon: Network.icon
     iconColor: {
@@ -14,6 +14,6 @@ BarItem {
         return Theme.colors.secondary;
     }
 
-    // "uwsm app": vira unidade própria do systemd, e não morre se a shell reiniciar
+    // "uwsm app": becomes its own systemd unit, so it survives a shell restart
     onClicked: Quickshell.execDetached(["uwsm", "app", "--", "kitty", "-e", "nmtui"])
 }

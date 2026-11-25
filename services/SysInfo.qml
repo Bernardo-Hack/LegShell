@@ -4,18 +4,18 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 
-// Uso de CPU, GPU, RAM e temperatura da CPU, lidos direto do kernel (/proc e /sys).
+// CPU, GPU, RAM usage and CPU temperature, read straight from the kernel (/proc and /sys).
 Singleton {
     id: root
 
-    property int interval: 2000 // ms entre leituras
+    property int interval: 2000 // ms between reads
 
-    property real cpuUsage: 0   // 0.0 a 1.0
+    property real cpuUsage: 0   // 0.0 to 1.0
     property real memUsed: 0    // GiB
     property real memTotal: 0   // GiB
     property real cpuTemp: 0    // °C
-    property real gpuUsage: 0   // 0.0 a 1.0 (motor de render/3D)
-    property bool hasGpu: false // false se não achar GPU Intel com fdinfo
+    property real gpuUsage: 0   // 0.0 to 1.0 (render/3D engine)
+    property bool hasGpu: false // false if no Intel GPU with fdinfo is found
 
     Timer {
         interval: root.interval
@@ -31,8 +31,8 @@ Singleton {
     }
 
     // CPU: /proc/stat
-    // Primeira linha: "cpu  user nice system idle iowait irq softirq steal ..."
-    // São contadores que só crescem, então o uso é a DIFERENÇA entre duas leituras.
+    // First line: "cpu  user nice system idle iowait irq softirq steal ..."
+    // They're counters that only grow, so usage is the DIFFERENCE between two reads.
     property var lastCpu: null
 
     FileView {
@@ -52,7 +52,7 @@ Singleton {
     }
 
     // RAM: /proc/meminfo
-    // "usado" = MemTotal - MemAvailable (mesmo cálculo do htop/free)
+    // "used" = MemTotal - MemAvailable (same calculation as htop/free)
     FileView {
         id: meminfo
         path: "/proc/meminfo"
@@ -64,9 +64,9 @@ Singleton {
         }
     }
 
-    // Temperatura: /sys/class/hwmon/hwmonN/temp1_input
-    // O número "N" pode mudar a cada boot, então um Process procura o sensor
-    // da CPU (coretemp = Intel, k10temp/zenpower = AMD) uma vez, na inicialização.
+    // Temperature: /sys/class/hwmon/hwmonN/temp1_input
+    // The "N" can change on every boot, so a Process looks for the CPU
+    // sensor (coretemp = Intel, k10temp/zenpower = AMD) once, at startup.
     Process {
         running: true
         command: ["sh", "-c", `
@@ -82,24 +82,24 @@ Singleton {
 
     FileView {
         id: temp
-        path: "" // preenchido pelo Process acima
-        onLoaded: root.cpuTemp = Number(text()) / 1000 // vem em milésimos de grau
+        path: "" // filled in by the Process above
+        onLoaded: root.cpuTemp = Number(text()) / 1000 // comes in thousandths of a degree
     }
 
     // GPU: /proc/<pid>/fdinfo/<fd>
-    // Cada programa que usa a GPU tem um "cliente DRM", e o kernel publica quanto
-    // tempo (em nanossegundos) aquele cliente já ocupou cada motor da GPU:
+    // Every program using the GPU has a "DRM client", and the kernel publishes how much
+    // time (in nanoseconds) that client has used each GPU engine:
     //     drm-client-id:      42
     //     drm-engine-render:  2746276213200 ns
-    // É o mesmo dado que o nvtop/intel_gpu_top usam, sem precisar de root.
-    // Uso = soma do quanto cada cliente cresceu ÷ tempo que passou.
-    // (A GPU Intel não tem um "gpu_busy_percent" pronto como as AMD.)
+    // It's the same data nvtop/intel_gpu_top use, without needing root.
+    // Usage = sum of how much each client grew ÷ elapsed time.
+    // (Intel GPUs don't have a ready-made "gpu_busy_percent" like AMD ones.)
     property var lastGpu: null // { time: ms, clients: { id: ns } }
 
     Process {
         id: gpuProc
-        // Um "cat" + um "awk" pra tudo (rápido: ~50ms). Cada arquivo fdinfo
-        // começa com "pos:", então é aí que zera o estado do arquivo anterior.
+        // One "cat" + one "awk" for everything (fast: ~50ms). Every fdinfo file
+        // starts with "pos:", so that's where the previous file's state is reset.
         command: ["sh", "-c", `
             cat /proc/[0-9]*/fdinfo/* 2>/dev/null | awk '
                 /^pos:/ { d = ""; id = "" }
@@ -119,8 +119,8 @@ Singleton {
 
                 const last = root.lastGpu;
                 if (last) {
-                    // Só compara clientes que existiam nas duas leituras: um app
-                    // que acabou de abrir traria todo o tempo acumulado dele (pico falso).
+                    // Only compares clients that existed in both reads: an app that
+                    // just opened would bring all its accumulated time (false spike).
                     let busyNs = 0;
                     for (const id in clients)
                         if (id in last.clients)

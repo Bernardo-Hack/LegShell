@@ -3,8 +3,8 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Sino na barra: quantas notificações há no histórico.
-//   clique = abre a seção Notificações do launcher   |   clique direito = Não perturbe
+// Bell on the bar: how many notifications are in the history.
+//   click = opens the launcher's Notifications section   |   right click = Do not disturb
 BarItem {
     icon: {
         if (Notifications.dnd) return "bell-off";

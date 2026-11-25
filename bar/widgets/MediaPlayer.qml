@@ -3,8 +3,8 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Música tocando agora. Some quando não há player aberto.
-//   clique = play/pause   |   clique direito = próxima   |   clique do meio = anterior
+// Currently playing media. Hidden when no player is open.
+//   click = play/pause   |   right click = next   |   middle click = previous
 BarItem {
     visible: Media.hasPlayer && Media.label !== ""
 
