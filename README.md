@@ -40,11 +40,18 @@ Opcionais: `libnotify` (`notify-send`, pra testar notificações), `python` + `n
 
 ## 2. Copiar a pasta
 
-Copie esta pasta inteira para `~/.config/quickshell/` no computador novo
-(git, `rsync`, pendrive...).
+A pasta está no repositório **privado** `Bernardo-Hack/quickshell` no GitHub:
+
+```sh
+gh auth login            # se ainda não estiver logado (repositório privado)
+gh repo clone Bernardo-Hack/quickshell ~/.config/quickshell
+```
+
+(Sem git: copie a pasta inteira pra `~/.config/quickshell/` com `rsync`, pendrive...)
 
 - **Não copie** o `.qmlls.ini`: é um link que o próprio Quickshell gera
   (aponta pra `/run/user/...` e seria um link quebrado na outra máquina).
+  O `.gitignore` já deixa ele de fora.
 
 ---
 
