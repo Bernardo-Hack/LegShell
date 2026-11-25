@@ -34,7 +34,7 @@ sudo pacman -S quickshell hyprland uwsm \
 (`assets/fonts/lucide.ttf`).
 
 Opcionais: `libnotify` (`notify-send`, pra testar notificações), `python` + `npm`
-(só pra atualizar o Lucide; veja a seção 8).
+(só pra atualizar o Lucide; veja a seção 9).
 
 ---
 
@@ -123,7 +123,7 @@ end)
 > **O nome `qs-launcher` precisa ser exatamente esse**: é o que
 > `services/Launcher.qml` ativa/desativa via `hyprctl eval`.
 
-Atalhos extras que dá pra criar (todos via `qs ipc call ...`, veja a seção 6):
+Atalhos extras que dá pra criar (todos via `qs ipc call ...`, veja a seção 7):
 `Super+V` → `launcher clipboard`, teclas de volume/mídia etc.
 
 ---
@@ -169,21 +169,94 @@ Checklist rápido:
 
 ---
 
-## 6. Comandos de IPC (pra atalhos)
+## 6. Como usar
+
+### Barra
+
+| Item | Clique | Clique direito | Outros |
+|---|---|---|---|
+| Ícone do launcher (início) | abre/fecha o launcher | | |
+| Workspaces | vai pro workspace | | rolar = próximo/anterior |
+| Janela ativa | | | título comprido rola com o mouse em cima |
+| Mídia | play/pause | próxima | clique do meio = anterior; some sem player aberto |
+| CPU / GPU / RAM | | | fica vermelho quando passa do limite |
+| Bandeja | abre o app | menu do app | clique do meio = ação secundária; rolar = repassa pro app |
+| Sino | abre a seção Notificações | liga/desliga o Não perturbe | número = notificações no histórico |
+| Rede | abre o `nmtui` no kitty | | vermelho = sem conexão |
+| Volume | mudo | abre o `pavucontrol` | rolar = ±5% |
+| Energia (fim) | abre o menu de sessão | | |
+
+### Launcher (`Super+Space`)
+
+Digitar busca em todas as seções ao mesmo tempo (**All**).
+
+| Tecla | Faz |
+|---|---|
+| `Super+1` … `Super+4` | All, Apps, Clipboard, Notificações (apertar de novo volta pro All) |
+| `←` / `→` | seção anterior/próxima |
+| `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | navega na lista |
+| `Enter` | ação do item (tabela abaixo) |
+| `Shift+Enter` | ação alternativa (tabela abaixo) |
+| `Shift+Delete` | apaga o item (clipboard) ou dispensa (notificação) |
+| `Esc` | limpa a busca; com a busca vazia, fecha |
+| `Super+Space` | fecha |
+
+| Seção | `Enter` | `Shift+Enter` |
+|---|---|---|
+| Apps | abre o app (os mais usados sobem na lista) | (igual ao Enter) |
+| Clipboard | **só copia** | copia **e cola** na janela de antes (`Ctrl+Shift+V` em terminais) |
+| Notificações | abre (ação padrão do app) e dispensa | (igual ao Enter) |
+
+O mouse também funciona: clicar num item = `Enter`, `Shift`+clique = `Shift+Enter`,
+clicar fora fecha. Na seção Notificações, a prévia tem os botões **Não perturbe**
+e **Limpar tudo**, além dos botões de ação do app.
+
+### Menu de sessão (botão de energia ou `Super+Alt+C`)
+
+| Tecla | Faz |
+|---|---|
+| `1` … `5` | Bloquear, Sair, Suspender, Reiniciar, Desligar |
+| `←` / `→` (ou `H` / `L`, `Tab`) | navega |
+| `Enter` / `Space` | confirma |
+| `Esc` | cancela a contagem; sem contagem, fecha |
+
+**Suspender**, **Reiniciar** e **Desligar** esperam 3s com uma barra de progresso.
+Escolher a mesma ação de novo (ou `Esc`) cancela.
+
+### Notificações
+
+- **Popups** aparecem no canto inferior esquerdo do monitor com foco e somem em
+  ~5s (ou no tempo que o app pedir). Com o **mouse em cima**, o tempo pausa.
+- **Clicar** no popup executa a ação padrão do app (ex.: abrir a conversa). Os
+  botões de ação do app aparecem embaixo do texto.
+- **Críticas** (ex.: bateria acabando) não somem sozinhas.
+- **Não perturbe**: só as críticas viram popup. As outras vão direto pro
+  histórico (o sino e a seção Notificações).
+
+### OSD
+
+Aparece embaixo, no centro da tela com foco, quando o **volume**, o **mudo do
+microfone**, o **Caps Lock** ou o **Num Lock** mudam.
+
+---
+
+## 7. Comandos de IPC (pra atalhos)
 
 | Comando | Faz |
 |---|---|
-| `qs ipc call launcher toggle` | abre/fecha o launcher (seção Tudo) |
+| `qs ipc call launcher toggle` | abre/fecha o launcher (seção All) |
+| `qs ipc call launcher open` / `close` | só abre / só fecha |
 | `qs ipc call launcher clipboard` | abre direto no Clipboard |
 | `qs ipc call launcher section <key>` | abre numa seção: `apps`, `clipboard`, `notifications` |
 | `qs ipc call notifications toggle` | abre/fecha a seção Notificações |
 | `qs ipc call notifications dnd` | liga/desliga o Não perturbe |
 | `qs ipc call notifications clear` | limpa o histórico de notificações |
-| `qs ipc call session toggle` | menu de sessão |
+| `qs ipc call session toggle` | abre/fecha o menu de sessão |
+| `qs ipc call session open` / `close` | só abre / só fecha |
 
 ---
 
-## 7. O que depende do hardware / desta máquina
+## 8. O que depende do hardware / desta máquina
 
 Funciona sem mudar nada, mas vale saber o que pode não aparecer:
 
@@ -200,7 +273,7 @@ e os painéis abrem no monitor com foco.
 
 ---
 
-## 8. Dados que não vão junto (opcional)
+## 9. Dados que não vão junto (opcional)
 
 | O quê | Onde | Copiar? |
 |---|---|---|
@@ -214,7 +287,7 @@ com `npm pack`, copia a fonte e regenera `theme/Icons.qml`).
 
 ---
 
-## 9. Problemas comuns
+## 10. Problemas comuns
 
 - **Atalhos do Hyprland pararam de funcionar** → a shell provavelmente travou com o
   launcher aberto (submap ativo). Aperte **`Super+Esc`**. A shell também sai do
