@@ -71,14 +71,50 @@ Scope {
                 for (let tries = 0; tries < n; tries++) {
                     i = (i + step + n) % n;
                     if (!results[i].header) {
-                        list.currentIndex = i;
+                        select(i);
                         return;
                     }
                 }
             }
 
-            // List changed (typed, switched filter): selection goes back to the first item.
-            onResultsChanged: list.currentIndex = firstSelectable()
+            // Selects index i and remembers WHICH item it is (by key), so the
+            // selection can follow it when the list is recalculated.
+            property string selectedKey: ""
+            property string lastQuery: ""
+
+            function select(i: int) {
+                list.currentIndex = i;
+                selectedKey = results[i]?.key ?? "";
+            }
+
+            // The list changed:
+            //   - typed / switched section → back to the first item
+            //   - same search, only the data changed (the "X min ago" clock ticks
+            //     every second, a new notification, a deleted item...) → keep the
+            //     selection on the same item instead of jumping to the top
+            onResultsChanged: {
+                const query = `${Launcher.filter}|${search.text}`;
+                if (query !== lastQuery) {
+                    lastQuery = query;
+                    select(firstSelectable());
+                } else {
+                    // Deferred: runs after the ListView has applied the new model.
+                    Qt.callLater(restoreSelection);
+                }
+            }
+
+            function restoreSelection() {
+                const same = results.findIndex(r => r.key === selectedKey);
+                if (same >= 0) return select(same);
+
+                // The item is gone (e.g. deleted): stay at the same position, which
+                // is now the next item (or the previous one, at the end of the list).
+                const n = results.length;
+                const start = Math.max(0, Math.min(list.currentIndex, n - 1));
+                for (let i = start; i < n; i++) if (!results[i].header) return select(i);
+                for (let i = start - 1; i >= 0; i--) if (!results[i].header) return select(i);
+                select(-1);
+            }
 
             // ===== Background: clicking outside closes =====
             Rectangle {
@@ -240,7 +276,7 @@ Scope {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     // Only follows the mouse when it MOVES (otherwise typing under a still cursor would jump the selection)
-                                    onPositionChanged: list.currentIndex = row.index
+                                    onPositionChanged: window.select(row.index)
                                     onClicked: mouse => Launcher.activate(row.modelData, mouse.modifiers & Qt.ShiftModifier)
                                 }
                             }
