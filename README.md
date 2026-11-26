@@ -136,6 +136,10 @@ for _, tab in ipairs(launcherTabs) do
     hl.bind(tab[1], hl.dsp.exec_cmd("qs ipc call launcher toggleSection " .. tab[2]))
 end
 
+-- Trocar de janela
+hl.bind(mainMod .. " + Tab",         hl.dsp.exec_cmd("qs ipc call windows next"))
+hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd("qs ipc call windows previous"))
+
 -- Print (área / janela / tela)
 hl.bind("Print", hl.dsp.exec_cmd("qs ipc call screenshot region"))
 
@@ -394,6 +398,25 @@ microfone**, o **Caps Lock** ou o **Num Lock** mudam, e com a **mídia**: tocar
 (▶ Tocando), pausar (⏸ Pausado), parar (⏹ Parado) e troca de música (o nome da
 música, com o artista em cima). O volume mostra também o nome do dispositivo.
 
+### Trocar de janela (`Super+Tab`)
+
+Mostra **todas as janelas** (de todos os workspaces, inclusive os especiais)
+**em círculo em volta do cursor**: o ícone do app com o título embaixo, da usada
+mais recentemente (no topo) seguindo no sentido horário. No centro, sob o cursor,
+o título completo e o workspace da selecionada. Já começa na janela **anterior**.
+Perto da borda da tela, o círculo é empurrado pra caber.
+
+| Tecla | Faz |
+|---|---|
+| `Super+Tab` (segurando `Super`, cada `Tab` avança) | abre / próxima janela |
+| `Super+Shift+Tab` | janela anterior |
+| mover o mouse na direção de um ícone | seleciona ele (como um menu radial) |
+| soltar o `Super`, `Enter` ou clicar | vai pra janela (troca de workspace se precisar) |
+| `Esc` / botão direito | cancela |
+
+Pra ir até a janela, a shell usa o foco do próprio Hyprland
+(`hl.dsp.focus({ window = "address:…" })`), logo depois do seletor fechar.
+
 ### Prints (`Print`)
 
 Feitos pela própria shell (sem Noctalia, grim ou slurp). Ao apertar `Print`, as
@@ -474,6 +497,8 @@ shell que está rodando: `qs ipc show`.
 | `notifications` | `toggleDnd` | liga/desliga o Não perturbe |
 | | `clear` | limpa o histórico |
 | `session` | `toggle` / `open` / `close` | menu de sessão |
+| `windows` | `next` / `previous` | abre o seletor de janelas / anda nele (`Super+Tab` / `Super+Shift+Tab`) |
+| | `confirm` / `close` | vai pra janela selecionada / fecha sem trocar |
 | `screenshot` | `region` | print: escolher área / janela / tela (a tecla `Print`) |
 | | `screen` | print da tela com foco, direto (abre no swash) |
 | | `cancel` | fecha a seleção do print |
