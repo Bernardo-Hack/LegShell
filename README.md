@@ -35,7 +35,7 @@ sudo pacman -S quickshell hyprland uwsm \
 
 Opcionais: `ddcutil` (brilho dos monitores externos na seção Configurações do
 launcher; o pacote já instala a regra de udev que libera o `/dev/i2c-*`),
-`bluez` + `bluez-utils` (Bluetooth na seção Configurações, com
+`hyprsunset` (luz noturna na seção Configurações), `bluez` + `bluez-utils` (Bluetooth na seção Configurações, com
 `systemctl enable --now bluetooth`), `matugen` (cores geradas a partir do wallpaper; sem ele, só as paletas
 manuais funcionam — veja "Tema e cores" na seção 6), `libnotify` (`notify-send`,
 pra testar notificações), `python` + `npm` (só pra atualizar o Lucide; veja a seção 9).
@@ -239,12 +239,18 @@ com todos os controles dela. No **All** a seção só aparece quando você digit
 | Página | O que tem | `Enter` no controle |
 |---|---|---|
 | **Áudio** | **todas** as saídas e entradas, cada uma com slider e mudo; a padrão marcada "em uso" | passa a ser a padrão (ou botão **Usar**) |
-| **Brilho** | um slider por monitor + botões 0/25/50/75/100% (luz noturna entra aqui no futuro) | — |
+| **Brilho** | um slider por monitor + botões 0/25/50/75/100%; **luz noturna**: modo, temperatura e horário | luz noturna: Desligada → Ligada → Automática |
 | **Rede** | download/upload ao vivo, gráfico de 60 s, IP, velocidade do link; conexões | Cabo: abre o `nmtui`. Wi-Fi (se houver placa): liga/desliga, conecta/desconecta; rede nova protegida abre o `nmtui-connect` pra digitar a senha |
 | **Bluetooth** | ligar/desligar, procurar, dispositivos pareados (e os novos, durante a busca) | liga/desliga; conecta/desconecta; novo = pareia (e marca como confiável) |
 
 Tudo também funciona com o mouse: clicar numa linha a seleciona, os sliders
 arrastam (ou rolam com a roda), e há botões de lixeira pra esquecer.
+
+**Luz noturna** (via `hyprsunset`): deixa a tela mais quente. **Ligada** = sempre;
+**Automática** = só no horário (padrão 18:30 → 06:30, pode passar da meia-noite;
+`Shift+←/→` ou `−`/`+` mudam de 15 em 15 min). A temperatura vai de 2500 K (bem
+quente) a 6000 K (quase normal), `Shift+←/→` muda 250 K. Fica salva em
+`~/.local/state/quickshell/by-shell/<hash>/nightlight.json`.
 
 A busca de dispositivos Bluetooth e de redes Wi-Fi só roda **enquanto o launcher
 está aberto**. O brilho vai pelo cabo de vídeo (DDC/CI), então o monitor leva um
@@ -335,6 +341,10 @@ texto/ícone **em cima** daquela cor, ex.: `primaryText`).
 | `qs ipc call brightness up` / `down` | brilho de todos os monitores ±10% (pra teclas de brilho) |
 | `qs ipc call brightness set <0-100>` | brilho de todos os monitores |
 | `qs ipc call brightness get` | brilho atual de cada monitor |
+| `qs ipc call nightlight on` / `off` / `auto` | luz noturna: ligada / desligada / automática (por horário) |
+| `qs ipc call nightlight toggle` | liga se estiver apagada, desliga se estiver acesa (pra um atalho) |
+| `qs ipc call nightlight temperature <K>` | temperatura (2500–6000) |
+| `qs ipc call nightlight status` | modo, se está ativa, temperatura e horário |
 | `qs ipc call wallpaper set <caminho>` | troca o wallpaper (caminho absoluto ou `~/...`), sem mudar a fonte das cores |
 | `qs ipc call wallpaper get` | mostra o caminho do wallpaper atual |
 | `qs ipc call theme palette "<nome>"` | usa uma paleta de `theme/palettes/` (fonte = paleta) |
@@ -360,6 +370,7 @@ Funciona sem mudar nada, mas vale saber o que pode não aparecer:
 | Temperatura da CPU (`services/SysInfo.qml`) | sensor `coretemp` (Intel), `k10temp`/`zenpower` (AMD) | fica em 0 |
 | OSD de Caps/Num Lock | LEDs do teclado em `/sys/class/leds/*::capslock` | não aparece |
 | Brilho (Configurações, IPC `brightness`) | monitor **externo** com DDC/CI ligado (no menu do monitor) + `ddcutil` | os itens de brilho não aparecem; tela de notebook (`/sys/class/backlight`) **ainda não** é suportada |
+| Luz noturna (Configurações, IPC `nightlight`) | `hyprsunset` (Hyprland) | a página mostra como instalar |
 | Bluetooth (Configurações) | adaptador + `bluetooth.service` ativo | aparece "Nenhum adaptador encontrado" |
 | Wi-Fi (Configurações) | placa Wi-Fi gerenciada pelo NetworkManager | os itens de Wi-Fi não aparecem |
 | Apps de terminal, `nmtui`, colar em terminal | `kitty` (fixo no código) | troque `kitty` em `launcher/providers/AppsProvider.qml` e `bar/widgets/NetworkIndicator.qml` |

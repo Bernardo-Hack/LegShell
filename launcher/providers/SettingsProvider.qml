@@ -110,7 +110,7 @@ Provider {
     }
 
     function focusable(row): bool {
-        return ["audio", "brightness", "action"].includes(row.type);
+        return ["audio", "brightness", "action", "temperature", "time"].includes(row.type);
     }
 
     // --- Audio: every output and input, the default one marked ---
@@ -126,17 +126,41 @@ Provider {
         return list;
     }
 
-    // --- Display: brightness of each monitor ---
-    // (Night light goes here later: a "Luz noturna" label + its rows.)
+    // --- Display: brightness of each monitor + night light ---
     function displayRows(): var {
-        if (!Brightness.available) return [{
+        const list = [{ key: "label:brightness", type: "label", title: "Brilho" }];
+        if (!Brightness.available) list.push({
             key: "note:noddc", type: "note",
             title: "Nenhum monitor respondeu ao DDC/CI. Ele precisa estar ligado no menu do monitor, e o ddcutil instalado."
-        }];
-        return [{ key: "label:brightness", type: "label", title: "Brilho" }]
-            .concat(Brightness.monitors.map(m => ({
-                key: "brightness:" + m.connector, type: "brightness", connector: m.connector, model: m.model
-            })));
+        });
+        for (const m of Brightness.monitors) list.push({
+            key: "brightness:" + m.connector, type: "brightness", connector: m.connector, model: m.model
+        });
+        return list.concat(nightLightRows());
+    }
+
+    // Night light (services/NightLight.qml, through hyprsunset)
+    function nightLightRows(): var {
+        const list = [{ key: "label:night", type: "label", title: "Luz noturna" }];
+        if (!NightLight.installed) return list.concat([{
+            key: "note:nohyprsunset", type: "note",
+            title: "Precisa do hyprsunset: sudo pacman -S hyprsunset"
+        }]);
+
+        list.push({
+            key: "night:mode", type: "action", kind: "nightMode",
+            icon: NightLight.active ? "moon-star" : "moon",
+            title: "Luz noturna",
+            subtitle: NightLight.status,
+            hint: "⏎ next mode"
+        });
+        list.push({ key: "night:temperature", type: "temperature" });
+        // The schedule only matters in the automatic mode
+        if (NightLight.settings.mode === "auto") {
+            list.push({ key: "night:start", type: "time", which: "start", icon: "sunset", title: "Começa às" });
+            list.push({ key: "night:end", type: "time", which: "end", icon: "sunrise", title: "Termina às" });
+        }
+        return list;
     }
 
     // --- Network: meters on top, then the connections ---
@@ -300,6 +324,9 @@ Provider {
             }
             return true;
         }
+        case "nightMode":
+            NightLight.cycleMode();
+            return true;
         case "btToggle":
             adapter.enabled = !adapter.enabled;
             return true;
@@ -326,6 +353,8 @@ Provider {
         if (!row) return;
         if (row.type === "audio") setNodeVolume(row.node, (row.node.audio?.volume ?? 0) + step * 0.05);
         else if (row.type === "brightness") Brightness.change(row.connector, step * 10);
+        else if (row.type === "temperature") NightLight.changeTemperature(step);
+        else if (row.type === "time") NightLight.changeTime(row.which, step);
     }
 
     function forgetRow(row): bool {
@@ -361,6 +390,7 @@ Provider {
     Connections {
         target: Launcher
         function onOpenChanged() {
+            if (Launcher.open) NightLight.detect();
             if (!Launcher.open && root.adapter?.discovering) root.adapter.discovering = false;
             for (const dev of Network.devices.filter(d => d.type === Net.DeviceType.Wifi))
                 dev.scannerEnabled = Launcher.open;
@@ -371,4 +401,7 @@ Provider {
     // provider is created at startup) makes it detect the monitors right away
     // and registers its IPC (qs ipc call brightness ...) before the launcher opens.
     readonly property bool brightnessAvailable: Brightness.available
+    // Same for NightLight: its automatic mode must run from startup, not only
+    // after the launcher is opened.
+    readonly property bool nightLightActive: NightLight.active
 }

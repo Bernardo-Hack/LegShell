@@ -75,6 +75,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     sourceComponent: ({
                         label: labelRow,
+                        temperature: temperatureRow,
+                        time: timeRow,
                         note: noteRow,
                         meters: metersRow,
                         audio: audioRow,
@@ -112,6 +114,7 @@ ColumnLayout {
         property bool canMute: true
         property string icon
         property string mutedIcon
+        property string valueText: Math.round(value * 100) + "%"   // e.g. "4500K" for the temperature
         signal moved(real value)
         signal toggleMute
 
@@ -131,9 +134,9 @@ ColumnLayout {
             onMoved: v => level.moved(v)
         }
         BarText {
-            Layout.preferredWidth: 40
+            Layout.preferredWidth: 48
             horizontalAlignment: Text.AlignRight
-            text: Math.round(level.value * 100) + "%"
+            text: level.valueText
             color: level.muted ? Theme.colors.outline : Theme.colors.surfaceText
         }
     }
@@ -276,6 +279,77 @@ ColumnLayout {
                             onClicked: Brightness.set(bright.row.connector, modelData * bright.monitor.max / 100)
                         }
                     }
+                }
+            }
+        }
+    }
+
+    // --- temperature: night light color (warm ← → cold) ---
+    Component {
+        id: temperatureRow
+        SettingsRow {
+            id: temp
+            provider: root.provider
+            body: tempBody
+
+            readonly property real range: NightLight.maxTemperature - NightLight.minTemperature
+
+            ColumnLayout {
+                id: tempBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                spacing: Theme.spacing.sm
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.sm
+                    Icon { name: "thermometer"; size: 16; color: Theme.colors.surfaceVariantText }
+                    BarText { Layout.fillWidth: true; text: "Temperatura" }
+                    BarText {
+                        text: "quente ← → frio"
+                        bold: false
+                        font.pixelSize: Theme.font.size.small
+                        color: Theme.colors.outline
+                    }
+                }
+
+                LevelControl {
+                    canMute: false
+                    value: (NightLight.settings.temperature - NightLight.minTemperature) / temp.range
+                    valueText: NightLight.settings.temperature + "K"
+                    onMoved: v => NightLight.setTemperature(NightLight.minTemperature + v * temp.range)
+                }
+            }
+        }
+    }
+
+    // --- time: start/end of the automatic schedule (− / + in 15 min steps) ---
+    Component {
+        id: timeRow
+        SettingsRow {
+            id: time
+            provider: root.provider
+            body: timeBody
+
+            RowLayout {
+                id: timeBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                spacing: Theme.spacing.sm
+
+                Icon { name: time.row?.icon ?? ""; size: 16; color: Theme.colors.surfaceVariantText }
+                BarText { Layout.fillWidth: true; text: time.row?.title ?? "" }
+                IconButton {
+                    icon: "minus"
+                    onClicked: NightLight.changeTime(time.row.which, -1)
+                }
+                BarText {
+                    Layout.preferredWidth: 48
+                    horizontalAlignment: Text.AlignHCenter
+                    text: NightLight.formatTime(NightLight.settings[time.row?.which ?? "start"])
+                    font.pixelSize: Theme.font.size.large
+                }
+                IconButton {
+                    icon: "plus"
+                    onClicked: NightLight.changeTime(time.row.which, 1)
                 }
             }
         }
