@@ -16,15 +16,41 @@ Singleton {
 
     readonly property bool hasPlayer: player !== null
     readonly property bool isPlaying: player?.isPlaying ?? false
+    // "playing" / "paused" / "stopped" ("" = no player)
+    readonly property string state: !player ? ""
+        : player.playbackState === MprisPlaybackState.Playing ? "playing"
+        : player.playbackState === MprisPlaybackState.Paused ? "paused"
+        : "stopped"
     readonly property string title: player?.trackTitle ?? ""
     readonly property string artist: player?.trackArtist ?? ""
 
     // "Artist — Song", or just the song if there's no artist.
     readonly property string label: artist ? `${artist} — ${title}` : title
 
-    function togglePlaying() { if (player?.canTogglePlaying) player.togglePlaying(); }
-    function play() { if (player?.canPlay) player.play(); }
-    function pause() { if (player?.canPause) player.pause(); }
+    // Play / pause go through here (bar, launcher, IPC/keys): besides acting, they
+    // announce the state they're asking for, so the OSD can show it RIGHT AWAY.
+    // (Spotify only reports "paused" ~265 ms later — it fades the audio out first.)
+    // "p" = a specific player (the Media tab's), or the current one.
+    signal stateRequested(string state, var p)
+
+    function togglePlaying(p) {
+        p = p ?? player;
+        if (!p?.canTogglePlaying) return;
+        stateRequested(p.isPlaying ? "paused" : "playing", p);
+        p.togglePlaying();
+    }
+    function play(p) {
+        p = p ?? player;
+        if (!p?.canPlay || p.isPlaying) return;
+        stateRequested("playing", p);
+        p.play();
+    }
+    function pause(p) {
+        p = p ?? player;
+        if (!p?.canPause || !p.isPlaying) return;
+        stateRequested("paused", p);
+        p.pause();
+    }
     function next() { if (player?.canGoNext) player.next(); }
     function previous() { if (player?.canGoPrevious) player.previous(); }
 

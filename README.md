@@ -274,7 +274,7 @@ e **Limpar tudo**, além dos botões de ação do app.
 #### Hardware (`Super+5`)
 
 Ajustes rápidos de hardware, como o painel do Noctalia. **À esquerda**, as
-categorias (Áudio, Brilho, Rede, Bluetooth); **à direita**, a página da categoria
+categorias (Áudio, Brilho, Rede, Bluetooth, Energia); **à direita**, a página da categoria
 com todos os controles dela. No **All** a seção só aparece quando você digita
 (ex.: "volume", "brilho", "cabo", "fone", ou o nome de um dispositivo).
 
@@ -293,6 +293,7 @@ com todos os controles dela. No **All** a seção só aparece quando você digit
 | **Brilho** | um slider por monitor + botões 0/25/50/75/100%; **luz noturna**: modo, temperatura e horário | luz noturna: Desligada → Ligada → Automática |
 | **Rede** | download/upload ao vivo, gráfico de 60 s, IP, velocidade do link; conexões | Cabo: abre o `nmtui`. Wi-Fi (se houver placa): liga/desliga, conecta/desconecta; rede nova protegida abre o `nmtui-connect` pra digitar a senha |
 | **Bluetooth** | ligar/desligar, procurar, dispositivos pareados (e os novos, durante a busca) | liga/desliga; conecta/desconecta; novo = pareia (e marca como confiável) |
+| **Energia** | perfil de energia (Economia / Equilibrado / Desempenho, do `power-profiles-daemon`), avisos quando o desempenho é reduzido (temperatura) ou um app segura um perfil; em notebook, a bateria (%, carregando, tempo restante) | próximo perfil (`Shift+←/→` também) |
 
 Tudo também funciona com o mouse: clicar numa linha a seleciona, os sliders
 arrastam (ou rolam com a roda), e há botões de lixeira pra esquecer.
@@ -380,7 +381,9 @@ Escolher a mesma ação de novo (ou `Esc`) cancela.
 ### OSD
 
 Aparece embaixo, no centro da tela com foco, quando o **volume**, o **mudo do
-microfone**, o **Caps Lock** ou o **Num Lock** mudam.
+microfone**, o **Caps Lock** ou o **Num Lock** mudam, e com a **mídia**: tocar
+(▶ Tocando), pausar (⏸ Pausado), parar (⏹ Parado) e troca de música (o nome da
+música, com o artista em cima). O volume mostra também o nome do dispositivo.
 
 ### Prints (`Print`)
 
@@ -492,6 +495,9 @@ shell que está rodando: `qs ipc show`.
 | `media` | `toggle` / `play` / `pause` | tocar/pausar o player atual (o que está tocando, ou o primeiro) |
 | | `next` / `previous` | próxima / anterior |
 | | `listPlayers` / `get` | players abertos (o `*` é o atual) / o que está tocando |
+| `powerprofile` | `set power-saver` / `balanced` / `performance` | perfil de energia |
+| | `up` / `down` | perfil seguinte / anterior (para nas pontas) |
+| | `get` | perfil atual (e se o desempenho está sendo reduzido) |
 | `brightness` | `set <0-100>` | brilho de todos os monitores |
 | | `up` / `down` | ±10% (pra teclas de brilho) |
 | | `get` | brilho de cada monitor |

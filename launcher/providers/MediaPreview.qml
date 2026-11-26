@@ -203,7 +203,7 @@ ColumnLayout {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.player.canTogglePlaying) root.player.togglePlaying()
+                        onClicked: Media.togglePlaying(root.player)
                     }
                 }
 

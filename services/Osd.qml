@@ -69,6 +69,55 @@ Singleton {
         }
     }
 
+    // ===== Media =====
+    // Play / pause / stop show up right away. Track changes wait 200 ms:
+    // players send them in bursts (title, then artist, then the cover...), and
+    // only the final song is shown.
+    property string lastTrack: ""
+    property string lastState: ""
+
+    function trackKey(): string { return `${Media.title}\u0001${Media.artist}`; }
+
+    // state = "playing" | "paused" | "stopped"; p = the player it's about
+    function showState(state: string, p) {
+        if (state === lastState) return;
+        lastState = state;
+        if (!p) return;
+        const label = p.trackArtist ? `${p.trackArtist} — ${p.trackTitle}` : p.trackTitle;
+        if (state === "playing") show("play", I18n.t("Tocando"), -1, false, label);
+        else if (state === "paused") show("pause", I18n.t("Pausado"), -1, false, label);
+        else show("square", I18n.t("Parado"), -1, false, p.identity ?? "");
+    }
+
+    Timer {
+        id: trackSettle
+        interval: 200
+        onTriggered: {
+            const track = root.trackKey();
+            if (track === root.lastTrack || Media.title === "") return;
+            root.lastTrack = track;
+            // New song: its name, the artist on top
+            root.show(Media.state === "paused" ? "pause" : "music", Media.title, -1, false, Media.artist);
+        }
+    }
+
+    Connections {
+        target: Media
+        function onTitleChanged() { trackSettle.restart(); }
+        function onArtistChanged() { trackSettle.restart(); }
+        // The real change, reported by the player
+        function onStateChanged() { root.showState(Media.state, Media.player); }
+        // A command just went out (keys, launcher, bar): show it now; when the
+        // player confirms, lastState already matches and nothing flickers.
+        function onStateRequested(state, p) { root.showState(state, p); }
+    }
+
+    // What's playing when the OSD arms is the starting point, not a "change"
+    onArmedChanged: {
+        lastTrack = trackKey();
+        lastState = Media.state;
+    }
+
     // ===== Keyboard =====
     Connections {
         target: KeyboardLocks

@@ -49,10 +49,12 @@ Scope {
             border.width: 1
             border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
-            // Appears rising a little; leaves sinking.
+            // Same entrance/exit as the launcher: fades while growing from / shrinking
+            // to 97%, with the shell's curve.
             opacity: Osd.visible ? 1 : 0
-            transform: Translate { y: Osd.visible ? 0 : 12 }
-            Behavior on opacity { Anim { duration: Theme.anim.normal } }
+            scale: Osd.visible ? 1 : 0.97
+            Behavior on opacity { Anim {} }
+            Behavior on scale { Anim {} }
 
             ColumnLayout {
                 id: content
@@ -104,6 +106,9 @@ Scope {
                         text: Osd.label
                         // With a bar: fixed width so "5%" → "100%" doesn't make the pill jump
                         Layout.preferredWidth: card.hasBar ? 44 : implicitWidth
+                        // Long song names: cut with "…" instead of stretching the OSD
+                        Layout.maximumWidth: 360
+                        elide: Text.ElideRight
                         horizontalAlignment: card.hasBar ? Text.AlignRight : Text.AlignLeft
                         color: Osd.highlight ? Theme.colors.primary : Theme.colors.surfaceText
                     }

@@ -53,7 +53,7 @@ Provider {
     function activate(item, alt: bool) {
         const p = item.player;
         if (alt) { if (p.canGoNext) p.next(); }
-        else if (p.canTogglePlaying) p.togglePlaying();
+        else Media.togglePlaying(p);
         return true;   // keep the launcher open
     }
 
