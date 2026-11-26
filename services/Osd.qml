@@ -11,13 +11,15 @@ Singleton {
     id: root
 
     property bool visible: false
+    property string title: ""    // small line on top (e.g. the audio device); "" = none
     property string icon: ""
     property string label: ""
     property real value: -1      // 0 to 1 = shows a bar; -1 = text only
     property bool highlight: false
 
-    function show(icon: string, label: string, value: real, highlight: bool) {
+    function show(icon: string, label: string, value: real, highlight: bool, title: string) {
         if (!armed) return;
+        root.title = title;
         root.icon = icon;
         root.label = label;
         root.value = value;
@@ -47,7 +49,7 @@ Singleton {
         const muted = Audio.muted;
         const p = Audio.percent;
         const icon = muted || p === 0 ? "volume-x" : p < 34 ? "volume" : p < 67 ? "volume-1" : "volume-2";
-        show(icon, muted ? "Mudo" : `${p}%`, Audio.volume, false);
+        show(icon, muted ? "Mudo" : `${p}%`, Audio.volume, false, Audio.sinkName);
     }
 
     // Connections: listens to another object's signals. Every property has a
@@ -57,10 +59,12 @@ Singleton {
 
         function onPercentChanged() { root.showVolume(); }
         function onMutedChanged() { root.showVolume(); }
+        // Switched the output device (launcher, pavucontrol...): show which one
+        function onSinkNameChanged() { root.showVolume(); }
         function onMicMutedChanged() {
             root.show(Audio.micMuted ? "mic-off" : "mic",
                       Audio.micMuted ? "Microfone mudo" : "Microfone ativo",
-                      -1, Audio.micMuted);
+                      -1, Audio.micMuted, Audio.sourceName);
         }
     }
 
@@ -71,11 +75,11 @@ Singleton {
         function onCapsLockChanged() {
             const on = KeyboardLocks.capsLock;
             root.show(on ? "arrow-big-up-dash" : "arrow-big-up",
-                      on ? "Caps Lock ativado" : "Caps Lock desativado", -1, on);
+                      on ? "Caps Lock ativado" : "Caps Lock desativado", -1, on, "");
         }
         function onNumLockChanged() {
             const on = KeyboardLocks.numLock;
-            root.show("hash", on ? "Num Lock ativado" : "Num Lock desativado", -1, on);
+            root.show("hash", on ? "Num Lock ativado" : "Num Lock desativado", -1, on, "");
         }
     }
 }

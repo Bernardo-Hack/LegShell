@@ -39,9 +39,12 @@ Scope {
             readonly property bool hasBar: Osd.value >= 0
             readonly property color accent: Osd.highlight ? Theme.colors.primary : Theme.colors.surfaceText
 
-            width: row.implicitWidth + Theme.spacing.xl * 2
-            height: 48
-            radius: height / 2
+            readonly property bool hasTitle: Osd.title !== ""
+
+            width: Math.max(row.implicitWidth, hasTitle ? Math.min(title.implicitWidth, 320) : 0) + Theme.spacing.xl * 2
+            // Without a title: a 48px pill. With one: two lines, so a less round card.
+            height: hasTitle ? content.implicitHeight + Theme.spacing.md * 2 : 48
+            radius: hasTitle ? Theme.radius.lg * 2 : height / 2
             color: Theme.colors.surface
             border.width: 1
             border.color: Qt.alpha(Theme.colors.outline, 0.5)
@@ -51,40 +54,59 @@ Scope {
             transform: Translate { y: Osd.visible ? 0 : 12 }
             Behavior on opacity { NumberAnimation { duration: Theme.anim.normal } }
 
-            RowLayout {
-                id: row
+            ColumnLayout {
+                id: content
                 anchors.centerIn: parent
-                spacing: Theme.spacing.md
+                spacing: Theme.spacing.xs
 
-                Icon {
-                    name: Osd.icon
-                    size: 20
-                    color: Osd.highlight ? Theme.colors.primary : Theme.colors.secondary
-                }
-
-                // Volume bar (only when there's a value)
-                Rectangle {
-                    visible: card.hasBar
-                    implicitWidth: 160
-                    implicitHeight: 6
-                    radius: 3
-                    color: Theme.colors.surfaceVariant
-
-                    Rectangle {
-                        height: parent.height
-                        radius: parent.radius
-                        width: parent.width * Math.min(1, Math.max(0, Osd.value))
-                        color: Osd.label === "Mudo" ? Theme.colors.outline : Theme.colors.primary
-                        Behavior on width { NumberAnimation { duration: Theme.anim.fast; easing.type: Easing.OutCubic } }
-                    }
-                }
-
+                // Device name (e.g. "ECHO NANO"), centered on top
                 BarText {
-                    text: Osd.label
-                    // With a bar: fixed width so "5%" → "100%" doesn't make the pill jump
-                    Layout.preferredWidth: card.hasBar ? 44 : implicitWidth
-                    horizontalAlignment: card.hasBar ? Text.AlignRight : Text.AlignLeft
-                    color: Osd.highlight ? Theme.colors.primary : Theme.colors.surfaceText
+                    id: title
+                    Layout.alignment: Qt.AlignHCenter
+                    Layout.maximumWidth: 320
+                    visible: card.hasTitle
+                    text: Osd.title
+                    elide: Text.ElideRight
+                    bold: false
+                    font.pixelSize: Theme.font.size.small
+                    color: Theme.colors.surfaceVariantText
+                }
+
+                RowLayout {
+                    id: row
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: Theme.spacing.md
+
+                    Icon {
+                        name: Osd.icon
+                        size: 20
+                        color: Osd.highlight ? Theme.colors.primary : Theme.colors.secondary
+                    }
+
+                    // Volume bar (only when there's a value)
+                    Rectangle {
+                        visible: card.hasBar
+                        implicitWidth: 160
+                        implicitHeight: 6
+                        radius: 3
+                        color: Theme.colors.surfaceVariant
+
+                        Rectangle {
+                            height: parent.height
+                            radius: parent.radius
+                            width: parent.width * Math.min(1, Math.max(0, Osd.value))
+                            color: Osd.label === "Mudo" ? Theme.colors.outline : Theme.colors.primary
+                            Behavior on width { NumberAnimation { duration: Theme.anim.fast; easing.type: Easing.OutCubic } }
+                        }
+                    }
+
+                    BarText {
+                        text: Osd.label
+                        // With a bar: fixed width so "5%" → "100%" doesn't make the pill jump
+                        Layout.preferredWidth: card.hasBar ? 44 : implicitWidth
+                        horizontalAlignment: card.hasBar ? Text.AlignRight : Text.AlignLeft
+                        color: Osd.highlight ? Theme.colors.primary : Theme.colors.surfaceText
+                    }
                 }
             }
         }
