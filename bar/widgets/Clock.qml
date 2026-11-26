@@ -20,7 +20,7 @@ RowLayout {
 
     Capsule {
         BarText {
-            text: Qt.formatDateTime(Time.date, "hh:mm:ssAP")
+            text: Qt.formatDateTime(Time.date, "hh:mm:ss")
         }
         
         Icon {
