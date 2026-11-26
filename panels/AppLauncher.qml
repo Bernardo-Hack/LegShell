@@ -12,6 +12,7 @@ import qs.services
 // Spotlight-style launcher.
 //   typing = searches every section     Super+1 = All   Super+2/3/4... = a single section
 //   ←/→ = switch section   ↑/↓ = navigate   Enter = action   Shift+Enter = alternate action   Shift+Delete = delete
+//   Shift+↑/↓ = move between controls inside the preview   Shift+←/→ = adjust it (volume, brightness...)
 //   Esc = clears the search (or closes, if it's already empty)
 Scope {
     // qs ipc call launcher toggle | open | close | clipboard
@@ -385,7 +386,7 @@ Scope {
                         Item { Layout.fillWidth: true }
 
                         BarText {
-                            text: "←→ sections   " + (window.currentProvider?.hint ?? "") + "   esc exit"
+                            text: "←→ sections   " + (window.current?.hint ?? window.currentProvider?.hint ?? "") + "   esc exit"
                             bold: false
                             font.pixelSize: Theme.font.size.small
                             color: Theme.colors.outline
@@ -442,6 +443,10 @@ Scope {
                                     } else if (!shift && !ctrl && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
                                         // ←/→ switch sections (the text cursor still moves with Home/End and the mouse)
                                         Launcher.cycleFilter(event.key === Qt.Key_Right ? 1 : -1);
+                                    } else if (shift && !ctrl && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
+                                        Launcher.adjust(window.current, event.key === Qt.Key_Right ? 1 : -1);
+                                    } else if (shift && !ctrl && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
+                                        Launcher.navigate(window.current, event.key === Qt.Key_Down ? 1 : -1);
                                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                         Launcher.activate(window.current, shift);
                                     } else if (shift && event.key === Qt.Key_Delete) {

@@ -22,7 +22,8 @@ Singleton {
     readonly property list<Provider> providers: [
         AppsProvider {},
         ClipboardProvider {},
-        NotificationsProvider {}
+        NotificationsProvider {},
+        SettingsProvider {}
     ]
 
     function show(filterIndex: int) {
@@ -79,6 +80,7 @@ Singleton {
         providers.forEach((provider, i) => {
             if (filter !== 0 && filter !== i + 1) return;
 
+            if (filter === 0 && provider.allNeedsQuery && text.trim() === "") return;
             let items = provider.search(text);
             if (filter === 0) items = items.slice(0, provider.maxInAll);
             if (items.length === 0) return;
@@ -94,8 +96,16 @@ Singleton {
 
     function activate(item, alt: bool) {
         if (!item || item.header) return;
-        providers[item.providerIndex].activate(item, alt);
-        close();
+        const keepOpen = providers[item.providerIndex].activate(item, alt) === true;
+        if (!keepOpen) close();
+    }
+
+    function adjust(item, step: int) {
+        if (item && !item.header) providers[item.providerIndex].adjust(item, step);
+    }
+
+    function navigate(item, step: int) {
+        if (item && !item.header) providers[item.providerIndex].navigate(item, step);
     }
 
     function remove(item): bool {

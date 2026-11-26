@@ -21,11 +21,16 @@ Scope {
     // How many items show in "All" mode (with the section filter, all of them show)
     property int maxInAll: 5
 
+    // true = in "All" mode, only shows up once something is typed
+    // (sections that would just be noise on the empty launcher, like Settings)
+    property bool allNeedsQuery: false
+
     // Preview panel (optional). The component receives "property var entry"
     // with the selected item.
     property Component preview: null
 
-    // Key hint for this section (shown in the footer)
+    // Key hint for this section (shown in the footer).
+    // An item can bring its own with "hint" (e.g. a slider: "⇧←→ adjust").
     property string hint: "⏎ open"
 
     // Returns the list of items matching the search. Each item is an object:
@@ -34,7 +39,16 @@ Scope {
     function search(query: string): var { return []; }
 
     // What happens on Enter. alt = Shift held.
-    function activate(item, alt: bool) {}
+    // Return true to keep the launcher OPEN afterwards (toggles, settings...);
+    // anything else (or nothing) closes it.
+    function activate(item, alt: bool) { return false; }
+
+    // Shift+←/→ on the selected item (step = -1 or +1): sliders and such.
+    function adjust(item, step: int) {}
+
+    // Shift+↑/↓ (step = -1 or +1): move between controls INSIDE the preview
+    // (sections whose preview has several controls, like Settings).
+    function navigate(item, step: int) {}
 
     // Shift+Delete. Returns false if the section doesn't allow deleting.
     function remove(item): bool { return false; }

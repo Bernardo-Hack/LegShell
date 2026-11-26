@@ -1,6 +1,7 @@
 pragma Singleton
 
 import Quickshell
+import Quickshell.Io
 import Quickshell.Networking
 import QtQuick
 
@@ -40,4 +41,103 @@ Singleton {
         if (s >= 10) return "wifi-low";
         return "wifi-zero";
     }
+
+    // ===== Speed (download / upload) =====
+    // /proc/net/dev has each interface's TOTAL bytes since boot. Reading it every
+    // second, the difference between two readings = bytes per second.
+    // Only the active interface counts: VPN traffic (wireguard) also passes
+    // through the cable, so summing everything would count it twice.
+    readonly property string interfaceName: device?.name ?? ""
+
+    property real downRate: 0   // bytes/s
+    property real upRate: 0
+    // Last 60 seconds, oldest first: [{ down, up }] (for the graph)
+    readonly property int historyLength: 60
+    property var history: []
+
+    property var lastSample: null   // { rx, tx, time }
+
+    FileView {
+        id: netDev
+        path: "/proc/net/dev"
+    }
+
+    Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: {
+            netDev.reload();
+            root.sample(netDev.text());
+        }
+    }
+
+    function sample(text: string) {
+        // "  enp129s0: 757584398 784933 0 ... 124463901 ..."
+        //   after the ":" → field 0 = received bytes, field 8 = sent bytes
+        let rx = 0, tx = 0;
+        for (const line of text.split("\n").slice(2)) {
+            const colon = line.indexOf(":");
+            if (colon < 0) continue;
+            const name = line.slice(0, colon).trim();
+            if (name === "lo" || (interfaceName !== "" && name !== interfaceName)) continue;
+            const fields = line.slice(colon + 1).trim().split(/\s+/);
+            rx += +fields[0];
+            tx += +fields[8];
+        }
+
+        const now = Date.now();
+        const last = lastSample;
+        lastSample = { rx, tx, time: now };
+        // First reading, or the interface changed (counters jump): no rate yet.
+        if (!last || rx < last.rx || tx < last.tx) return;
+
+        const seconds = (now - last.time) / 1000;
+        downRate = (rx - last.rx) / seconds;
+        upRate = (tx - last.tx) / seconds;
+        history = [...history, { down: downRate, up: upRate }].slice(-historyLength);
+    }
+
+    onInterfaceNameChanged: {
+        lastSample = null;
+        refreshIp();
+    }
+
+    // 3456 → "3.4 kB/s" (powers of 1000, like Noctalia and most system monitors)
+    function formatRate(bytes: real): string {
+        const units = ["B/s", "kB/s", "MB/s", "GB/s"];
+        let i = 0;
+        while (bytes >= 1000 && i < units.length - 1) {
+            bytes /= 1000;
+            i++;
+        }
+        return `${bytes.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+    }
+
+    // ===== IP address =====
+    // Networking doesn't expose the IP; "ip -j" (JSON) gives it.
+    property string ipAddress: ""
+
+    Process {
+        id: ipReader
+        command: ["ip", "-j", "-4", "addr", "show", "dev", root.interfaceName]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.ipAddress = JSON.parse(text)[0]?.addr_info?.[0]?.local ?? "";
+                } catch (e) {
+                    root.ipAddress = "";
+                }
+            }
+        }
+    }
+
+    function refreshIp() {
+        if (interfaceName === "") ipAddress = "";
+        else ipReader.running = true;
+    }
+
+    onConnectedChanged: refreshIp()
+    Component.onCompleted: refreshIp()
 }

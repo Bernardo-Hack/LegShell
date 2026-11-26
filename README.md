@@ -33,7 +33,10 @@ sudo pacman -S quickshell hyprland uwsm \
 **Não precisa instalar:** a fonte de ícones **Lucide** já vem dentro da pasta
 (`assets/fonts/lucide.ttf`).
 
-Opcionais: `matugen` (cores geradas a partir do wallpaper; sem ele, só as paletas
+Opcionais: `ddcutil` (brilho dos monitores externos na seção Configurações do
+launcher; o pacote já instala a regra de udev que libera o `/dev/i2c-*`),
+`bluez` + `bluez-utils` (Bluetooth na seção Configurações, com
+`systemctl enable --now bluetooth`), `matugen` (cores geradas a partir do wallpaper; sem ele, só as paletas
 manuais funcionam — veja "Tema e cores" na seção 6), `libnotify` (`notify-send`,
 pra testar notificações), `python` + `npm` (só pra atualizar o Lucide; veja a seção 9).
 
@@ -196,12 +199,13 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 
 | Tecla | Faz |
 |---|---|
-| `Super+1` … `Super+4` | All, Apps, Clipboard, Notificações (apertar de novo volta pro All) |
+| `Super+1` … `Super+5` | All, Apps, Clipboard, Notificações, Configurações (apertar de novo volta pro All) |
 | `←` / `→` | seção anterior/próxima |
 | `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | navega na lista |
 | `Enter` | ação do item (tabela abaixo) |
 | `Shift+Enter` | ação alternativa (tabela abaixo) |
-| `Shift+Delete` | apaga o item (clipboard) ou dispensa (notificação) |
+| `Shift+↑/↓`, `Shift+←/→` | na seção Configurações: escolhe e ajusta os controles da página (veja abaixo) |
+| `Shift+Delete` | apaga o item (clipboard), dispensa (notificação) ou esquece (rede Wi-Fi / Bluetooth) |
 | `Esc` | limpa a busca; com a busca vazia, fecha |
 | `Super+Space` | fecha |
 
@@ -210,10 +214,41 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 | Apps | abre o app (os mais usados sobem na lista) | (igual ao Enter) |
 | Clipboard | **só copia** | copia **e cola** na janela de antes (`Ctrl+Shift+V` em terminais) |
 | Notificações | abre (ação padrão do app) e dispensa | (igual ao Enter) |
+| Configurações | usa o controle selecionado na página (abaixo); **o launcher continua aberto** | áudio: muda/desmuta |
 
 O mouse também funciona: clicar num item = `Enter`, `Shift`+clique = `Shift+Enter`,
 clicar fora fecha. Na seção Notificações, a prévia tem os botões **Não perturbe**
 e **Limpar tudo**, além dos botões de ação do app.
+
+#### Configurações (`Super+5`)
+
+Ajustes rápidos de hardware, como o painel do Noctalia. **À esquerda**, as
+categorias (Áudio, Brilho, Rede, Bluetooth); **à direita**, a página da categoria
+com todos os controles dela. No **All** a seção só aparece quando você digita
+(ex.: "volume", "brilho", "cabo", "fone", ou o nome de um dispositivo).
+
+| Tecla | Faz |
+|---|---|
+| `↑` / `↓` | escolhe a categoria |
+| `Shift+↑` / `Shift+↓` | escolhe o controle dentro da página (fica destacado) |
+| `Shift+←` / `Shift+→` | ajusta o controle (volume ±5%, brilho ±10%) |
+| `Enter` | usa o controle; **o launcher continua aberto** |
+| `Shift+Enter` | dispositivo de áudio: muda/desmuta |
+| `Shift+Delete` | esquece a rede Wi-Fi / o dispositivo Bluetooth |
+
+| Página | O que tem | `Enter` no controle |
+|---|---|---|
+| **Áudio** | **todas** as saídas e entradas, cada uma com slider e mudo; a padrão marcada "em uso" | passa a ser a padrão (ou botão **Usar**) |
+| **Brilho** | um slider por monitor + botões 0/25/50/75/100% (luz noturna entra aqui no futuro) | — |
+| **Rede** | download/upload ao vivo, gráfico de 60 s, IP, velocidade do link; conexões | Cabo: abre o `nmtui`. Wi-Fi (se houver placa): liga/desliga, conecta/desconecta; rede nova protegida abre o `nmtui-connect` pra digitar a senha |
+| **Bluetooth** | ligar/desligar, procurar, dispositivos pareados (e os novos, durante a busca) | liga/desliga; conecta/desconecta; novo = pareia (e marca como confiável) |
+
+Tudo também funciona com o mouse: clicar numa linha a seleciona, os sliders
+arrastam (ou rolam com a roda), e há botões de lixeira pra esquecer.
+
+A busca de dispositivos Bluetooth e de redes Wi-Fi só roda **enquanto o launcher
+está aberto**. O brilho vai pelo cabo de vídeo (DDC/CI), então o monitor leva um
+instante pra aplicar.
 
 ### Menu de sessão (botão de energia ou `Super+Alt+C`)
 
@@ -296,6 +331,10 @@ texto/ícone **em cima** daquela cor, ex.: `primaryText`).
 | `qs ipc call notifications clear` | limpa o histórico de notificações |
 | `qs ipc call session toggle` | abre/fecha o menu de sessão |
 | `qs ipc call session open` / `close` | só abre / só fecha |
+| `qs ipc call launcher section settings` | abre o launcher na seção Configurações |
+| `qs ipc call brightness up` / `down` | brilho de todos os monitores ±10% (pra teclas de brilho) |
+| `qs ipc call brightness set <0-100>` | brilho de todos os monitores |
+| `qs ipc call brightness get` | brilho atual de cada monitor |
 | `qs ipc call wallpaper set <caminho>` | troca o wallpaper (caminho absoluto ou `~/...`), sem mudar a fonte das cores |
 | `qs ipc call wallpaper get` | mostra o caminho do wallpaper atual |
 | `qs ipc call theme palette "<nome>"` | usa uma paleta de `theme/palettes/` (fonte = paleta) |
@@ -320,6 +359,9 @@ Funciona sem mudar nada, mas vale saber o que pode não aparecer:
 | Uso da GPU (barra) | GPU **Intel** (driver `i915` ou `xe`) | o indicador se esconde sozinho |
 | Temperatura da CPU (`services/SysInfo.qml`) | sensor `coretemp` (Intel), `k10temp`/`zenpower` (AMD) | fica em 0 |
 | OSD de Caps/Num Lock | LEDs do teclado em `/sys/class/leds/*::capslock` | não aparece |
+| Brilho (Configurações, IPC `brightness`) | monitor **externo** com DDC/CI ligado (no menu do monitor) + `ddcutil` | os itens de brilho não aparecem; tela de notebook (`/sys/class/backlight`) **ainda não** é suportada |
+| Bluetooth (Configurações) | adaptador + `bluetooth.service` ativo | aparece "Nenhum adaptador encontrado" |
+| Wi-Fi (Configurações) | placa Wi-Fi gerenciada pelo NetworkManager | os itens de Wi-Fi não aparecem |
 | Apps de terminal, `nmtui`, colar em terminal | `kitty` (fixo no código) | troque `kitty` em `launcher/providers/AppsProvider.qml` e `bar/widgets/NetworkIndicator.qml` |
 | Abrir apps, pavucontrol, nmtui | `uwsm` | troque o `uwsm app --` (em `AppsProvider.qml`, `Volume.qml`, `NetworkIndicator.qml`); sem uwsm, use também o autostart do Hyprland em vez do systemd (seção 3.1) |
 

@@ -1,0 +1,474 @@
+import Quickshell
+import QtQuick
+import QtQuick.Layouts
+import qs.theme
+import qs.components
+import qs.services
+
+// Settings section page: every control of the selected category
+// (the rows come from SettingsProvider.rows()).
+//
+// The focused control (⇧↑/⇧↓) gets a highlight; ⇧←→ and ⏎ act on it.
+// With the mouse: click a row to focus it, drag the sliders, use the buttons.
+ColumnLayout {
+    id: root
+
+    property var entry // selected category (from the launcher)
+
+    readonly property var provider: entry?.provider ?? null
+    readonly property string kind: entry?.kind ?? ""
+
+    // New category → focus its first control
+    onKindChanged: provider?.resetFocus(kind)
+    Component.onCompleted: provider?.resetFocus(kind)
+
+    spacing: Theme.spacing.md
+
+    // ===== Page title =====
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: Theme.spacing.md
+        visible: root.entry !== null
+
+        Icon {
+            name: root.entry?.icon ?? ""
+            size: 22
+            color: Theme.colors.primary
+        }
+        BarText {
+            Layout.fillWidth: true
+            text: root.entry?.title ?? ""
+            font.pixelSize: Theme.font.size.large
+        }
+    }
+
+    // ===== Rows (scrolls if they don't fit) =====
+    Flickable {
+        id: flick
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        contentHeight: column.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ColumnLayout {
+            id: column
+            width: flick.width
+            spacing: Theme.spacing.xs
+
+            Repeater {
+                id: repeater
+
+                // objectProp "key": the same row (same device) keeps its delegate
+                // when the list is recalculated, so a slider being dragged survives.
+                model: ScriptModel {
+                    values: root.provider ? root.provider.rows(root.kind) : []
+                    objectProp: "key"
+                }
+
+                delegate: Loader {
+                    id: rowLoader
+
+                    required property var modelData
+                    required property int index
+
+                    Layout.fillWidth: true
+                    sourceComponent: ({
+                        label: labelRow,
+                        note: noteRow,
+                        meters: metersRow,
+                        audio: audioRow,
+                        brightness: brightnessRow,
+                        action: actionRow
+                    })[modelData.type] ?? null
+
+                    // Hand the row data to the loaded component
+                    Binding { target: rowLoader.item; property: "row"; value: rowLoader.modelData; when: rowLoader.item !== null }
+                    Binding { target: rowLoader.item; property: "rowIndex"; value: rowLoader.index; when: rowLoader.item !== null }
+                }
+            }
+        }
+
+        // Keep the focused control on screen when moving with ⇧↑/⇧↓
+        Connections {
+            target: root.provider
+            function onFocusRowChanged() {
+                const item = repeater.itemAt(root.provider.focusRow);
+                if (!item) return;
+                if (item.y < flick.contentY) flick.contentY = item.y;
+                else if (item.y + item.height > flick.contentY + flick.height)
+                    flick.contentY = item.y + item.height - flick.height;
+            }
+        }
+    }
+
+    // ===== Row components =====
+
+    // Slider + percentage, with an optional mute button in front
+    component LevelControl: RowLayout {
+        id: level
+        property real value
+        property bool muted
+        property bool canMute: true
+        property string icon
+        property string mutedIcon
+        signal moved(real value)
+        signal toggleMute
+
+        Layout.fillWidth: true
+        spacing: Theme.spacing.md
+
+        IconButton {
+            visible: level.canMute
+            icon: level.muted ? level.mutedIcon : level.icon
+            iconColor: level.muted ? Theme.colors.error : Theme.colors.surfaceText
+            onClicked: level.toggleMute()
+        }
+        Slider {
+            Layout.fillWidth: true
+            value: level.value
+            muted: level.muted
+            onMoved: v => level.moved(v)
+        }
+        BarText {
+            Layout.preferredWidth: 40
+            horizontalAlignment: Text.AlignRight
+            text: Math.round(level.value * 100) + "%"
+            color: level.muted ? Theme.colors.outline : Theme.colors.surfaceText
+        }
+    }
+
+    // --- label: small title inside the page ---
+    Component {
+        id: labelRow
+        BarText {
+            property var row
+            property int rowIndex
+            topPadding: Theme.spacing.md
+            leftPadding: Theme.spacing.sm
+            text: (row?.title ?? "").toUpperCase()
+            font.pixelSize: Theme.font.size.small
+            font.letterSpacing: 1
+            color: Theme.colors.outline
+        }
+    }
+
+    // --- note: a paragraph of explanation ---
+    Component {
+        id: noteRow
+        BarText {
+            property var row
+            property int rowIndex
+            text: row?.title ?? ""
+            bold: false
+            wrapMode: Text.Wrap
+            color: Theme.colors.surfaceVariantText
+        }
+    }
+
+    // --- audio: one device ---
+    Component {
+        id: audioRow
+        SettingsRow {
+            id: audio
+            provider: root.provider
+            body: audioBody
+            readonly property var node: row?.node ?? null
+            readonly property bool isSink: row?.kind === "sink"
+
+            ColumnLayout {
+                id: audioBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                spacing: Theme.spacing.sm
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.sm
+
+                    Icon {
+                        name: audio.row?.isDefault ? "circle-check" : audio.isSink ? "speaker" : "mic"
+                        size: 16
+                        color: audio.row?.isDefault ? Theme.colors.primary : Theme.colors.surfaceVariantText
+                    }
+                    BarText {
+                        Layout.fillWidth: true
+                        text: Audio.nodeName(audio.node)
+                        elide: Text.ElideRight
+                    }
+                    BarText {
+                        visible: audio.row?.isDefault ?? false
+                        text: "em uso"
+                        bold: false
+                        font.pixelSize: Theme.font.size.small
+                        color: Theme.colors.primary
+                    }
+                    PillButton {
+                        visible: !(audio.row?.isDefault ?? true)
+                        text: "Usar"
+                        onClicked: audio.isSink ? Audio.setDefaultSink(audio.node) : Audio.setDefaultSource(audio.node)
+                    }
+                }
+
+                LevelControl {
+                    value: audio.node?.audio?.volume ?? 0
+                    muted: audio.node?.audio?.muted ?? false
+                    icon: audio.isSink ? "volume-2" : "mic"
+                    mutedIcon: audio.isSink ? "volume-x" : "mic-off"
+                    onMoved: v => root.provider.setNodeVolume(audio.node, v)
+                    onToggleMute: root.provider.toggleMute(audio.node)
+                }
+            }
+        }
+    }
+
+    // --- brightness: one monitor ---
+    Component {
+        id: brightnessRow
+        SettingsRow {
+            id: bright
+            provider: root.provider
+            body: brightBody
+            readonly property var monitor: Brightness.find(row?.connector ?? "")
+
+            ColumnLayout {
+                id: brightBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                spacing: Theme.spacing.sm
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.sm
+
+                    Icon { name: "monitor"; size: 16; color: Theme.colors.surfaceVariantText }
+                    BarText { text: bright.row?.connector ?? "" }
+                    BarText {
+                        Layout.fillWidth: true
+                        text: bright.row?.model ?? ""
+                        bold: false
+                        elide: Text.ElideRight
+                        font.pixelSize: Theme.font.size.small
+                        color: Theme.colors.surfaceVariantText
+                    }
+                    BarText {
+                        visible: !(bright.monitor?.ready ?? false)
+                        text: "lendo…"
+                        bold: false
+                        font.pixelSize: Theme.font.size.small
+                        color: Theme.colors.outline
+                    }
+                }
+
+                LevelControl {
+                    canMute: false
+                    enabled: bright.monitor?.ready ?? false
+                    value: bright.monitor ? bright.monitor.value / bright.monitor.max : 0
+                    onMoved: v => Brightness.set(bright.row.connector, v * bright.monitor.max)
+                }
+
+                // Quick presets for this monitor
+                RowLayout {
+                    spacing: Theme.spacing.xs
+                    Repeater {
+                        model: [0, 25, 50, 75, 100]
+                        PillButton {
+                            required property int modelData
+                            text: modelData + "%"
+                            onClicked: Brightness.set(bright.row.connector, modelData * bright.monitor.max / 100)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // --- action: network connection, Wi-Fi network, Bluetooth device... ---
+    Component {
+        id: actionRow
+        SettingsRow {
+            id: action
+            provider: root.provider
+            body: actionBody
+            clickable: true
+            // Clicking the row (not the trash button) = ⏎
+            onActivated: {
+                if (!root.provider.useRow(action.row, false)) Launcher.close();
+            }
+            readonly property bool canForget: (row?.kind === "wifi" && row.network.known)
+                || (row?.kind === "bt" && row.device.paired)
+
+            ColumnLayout {
+                id: actionBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                spacing: Theme.spacing.sm
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.md
+
+                    Icon {
+                        name: action.row?.icon ?? ""
+                        size: 20
+                        color: Theme.colors.primary
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        BarText {
+                            Layout.fillWidth: true
+                            text: action.row?.title ?? ""
+                            elide: Text.ElideRight
+                        }
+                        BarText {
+                            Layout.fillWidth: true
+                            visible: text !== ""
+                            text: action.row?.subtitle ?? ""
+                            bold: false
+                            elide: Text.ElideRight
+                            font.pixelSize: Theme.font.size.small
+                            color: Theme.colors.surfaceVariantText
+                        }
+                    }
+                    // What ⏎ does, only on the focused row
+                    BarText {
+                        visible: action.focused && text !== ""
+                        text: action.row?.hint ?? ""
+                        bold: false
+                        font.pixelSize: Theme.font.size.small
+                        color: Theme.colors.outline
+                    }
+                    IconButton {
+                        visible: action.canForget
+                        icon: "trash-2"
+                        iconColor: Theme.colors.error
+                        onClicked: root.provider.forgetRow(action.row)
+                    }
+                }
+            }
+        }
+    }
+
+    // --- meters: download / upload / graph / details ---
+    Component {
+        id: metersRow
+        ColumnLayout {
+            property var row
+            property int rowIndex
+            spacing: Theme.spacing.md
+
+            // Like Noctalia's bar: arrow + speed
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Theme.spacing.xl
+
+                Repeater {
+                    model: [
+                        { icon: "arrow-down", label: "Download", rate: Network.downRate, color: Theme.colors.primary },
+                        { icon: "arrow-up", label: "Upload", rate: Network.upRate, color: Theme.colors.tertiary }
+                    ]
+                    RowLayout {
+                        required property var modelData
+                        spacing: Theme.spacing.sm
+                        Icon { name: modelData.icon; size: 22; color: modelData.color }
+                        ColumnLayout {
+                            spacing: 0
+                            BarText {
+                                text: modelData.label
+                                bold: false
+                                font.pixelSize: Theme.font.size.small
+                                color: Theme.colors.surfaceVariantText
+                            }
+                            BarText {
+                                text: Network.formatRate(modelData.rate)
+                                font.pixelSize: Theme.font.size.large
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Last 60 seconds: download filled, upload as a line
+            Canvas {
+                id: graph
+                Layout.fillWidth: true
+                implicitHeight: 80
+
+                readonly property var history: Network.history
+                readonly property color downColor: Theme.colors.primary
+                readonly property color upColor: Theme.colors.tertiary
+                onHistoryChanged: requestPaint()
+                onDownColorChanged: requestPaint()
+                onWidthChanged: requestPaint()
+
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.reset();
+                    const data = history;
+                    const n = Network.historyLength;
+                    if (data.length < 2) return;
+
+                    // Scale: the biggest value on screen (at least 10 kB/s, so a
+                    // quiet network doesn't look like a storm)
+                    const peak = Math.max(10000, ...data.map(d => Math.max(d.down, d.up)));
+                    const x = i => (n - data.length + i) * width / (n - 1);
+                    const y = v => height - 2 - (v / peak) * (height - 4);
+
+                    ctx.beginPath();
+                    ctx.moveTo(x(0), height);
+                    data.forEach((d, i) => ctx.lineTo(x(i), y(d.down)));
+                    ctx.lineTo(x(data.length - 1), height);
+                    ctx.closePath();
+                    ctx.fillStyle = Qt.alpha(downColor, 0.25);
+                    ctx.fill();
+
+                    ctx.lineWidth = 1.5;
+                    ctx.strokeStyle = downColor;
+                    ctx.beginPath();
+                    data.forEach((d, i) => i === 0 ? ctx.moveTo(x(i), y(d.down)) : ctx.lineTo(x(i), y(d.down)));
+                    ctx.stroke();
+
+                    ctx.strokeStyle = upColor;
+                    ctx.beginPath();
+                    data.forEach((d, i) => i === 0 ? ctx.moveTo(x(i), y(d.up)) : ctx.lineTo(x(i), y(d.up)));
+                    ctx.stroke();
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "transparent"
+                    radius: Theme.radius.sm
+                    border.width: 1
+                    border.color: Qt.alpha(Theme.colors.outline, 0.3)
+                }
+            }
+
+            // Details
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: Theme.spacing.md
+                rowSpacing: Theme.spacing.xs
+
+                Repeater {
+                    model: [
+                        ["Interface", Network.interfaceName],
+                        ["Endereço IP", Network.ipAddress],
+                        ["Velocidade do link", Network.isWired && Network.device?.linkSpeed > 0 ? `${Network.device.linkSpeed} Mb/s` : ""],
+                        ["Internet", !Network.connected ? "sem conexão" : Network.limited ? "limitada" : "ok"]
+                    ].filter(pair => pair[1] !== "")
+                     .reduce((all, pair) => all.concat(pair), [])   // [[a, b], [c, d]] → [a, b, c, d] (no .flat() in QML's JS)
+
+                    BarText {
+                        required property string modelData
+                        required property int index
+                        Layout.fillWidth: index % 2 === 0
+                        horizontalAlignment: index % 2 === 0 ? Text.AlignLeft : Text.AlignRight
+                        text: modelData
+                        bold: index % 2 === 1
+                        font.pixelSize: Theme.font.size.small
+                        color: index % 2 === 0 ? Theme.colors.surfaceVariantText : Theme.colors.surfaceText
+                    }
+                }
+            }
+        }
+    }
+}
