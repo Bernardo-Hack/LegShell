@@ -75,6 +75,7 @@ Scope {
                     i = (i + step + n) % n;
                     if (!results[i].header) {
                         select(i);
+                        atTop = false;
                         return;
                     }
                 }
@@ -83,6 +84,12 @@ Scope {
             // Selects index i and remembers WHICH item it is (by key), so the
             // selection can follow it when the list is recalculated.
             property string selectedKey: ""
+            // Last mouse position in the window (null = no real movement seen yet)
+            property var lastMouse: null
+            // true while the selection is "the top of the list" (just opened / switched
+            // tab / typed, and not moved since): data refreshes keep it at the top
+            // instead of following the old first item down (e.g. new clipboard entries).
+            property bool atTop: true
             property string lastQuery: ""
 
             function select(i: int) {
@@ -99,7 +106,13 @@ Scope {
                 const query = `${Launcher.filter}|${search.text}`;
                 if (query !== lastQuery) {
                     lastQuery = query;
-                    select(firstSelectable());
+                    // Deferred too: if it ran now, the ListView would then apply the
+                    // new model and shift currentIndex to "keep" the old item.
+                    Qt.callLater(() => {
+                        select(firstSelectable());
+                        atTop = true;
+                        list.positionViewAtBeginning();   // scroll back to the top too
+                    });
                 } else {
                     // Deferred: runs after the ListView has applied the new model.
                     Qt.callLater(restoreSelection);
@@ -107,6 +120,11 @@ Scope {
             }
 
             function restoreSelection() {
+                if (atTop) {
+                    select(firstSelectable());
+                    list.positionViewAtBeginning();
+                    return;
+                }
                 const same = results.findIndex(r => r.key === selectedKey);
                 if (same >= 0) return select(same);
 
@@ -280,8 +298,19 @@ Scope {
                                     enabled: !row.isHeader
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    // Only follows the mouse when it MOVES (otherwise typing under a still cursor would jump the selection)
-                                    onPositionChanged: window.select(row.index)
+                                    // Only follows the mouse when it REALLY moves. When the list changes
+                                    // under a still cursor (switched tab, typed), Qt also sends a
+                                    // "position changed" to the row that ended up under it — but the
+                                    // cursor's position in the window is the same, so it's ignored.
+                                    onPositionChanged: mouse => {
+                                        const p = mapToItem(null, mouse.x, mouse.y);
+                                        const last = window.lastMouse;
+                                        window.lastMouse = p;
+                                        if (last !== null && (p.x !== last.x || p.y !== last.y)) {
+                                            window.select(row.index);
+                                            window.atTop = false;
+                                        }
+                                    }
                                     onClicked: mouse => Launcher.activate(row.modelData, mouse.modifiers & Qt.ShiftModifier)
                                 }
                             }
