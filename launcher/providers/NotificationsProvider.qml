@@ -10,6 +10,7 @@ Provider {
     key: "notifications"
     name: I18n.t("Notificações")
     icon: "bell"
+    shortcut: "Super+N"
     maxInAll: 3
     hint: I18n.t("⏎ abrir   ⌦ dispensar   ⇧⌦ dispensar todas")
     canRemoveAll: true

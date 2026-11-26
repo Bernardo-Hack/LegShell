@@ -16,6 +16,7 @@ Provider {
     key: "media"
     name: I18n.t("Mídia")
     icon: "music"
+    shortcut: "Super+A"
     maxInAll: 2
     allNeedsQuery: true
     hint: I18n.t("⏎ tocar/pausar   ⇧←→ 10 s   ⇧↑↓ faixa")

@@ -19,6 +19,7 @@ PagedProvider {
     key: "settings"
     name: I18n.t("Configurações")
     icon: "settings"
+    shortcut: "Super+Z"
     maxInAll: 3
     allNeedsQuery: true
 

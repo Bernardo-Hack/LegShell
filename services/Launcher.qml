@@ -6,7 +6,8 @@ import qs.launcher
 import qs.launcher.providers
 
 // Spotlight-style launcher: several sections ("providers") in a single search.
-//   Super+1 = All (everything together)   Super+2, Super+3... = a single section
+// Each tab has a key in binds.lua (Super+Space = All, Super+V = Clipboard...):
+// it opens the launcher on that tab, switches to it, or closes if already there.
 Singleton {
     id: root
 
@@ -15,10 +16,12 @@ Singleton {
     // 0 = All; N = only providers[N - 1]
     property int filter: 0
 
+    // The key that opens "All" (shown on its tab; must match binds.lua)
+    readonly property string allShortcut: "Super+Space"
+
     // ===== Sections =====
-    // The ORDER here sets the tab number: the 1st section is tab 2 (Super+2), the 2nd is
-    // tab 3... (tab 1 is always All).
-    // New section = one file in launcher/providers/ + one line here.
+    // The ORDER here is the tabs' order (All always comes first).
+    // New section = one file in launcher/providers/ + one line here (+ a key in binds.lua).
     readonly property list<Provider> providers: [
         AppsProvider {},
         ClipboardProvider {},
@@ -54,18 +57,6 @@ Singleton {
 
     function close() {
         open = false;
-    }
-
-    // Picks the filter (0 = All, N = providers[N - 1]); repeating the same one goes back to All.
-    function toggleFilter(n: int) {
-        if (n < 0 || n > providers.length) return;
-        filter = (filter === n) ? 0 : n;
-    }
-
-    // Super+1..9 → tab 1..9. Tabs are numbered from 1:
-    //   1 = All (filter 0), 2 = first section (filter 1), 3 = second...
-    function selectTab(number: int) {
-        toggleFilter(number - 1);
     }
 
     // ←/→: moves to the neighboring section (All → Apps → Clipboard → All...)
@@ -129,8 +120,8 @@ Singleton {
 
     // ===== Hyprland submap =====
     // While the launcher is open, Hyprland enters the "qs-launcher" submap (defined in
-    // your binds.lua), which has almost no binds: that way Super+1/Super+2 reach
-    // us instead of switching monitors.
+    // your binds.lua), which only has the tabs' keys: that way the rest of the
+    // keyboard (Super+arrows...) reaches the launcher instead of Hyprland.
     onOpenChanged: {
         // Re-reads the clipboard history on every open (cliphist.service records it)
         if (open) Clipboard.refresh();

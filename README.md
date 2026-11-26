@@ -115,18 +115,26 @@ systemctl --user enable --now cliphist-images.service
 
 ### 3.2 Atalhos e o submap do launcher (obrigatório)
 
-Em `binds.lua`. O **submap** é necessário: enquanto o launcher está aberto, a
-shell coloca o Hyprland nele, pra que `Super+1…6` cheguem no launcher
-(filtros de seção) em vez de acionar os atalhos normais.
+Em `binds.lua`. Cada aba do launcher tem uma tecla: abre o launcher nela; com
+ele aberto, troca pra ela (ou fecha, se já está nela). O **submap** é necessário:
+enquanto o launcher está aberto, a shell coloca o Hyprland nele, e lá só existem
+essas teclas — o resto do teclado chega no launcher em vez de virar atalho.
 
 ```lua
--- Atalho do launcher (usado aqui E no submap, pra mesma tecla abrir e fechar)
-local launcherBind = mainMod .. " + Space"
-hl.bind(launcherBind, hl.dsp.exec_cmd("qs ipc call launcher toggle"))
-
--- Clipboard (abre o launcher na seção Clipboard; também no submap)
-local clipboardBind = mainMod .. " + V"
-hl.bind(clipboardBind, hl.dsp.exec_cmd("qs ipc call launcher toggleSection clipboard"))
+-- Abas do launcher (usadas aqui E no submap). As mesmas teclas aparecem
+-- escritas nas abas ("shortcut" de cada provider): mantenha iguais.
+local launcherTabs = {
+    { mainMod .. " + Space", "all" },
+    { mainMod .. " + D",     "apps" },
+    { mainMod .. " + V",     "clipboard" },
+    { mainMod .. " + N",     "notifications" },
+    { mainMod .. " + X",     "hardware" },
+    { mainMod .. " + Z",     "settings" },
+    { mainMod .. " + A",     "media" },
+}
+for _, tab in ipairs(launcherTabs) do
+    hl.bind(tab[1], hl.dsp.exec_cmd("qs ipc call launcher toggleSection " .. tab[2]))
+end
 
 -- Print (área / janela / tela)
 hl.bind("Print", hl.dsp.exec_cmd("qs ipc call screenshot region"))
@@ -134,11 +142,12 @@ hl.bind("Print", hl.dsp.exec_cmd("qs ipc call screenshot region"))
 -- Menu de sessão
 hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("qs ipc call session toggle"))
 
--- Submap do launcher (deixe no FIM do arquivo, depois de definir launcherBind)
+-- Submap do launcher (deixe no FIM do arquivo, depois de launcherTabs)
 hl.define_submap("qs-launcher", function()
     hl.bind(mainMod .. " + Escape", hl.dsp.submap("reset")) -- saída de emergência
-    hl.bind(launcherBind, hl.dsp.exec_cmd("qs ipc call launcher toggle"))
-    hl.bind(clipboardBind, hl.dsp.exec_cmd("qs ipc call launcher toggleSection clipboard"))
+    for _, tab in ipairs(launcherTabs) do
+        hl.bind(tab[1], hl.dsp.exec_cmd("qs ipc call launcher toggleSection " .. tab[2]))
+    end
 end)
 ```
 
@@ -215,7 +224,7 @@ cliphist list           # depois de copiar algo, deve listar o histórico
 
 Checklist rápido:
 - [ ] Barra aparece em todos os monitores
-- [ ] `Super+Space` abre e fecha o launcher; `Super+1` (All) a `Super+4` trocam de seção
+- [ ] `Super+Space` abre e fecha o launcher; `Super+D` / `V` / `N` / `X` / `Z` / `A` trocam de aba
 - [ ] Popup de notificação aparece; o sino da barra mostra a contagem
 - [ ] Mudar o volume mostra o OSD
 - [ ] Copiar um texto e ver no launcher (seção Clipboard)
@@ -245,7 +254,7 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 
 | Tecla | Faz |
 |---|---|
-| `Super+1` … `Super+7` | Todos, Apps, Clipboard, Notificações, Hardware, Configurações, Mídia (apertar de novo volta pro Todos) |
+| `Super+Space` / `D` / `V` / `N` / `X` / `Z` / `A` | Todos / Apps / Clipboard / Notificações / Hardware / Configurações / Mídia — a tecla está escrita em cada aba (no topo). Já na aba, fecha |
 | `←` / `→` | seção anterior/próxima |
 | `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | navega na lista |
 | `Enter` | ação do item (tabela abaixo) |
@@ -271,7 +280,7 @@ O mouse também funciona: clicar num item = `Enter`, `Shift`+clique = `Shift+Ent
 clicar fora fecha. Na seção Notificações, a prévia tem os botões **Não perturbe**
 e **Limpar tudo**, além dos botões de ação do app.
 
-#### Hardware (`Super+5`)
+#### Hardware (`Super+X`)
 
 Ajustes rápidos de hardware, como o painel do Noctalia. **À esquerda**, as
 categorias (Áudio, Brilho, Rede, Bluetooth, Energia); **à direita**, a página da categoria
@@ -308,7 +317,7 @@ A busca de dispositivos Bluetooth e de redes Wi-Fi só roda **enquanto o launche
 está aberto**. O brilho vai pelo cabo de vídeo (DDC/CI), então o monitor leva um
 instante pra aplicar.
 
-#### Configurações (`Super+6`)
+#### Configurações (`Super+Z`)
 
 As configurações **da própria shell** (a seção Hardware é a do computador).
 Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
@@ -337,7 +346,7 @@ Pra código novo: `Anim` / `ColorAnim` (em `components/`) no lugar de
 o inglês fica em `config/I18n.qml`. Um texto que faltar no dicionário só aparece
 em português. Idioma novo = uma entrada em `languages` + um dicionário igual ao `en`.
 
-#### Mídia (`Super+7`)
+#### Mídia (`Super+A`)
 
 À esquerda, os players abertos (Spotify, Firefox, mpv… tudo que fala MPRIS), com
 a capa e a faixa; à direita, o que está tocando: capa, título / artista / álbum,
@@ -457,8 +466,8 @@ shell que está rodando: `qs ipc show`.
 | Alvo | Função | Faz |
 |---|---|---|
 | `launcher` | `toggle` / `open` / `close` | abre/fecha o launcher (seção Todos) |
-| | `toggleSection <seção>` | abre numa seção; se já está aberto **nela**, fecha (`Super+V` = `clipboard`, `Super+N` = `notifications`) |
-| | `openSection <seção>` | só abre numa seção. Seções: `apps`, `clipboard`, `notifications`, `hardware`, `settings`, `media` |
+| | `toggleSection <seção>` | abre numa seção; se já está aberto **nela**, fecha (é o que as teclas das abas chamam) |
+| | `openSection <seção>` | só abre numa seção. Seções: `all`, `apps`, `clipboard`, `notifications`, `hardware`, `settings`, `media` |
 | `clipboard` | `remove <id>` | apaga um item do histórico (o id vem do `list`) |
 | | `clear` | apaga **todo** o histórico (`cliphist wipe`, sem volta) |
 | | `list` | `id` e prévia de cada item, do mais novo pro mais velho |

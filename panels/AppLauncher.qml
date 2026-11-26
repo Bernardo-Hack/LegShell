@@ -11,7 +11,7 @@ import qs.services
 import qs.config
 
 // Spotlight-style launcher.
-//   typing = searches every section     Super+1 = All   Super+2/3/4... = a single section
+//   typing = searches every section     tab keys (binds.lua): Super+Space All, Super+D Apps, Super+V Clipboard...
 //   ←/→ = switch section   ↑/↓ = navigate   Enter = action   Shift+Enter = alternate action
 //   Delete = delete the item   Shift+Delete twice = delete everything in the section
 //   Shift+↑/↓ = move between controls inside the preview   Shift+←/→ = adjust it (volume, brightness...)
@@ -20,7 +20,7 @@ Scope {
     id: root
 
     function unknownSection(key: string): string {
-        return `unknown section "${key}". Valid: ${Launcher.providers.map(p => p.key).join(", ")}`;
+        return `unknown section "${key}". Valid: all, ${Launcher.providers.map(p => p.key).join(", ")}`;
     }
 
     // qs ipc call launcher toggle | open | close | toggleSection <key> | openSection <key>
@@ -34,13 +34,14 @@ Scope {
         // A section by its key: apps, clipboard, notifications, hardware, settings.
         // toggleSection: opens on it; if the launcher is already open THERE, closes
         // (so one key opens and closes, e.g. Super+V → toggleSection clipboard).
+        // "all" = the All tab
         function toggleSection(key: string): string {
-            if (!Launcher.providers.some(p => p.key === key)) return root.unknownSection(key);
+            if (key !== "all" && !Launcher.providers.some(p => p.key === key)) return root.unknownSection(key);
             Launcher.toggleSection(key);
             return "ok";
         }
         function openSection(key: string): string {
-            if (!Launcher.providers.some(p => p.key === key)) return root.unknownSection(key);
+            if (key !== "all" && !Launcher.providers.some(p => p.key === key)) return root.unknownSection(key);
             Launcher.showSection(key);
             return "ok";
         }
@@ -217,6 +218,78 @@ Scope {
                     id: mainColumn
                     anchors { fill: parent; margins: Theme.spacing.md }
                     spacing: Theme.spacing.sm
+
+                    // ===== Tabs (top) =====
+                    // Each shows the key that opens it (the same as binds.lua: with
+                    // the launcher open, that key switches to the tab — or closes the
+                    // launcher if it's already on it).
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.spacing.sm
+
+                        Repeater {
+                            // [All, Apps, Clipboard, ...] with the key that opens each one
+                            model: [{ name: I18n.t("Todos"), icon: "search", shortcut: Launcher.allShortcut }]
+                                .concat(Launcher.providers.map(p => ({ name: p.name, icon: p.icon, shortcut: p.shortcut })))
+
+                            delegate: Rectangle {
+                                id: tab
+
+                                required property var modelData
+                                required property int index
+
+                                readonly property bool active: Launcher.filter === index
+
+                                implicitWidth: tabRow.implicitWidth + Theme.spacing.md * 2
+                                implicitHeight: 26
+                                radius: Theme.radius.pill(height)
+                                color: active ? Qt.alpha(Theme.colors.primary, 0.2)
+                                     : tabMouse.containsMouse ? Theme.colors.surfaceVariant
+                                     : Qt.alpha(Theme.colors.surfaceVariant, 0)
+                                Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+
+                                RowLayout {
+                                    id: tabRow
+                                    anchors.centerIn: parent
+                                    spacing: Theme.spacing.xs
+
+                                    Icon {
+                                        name: tab.modelData.icon
+                                        size: 12
+                                        color: tab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
+                                    }
+                                    BarText {
+                                        text: tab.modelData.name
+                                        font.pixelSize: Theme.font.size.small
+                                        color: tab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
+                                    }
+                                    BarText {
+                                        visible: text !== ""
+                                        text: tab.modelData.shortcut ?? ""
+                                        bold: false
+                                        font.pixelSize: Theme.font.size.small
+                                        color: Theme.colors.outline
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: tabMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: Launcher.filter = tab.index
+                                }
+                            }
+                        }
+
+                        Item { Layout.fillWidth: true }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: 1
+                        color: Qt.alpha(Theme.colors.outline, 0.3)
+                    }
 
                     // ===== Results + preview =====
                     RowLayout {
@@ -397,68 +470,13 @@ Scope {
                         color: Qt.alpha(Theme.colors.outline, 0.3) // same color as the vertical separator
                     }
 
-                    // ===== Tabs + hints =====
+                    // ===== Key hints =====
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Theme.spacing.sm
 
-                        Repeater {
-                            // [All, Apps, Clipboard, ...]
-                            model: [{ name: I18n.t("Todos"), icon: "search" }]
-                                .concat(Launcher.providers.map(p => ({ name: p.name, icon: p.icon })))
-
-                            delegate: Rectangle {
-                                id: tab
-
-                                required property var modelData
-                                required property int index
-
-                                readonly property bool active: Launcher.filter === index
-
-                                implicitWidth: tabRow.implicitWidth + Theme.spacing.md * 2
-                                implicitHeight: 26
-                                radius: Theme.radius.pill(height)
-                                color: active ? Qt.alpha(Theme.colors.primary, 0.2)
-                                     : tabMouse.containsMouse ? Theme.colors.surfaceVariant
-                                     : Qt.alpha(Theme.colors.surfaceVariant, 0)
-                                Behavior on color { ColorAnim { duration: Theme.anim.fast } }
-
-                                RowLayout {
-                                    id: tabRow
-                                    anchors.centerIn: parent
-                                    spacing: Theme.spacing.xs
-
-                                    Icon {
-                                        name: tab.modelData.icon
-                                        size: 12
-                                        color: tab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
-                                    }
-                                    BarText {
-                                        text: tab.modelData.name
-                                        font.pixelSize: Theme.font.size.small
-                                        color: tab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
-                                    }
-                                    BarText {
-                                        text: `|${tab.index + 1}` // tabs numbered from 1
-                                        bold: false
-                                        font.pixelSize: Theme.font.size.small
-                                        color: Theme.colors.outline
-                                    }
-                                }
-
-                                MouseArea {
-                                    id: tabMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: Launcher.filter = tab.index
-                                }
-                            }
-                        }
-
-                        // Hints: take only the space left by the tabs, cut with "…" if
-                        // needed. (A fixed-width text here would stretch the whole
-                        // panel's layout past its edge — and the page area with it.)
+                        // Cut with "…" if needed. (A fixed-width text here would stretch
+                        // the whole panel's layout past its edge — and the page area with it.)
                         BarText {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
@@ -513,11 +531,8 @@ Scope {
                                 Keys.onPressed: event => {
                                     const ctrl = event.modifiers & Qt.ControlModifier;
                                     const shift = event.modifiers & Qt.ShiftModifier;
-                                    const meta = event.modifiers & Qt.MetaModifier; // Super
 
-                                    if (meta && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
-                                        Launcher.selectTab(event.key - Qt.Key_0);
-                                    } else if (event.key === Qt.Key_Escape && window.removeAllArmed) {
+                                    if (event.key === Qt.Key_Escape && window.removeAllArmed) {
                                         window.removeAllArmed = false;   // cancels "delete everything"
                                     } else if (event.key === Qt.Key_Escape) {
                                         if (search.text !== "") search.text = "";

@@ -10,6 +10,7 @@ Provider {
     key: "clipboard"
     name: "Clipboard"
     icon: "clipboard"
+    shortcut: "Super+V"
     maxInAll: 5
     hint: I18n.t("⏎ copiar   ⇧⏎ colar   ⌦ apagar   ⇧⌦ apagar tudo")
     canRemoveAll: true

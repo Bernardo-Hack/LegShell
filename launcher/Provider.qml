@@ -6,8 +6,8 @@ import QtQuick
 // To create a new section:
 //   1. create launcher/providers/MySection.qml starting with "Provider { ... }"
 //   2. fill in key (fixed identifier), name/icon and override search() and activate()
-//   3. add it to the "providers" list in services/Launcher.qml
-//      (the 1st in the list becomes tab 2 / Super+2, the 2nd becomes tab 3...; tab 1 is All)
+//   3. add it to the "providers" list in services/Launcher.qml (its order = the tabs' order)
+//   4. optional: a key in binds.lua (qs ipc call launcher toggleSection <key>) + "shortcut" below
 //
 // Scope (not QtObject) because a provider can have children: FileView, Process...
 Scope {
@@ -17,6 +17,9 @@ Scope {
 
     property string name   // name shown on the tab
     property string icon   // Lucide icon for the tab
+    // Key that opens this tab, as written on it (e.g. "Super+V"). Only a label:
+    // the key itself lives in binds.lua — keep both the same.
+    property string shortcut: ""
 
     // How many items show in "All" mode (with the section filter, all of them show)
     property int maxInAll: 5

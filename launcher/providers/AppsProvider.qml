@@ -11,6 +11,7 @@ Provider {
     key: "apps"
     name: "Apps"
     icon: "layout-grid"
+    shortcut: "Super+D"
     maxInAll: 5
     hint: I18n.t("⏎ abrir")
     preview: Component { AppsPreview {} }

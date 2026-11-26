@@ -23,6 +23,7 @@ PagedProvider {
     key: "hardware"
     name: I18n.t("Hardware")
     icon: "cpu"
+    shortcut: "Super+X"
     maxInAll: 3
     allNeedsQuery: true   // on the empty "All" it would only be noise
 
