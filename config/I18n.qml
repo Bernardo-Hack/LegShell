@@ -225,6 +225,16 @@ Singleton {
         "Nada tocando": "Nothing playing",
         "O visualizador precisa do cava: sudo pacman -S cava": "The visualizer needs cava: sudo pacman -S cava",
 
+        // --- Lock screen ---
+        "Senha": "Password",
+        "Verificando…": "Checking…",
+        "Senha incorreta": "Wrong password",
+        "Senha correta": "Correct password",
+        "Muitas tentativas. Espere um pouco.": "Too many attempts. Wait a little.",
+        "Erro ao verificar a senha": "Couldn't check the password",
+        "Pré-visualização do bloqueio": "Lock screen preview",
+        "Pré-visualização: a senha é verificada, mas nada fica bloqueado. Esc fecha.": "Preview: the password is checked, but nothing is locked. Esc closes.",
+
         // --- Screenshot ---
         "Print copiado": "Screenshot copied",
         "arraste: área   clique: janela   ⏎ tela inteira   ⇧ só copiar   esc cancelar":

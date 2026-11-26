@@ -143,6 +143,9 @@ hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd("qs ipc call windows previo
 -- Print (área / janela / tela)
 hl.bind("Print", hl.dsp.exec_cmd("qs ipc call screenshot region"))
 
+-- Bloquear a tela
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call lock lock"))
+
 -- Menu de sessão
 hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("qs ipc call session toggle"))
 
@@ -193,7 +196,7 @@ A **força** do desfoque é a global do Hyprland (`decoration.blur.size` /
 
 ## 4. Se o Noctalia também estiver instalado
 
-As duas shells convivem, com dois cuidados:
+As duas shells convivem, com um cuidado:
 
 1. **Notificações**: só um programa pode ser o servidor de notificações.
    Desligue o do Noctalia:
@@ -201,11 +204,6 @@ As duas shells convivem, com dois cuidados:
    noctalia msg config-set notification.enable_daemon false
    ```
    (pra voltar: `... true`). O Quickshell assume sozinho quando o outro sai.
-
-2. **Bloquear tela**: as ações **Bloquear** e **Suspender** do menu de sessão
-   ainda usam `noctalia msg session lock` (provisório, até existir uma tela de
-   bloqueio própria). **Sem o Noctalia, essas duas ações não bloqueiam a tela**:
-   troque o comando em `services/Session.qml` (ex.: `hyprlock`, `loginctl lock-session`).
 
 Os dois também guardam histórico do clipboard ao mesmo tempo (inofensivo, só duplicado).
 
@@ -417,6 +415,40 @@ Perto da borda da tela, o círculo é empurrado pra caber.
 Pra ir até a janela, a shell usa o foco do próprio Hyprland
 (`hl.dsp.focus({ window = "address:…" })`), logo depois do seletor fechar.
 
+### Bloquear a tela (`Super+L`)
+
+Tela de bloqueio da própria shell, pelo protocolo de bloqueio do Wayland
+(`ext-session-lock`): o Hyprland não mostra nada além dela até desbloquear. Em
+cada monitor: o wallpaper desfocado e escurecido, a hora, a data, o usuário e o
+campo de senha (o que é digitado vale pra todos os monitores). A senha é
+conferida pelo **PAM** (`/etc/pam.d/login`, a mesma do login no terminal).
+`Enter` confere, `Esc` limpa o campo. Avisa senha errada e Caps Lock ligado.
+
+Ela **surge** esmaecendo por cima do desktop e, com a senha certa, **some**
+esmaecendo (revelando as janelas) antes de liberar o bloqueio. Pra isso o
+Hyprland precisa continuar desenhando o desktop por baixo do bloqueio:
+
+```lua
+-- misc.lua
+misc = { session_lock_xray = true }
+```
+
+Enquanto está bloqueada nada aparece, porque a tela de bloqueio é opaca. Sem essa
+opção, a transição esmaece pra preto.
+
+**Antes de confiar nela, teste a sua senha na pré-visualização:**
+`qs ipc call lock preview` abre a mesma tela numa janela comum, **sem bloquear**:
+a senha é conferida de verdade (dá "Senha correta" no OSD) e `Esc` fecha.
+
+O menu de sessão (Bloquear, Suspender) usa a mesma tela. Se a shell recarregar
+ou reiniciar com a tela bloqueada, ela volta bloqueada (o arquivo
+`$XDG_RUNTIME_DIR/qs-locked` existe enquanto está bloqueada).
+
+> **Se a shell travar com a tela bloqueada**, o Hyprland mostra uma tela de erro
+> e mantém tudo bloqueado. Com `misc.allow_session_lock_restore = true` no
+> Hyprland, basta ir pra um terminal (`Ctrl+Alt+F3`), entrar e rodar
+> `systemctl --user restart quickshell`: a shell volta e reassume o bloqueio.
+
 ### Prints (`Print`)
 
 Feitos pela própria shell (sem Noctalia, grim ou slurp). Ao apertar `Print`, as
@@ -497,6 +529,9 @@ shell que está rodando: `qs ipc show`.
 | `notifications` | `toggleDnd` | liga/desliga o Não perturbe |
 | | `clear` | limpa o histórico |
 | `session` | `toggle` / `open` / `close` | menu de sessão |
+| `lock` | `lock` | bloqueia a tela (`Super+L`). Não existe "unlock": só a senha desbloqueia |
+| | `preview` / `closePreview` | a tela de bloqueio numa janela comum, sem bloquear (a senha é conferida) |
+| | `get` | `locked` / `preview` / `unlocked` |
 | `windows` | `next` / `previous` | abre o seletor de janelas / anda nele (`Super+Tab` / `Super+Shift+Tab`) |
 | | `confirm` / `close` | vai pra janela selecionada / fecha sem trocar |
 | `screenshot` | `region` | print: escolher área / janela / tela (a tecla `Print`) |

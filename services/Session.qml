@@ -17,11 +17,11 @@ Singleton {
     // Same actions and countdowns as in Noctalia.
     //   countdown: seconds to wait before running (0 = immediately)
     //   destructive: shown in red
+    //   lock: locks the screen first (services/Lock.qml), then runs "command" (if any)
     readonly property var actions: [
         {
             label: "Bloquear", icon: "lock", countdown: 0,
-            // TEMPORARY: uses Noctalia's lock screen until we have our own (Phase 5)
-            command: ["noctalia", "msg", "session", "lock"]
+            lock: true
         },
         {
             label: "Sair", icon: "log-out", countdown: 0,
@@ -31,7 +31,9 @@ Singleton {
         {
             label: "Suspender", icon: "moon", countdown: 3,
             // Lock first, so nobody finds the session open when it wakes up
-            command: ["sh", "-c", "noctalia msg session lock; sleep 1; systemctl suspend"]
+            // (the second gives the lock screen time to be up before suspending)
+            lock: true,
+            command: ["sh", "-c", "sleep 1; systemctl suspend"]
         },
         {
             label: "Reiniciar", icon: "rotate-ccw", countdown: 3,
@@ -45,6 +47,7 @@ Singleton {
 
     function run(action) {
         closeMenu();
-        Quickshell.execDetached(action.command);
+        if (action.lock) Lock.lock();
+        if (action.command) Quickshell.execDetached(action.command);
     }
 }

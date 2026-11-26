@@ -17,4 +17,5 @@ ShellRoot {
     OsdPopup {}
     ScreenshotOverlay {}
     WindowSwitcher {}
+    LockScreen {}
 }
