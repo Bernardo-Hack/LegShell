@@ -50,8 +50,13 @@ Scope {
     // (sections whose preview has several controls, like Settings).
     function navigate(item, step: int) {}
 
-    // Shift+Delete. Returns false if the section doesn't allow deleting.
+    // Delete: removes the selected item. Returns false if the section doesn't allow it.
     function remove(item): bool { return false; }
+
+    // Shift+Delete (pressed TWICE within 3 s — it can't be undone): removes
+    // everything in the section. Set canRemoveAll in sections that support it.
+    property bool canRemoveAll: false
+    function removeAll() {}
 
     // Search helper: lowercase and without accents ("Configurações" → "configuracoes")
     function normalize(text: string): string {

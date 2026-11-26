@@ -7,7 +7,7 @@ import qs.config
 //
 // Keys inside the page:
 //   ⇧↑/⇧↓   pick a control (focusRow)        ⇧←/⇧→   adjust it (adjustRow)
-//   ⏎ / ⇧⏎   use it (useRow)                  ⇧⌦       forget/delete it (forgetRow)
+//   ⏎ / ⇧⏎   use it (useRow)                  ⌦        forget/delete it (forgetRow)
 //
 // A subclass fills in: search(), rows(kind) and useRow / adjustRow / forgetRow.
 // Row objects: { key, type, ...anything the page/actions need }. See PagePreview

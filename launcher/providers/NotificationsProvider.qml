@@ -4,13 +4,15 @@ import qs.services
 import qs.config
 
 // "Notifications" section: the history (what arrived and hasn't been dismissed yet).
-//   Enter = the app's default action (e.g. open the conversation)   Shift+Delete = dismiss
+//   Enter = the app's default action (e.g. open the conversation)   Delete = dismiss
+//   Shift+Delete twice = dismiss all
 Provider {
     key: "notifications"
     name: I18n.t("Notificações")
     icon: "bell"
     maxInAll: 3
-    hint: I18n.t("⏎ abrir   ⇧⌦ dispensar")
+    hint: I18n.t("⏎ abrir   ⌦ dispensar   ⇧⌦ dispensar todas")
+    canRemoveAll: true
     preview: Component { NotificationsPreview {} }
 
     function search(text: string): var {
@@ -35,6 +37,8 @@ Provider {
         if (action) action.invoke();
         n.dismiss();
     }
+
+    function removeAll() { Notifications.clearAll(); }
 
     function remove(item): bool {
         item.notif.dismiss();

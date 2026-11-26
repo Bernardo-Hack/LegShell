@@ -4,13 +4,15 @@ import qs.services
 import qs.config
 
 // "Clipboard" section: the cliphist history.
-//   Enter = copy   Shift+Enter = paste directly   Shift+Delete = delete from history
+//   Enter = copy   Shift+Enter = paste directly   Delete = delete from history
+//   Shift+Delete twice = delete the whole history
 Provider {
     key: "clipboard"
     name: "Clipboard"
     icon: "clipboard"
     maxInAll: 5
-    hint: I18n.t("⏎ copiar   ⇧⏎ colar   ⇧⌦ apagar")
+    hint: I18n.t("⏎ copiar   ⇧⏎ colar   ⌦ apagar   ⇧⌦ apagar tudo")
+    canRemoveAll: true
     preview: Component { ClipboardPreview {} }
 
     function search(text: string): var {
@@ -33,6 +35,8 @@ Provider {
         if (alt) Clipboard.paste(item.clip.id);
         else Clipboard.copy(item.clip.id);
     }
+
+    function removeAll() { Clipboard.clear(); }
 
     function remove(item): bool {
         Clipboard.remove(item.clip.id);

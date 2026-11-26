@@ -12,7 +12,8 @@ import qs.config
 
 // Spotlight-style launcher.
 //   typing = searches every section     Super+1 = All   Super+2/3/4... = a single section
-//   ←/→ = switch section   ↑/↓ = navigate   Enter = action   Shift+Enter = alternate action   Shift+Delete = delete
+//   ←/→ = switch section   ↑/↓ = navigate   Enter = action   Shift+Enter = alternate action
+//   Delete = delete the item   Shift+Delete twice = delete everything in the section
 //   Shift+↑/↓ = move between controls inside the preview   Shift+←/→ = adjust it (volume, brightness...)
 //   Esc = clears the search (or closes, if it's already empty)
 Scope {
@@ -100,6 +101,14 @@ Scope {
             // Selects index i and remembers WHICH item it is (by key), so the
             // selection can follow it when the list is recalculated.
             property string selectedKey: ""
+            // Shift+Delete was pressed once: the next one (within 3 s) deletes everything
+            property bool removeAllArmed: false
+            Timer {
+                id: disarmRemoveAll
+                interval: 3000
+                onTriggered: window.removeAllArmed = false
+            }
+
             // Last mouse position in the window (null = no real movement seen yet)
             property var lastMouse: null
             // true while the selection is "the top of the list" (just opened / switched
@@ -455,10 +464,12 @@ Scope {
                             Layout.minimumWidth: 0
                             horizontalAlignment: Text.AlignRight
                             elide: Text.ElideRight
-                            text: I18n.t("←→ seções") + "   " + (window.current?.hint ?? window.currentProvider?.hint ?? "") + "   " + I18n.t("esc sair")
+                            text: window.removeAllArmed
+                                ? I18n.t("⇧⌦ de novo para apagar TUDO desta seção (esc cancela)")
+                                : I18n.t("←→ seções") + "   " + (window.current?.hint ?? window.currentProvider?.hint ?? "") + "   " + I18n.t("esc sair")
+                            color: window.removeAllArmed ? Theme.colors.error : Theme.colors.outline
                             bold: false
                             font.pixelSize: Theme.font.size.small
-                            color: Theme.colors.outline
                         }
                     }
 
@@ -506,6 +517,8 @@ Scope {
 
                                     if (meta && event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
                                         Launcher.selectTab(event.key - Qt.Key_0);
+                                    } else if (event.key === Qt.Key_Escape && window.removeAllArmed) {
+                                        window.removeAllArmed = false;   // cancels "delete everything"
                                     } else if (event.key === Qt.Key_Escape) {
                                         if (search.text !== "") search.text = "";
                                         else Launcher.close();
@@ -519,6 +532,19 @@ Scope {
                                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                         Launcher.activate(window.current, shift);
                                     } else if (shift && event.key === Qt.Key_Delete) {
+                                        // Everything — only on the 2nd press within 3 s
+                                        if (!Launcher.canRemoveAll(window.current)) return;
+                                        if (window.removeAllArmed) {
+                                            window.removeAllArmed = false;
+                                            Launcher.removeAll(window.current);
+                                        } else {
+                                            window.removeAllArmed = true;
+                                            disarmRemoveAll.restart();
+                                        }
+                                    } else if (event.key === Qt.Key_Delete && !ctrl
+                                               && search.cursorPosition === search.text.length) {
+                                        // One item. (With the cursor in the middle of the typed
+                                        // text, Delete still deletes the letter after it.)
                                         Launcher.remove(window.current);
                                     } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || (ctrl && event.key === Qt.Key_J)) {
                                         window.move(1);

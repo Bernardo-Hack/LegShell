@@ -45,8 +45,9 @@ Singleton {
         "←→ seções": "←→ sections",
         "esc sair": "esc exit",
         "⏎ abrir": "⏎ open",
-        "⏎ abrir   ⇧⌦ dispensar": "⏎ open   ⇧⌦ dismiss",
-        "⏎ copiar   ⇧⏎ colar   ⇧⌦ apagar": "⏎ copy   ⇧⏎ paste   ⇧⌦ delete",
+        "⏎ abrir   ⌦ dispensar   ⇧⌦ dispensar todas": "⏎ open   ⌦ dismiss   ⇧⌦ dismiss all",
+        "⏎ copiar   ⇧⏎ colar   ⌦ apagar   ⇧⌦ apagar tudo": "⏎ copy   ⇧⏎ paste   ⌦ delete   ⇧⌦ delete all",
+        "⇧⌦ de novo para apagar TUDO desta seção (esc cancela)": "⇧⌦ again to delete EVERYTHING in this section (esc cancels)",
         "⇧↑↓ controle   ⇧←→ ajustar   ⏎ usar": "⇧↑↓ control   ⇧←→ adjust   ⏎ use",
         "Apps": "Apps",
         "Clipboard": "Clipboard",
@@ -66,6 +67,8 @@ Singleton {
         "%1 caracteres": "%1 characters",
         "%1 linha": "%1 line",
         "%1 linhas": "%1 lines",
+        "Limpar histórico": "Clear history",
+        "Clique de novo para apagar tudo": "Click again to delete everything",
 
         // --- Hardware: categories ---
         "Áudio": "Audio",
@@ -129,8 +132,8 @@ Singleton {
         "⏎ abrir nmtui": "⏎ open nmtui",
         "⏎ desligar": "⏎ turn off",
         "⏎ ligar": "⏎ turn on",
-        "⏎ desconectar   ⇧⌦ esquecer": "⏎ disconnect   ⇧⌦ forget",
-        "⏎ conectar   ⇧⌦ esquecer": "⏎ connect   ⇧⌦ forget",
+        "⏎ desconectar   ⌦ esquecer": "⏎ disconnect   ⌦ forget",
+        "⏎ conectar   ⌦ esquecer": "⏎ connect   ⌦ forget",
         "⏎ conectar": "⏎ connect",
 
         // --- Hardware: bluetooth ---

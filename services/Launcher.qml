@@ -110,6 +110,18 @@ Singleton {
         if (item && !item.header) providers[item.providerIndex].navigate(item, step);
     }
 
+    // Shift+Delete in the current section (the launcher asks for it twice first)
+    function canRemoveAll(item): bool {
+        const provider = item && !item.header ? providers[item.providerIndex]
+                       : filter > 0 ? providers[filter - 1] : null;
+        return provider?.canRemoveAll ?? false;
+    }
+    function removeAll(item) {
+        const provider = item && !item.header ? providers[item.providerIndex]
+                       : filter > 0 ? providers[filter - 1] : null;
+        if (provider?.canRemoveAll) provider.removeAll();
+    }
+
     function remove(item): bool {
         if (!item || item.header) return false;
         return providers[item.providerIndex].remove(item);

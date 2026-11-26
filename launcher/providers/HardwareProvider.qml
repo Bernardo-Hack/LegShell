@@ -196,7 +196,7 @@ PagedProvider {
                 icon: net.connected ? "circle-check" : open ? "wifi" : "lock",
                 title: net.name,
                 subtitle: [net.connected ? I18n.t("Conectado") : net.known ? I18n.t("Salva") : open ? I18n.t("Aberta") : I18n.t("Protegida"), signal + "%"].join(" · "),
-                hint: net.connected ? I18n.t("⏎ desconectar   ⇧⌦ esquecer") : net.known ? I18n.t("⏎ conectar   ⇧⌦ esquecer") : I18n.t("⏎ conectar")
+                hint: net.connected ? I18n.t("⏎ desconectar   ⌦ esquecer") : net.known ? I18n.t("⏎ conectar   ⌦ esquecer") : I18n.t("⏎ conectar")
             });
         }
         return list;
@@ -250,8 +250,8 @@ PagedProvider {
                         : dev.connected ? I18n.t("Conectado") : dev.paired ? I18n.t("Pareado") : I18n.t("Novo"),
                     dev.batteryAvailable ? I18n.t("bateria %1%", Math.round(dev.battery * 100)) : ""
                 ].filter(t => t).join(" · "),
-                hint: busy ? "" : dev.connected ? I18n.t("⏎ desconectar   ⇧⌦ esquecer")
-                    : dev.paired ? I18n.t("⏎ conectar   ⇧⌦ esquecer") : I18n.t("⏎ parear")
+                hint: busy ? "" : dev.connected ? I18n.t("⏎ desconectar   ⌦ esquecer")
+                    : dev.paired ? I18n.t("⏎ conectar   ⌦ esquecer") : I18n.t("⏎ parear")
             });
         }
         return list;

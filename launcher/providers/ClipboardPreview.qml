@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 import qs.config
+import qs.services
 
 // Preview of a clipboard item: the full text or the image.
 // The list only has the first 100 characters; here we ask cliphist for the
@@ -109,16 +110,46 @@ Item {
             }
         }
 
-        // ===== Footer =====
-        BarText {
+        // ===== Footer: size info + clear the whole history =====
+        RowLayout {
             Layout.fillWidth: true
-            visible: root.current !== null
-            text: root.current?.isImage
-                ? root.current.info
-                : root.stats(root.fullText)
-            bold: false
-            font.pixelSize: Theme.font.size.small
-            color: Theme.colors.outline
+            Layout.fillHeight: false
+            spacing: Theme.spacing.sm
+
+            BarText {
+                Layout.fillWidth: true
+                visible: root.current !== null
+                text: root.current?.isImage
+                    ? root.current.info
+                    : root.stats(root.fullText)
+                bold: false
+                elide: Text.ElideRight
+                font.pixelSize: Theme.font.size.small
+                color: Theme.colors.outline
+            }
+
+            // Two clicks: the first one "arms" it for 3 seconds (it can't be undone)
+            PillButton {
+                id: clearButton
+                property bool armed: false
+                visible: Clipboard.entries.length > 0
+                text: armed ? I18n.t("Clique de novo para apagar tudo") : I18n.t("Limpar histórico")
+                accent: Theme.colors.error
+                onClicked: {
+                    if (armed) {
+                        armed = false;
+                        Clipboard.clear();
+                    } else {
+                        armed = true;
+                        disarm.restart();
+                    }
+                }
+                Timer {
+                    id: disarm
+                    interval: 3000
+                    onTriggered: clearButton.armed = false
+                }
+            }
         }
     }
 }

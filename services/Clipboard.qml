@@ -93,12 +93,32 @@ Singleton {
         if (!valid(id)) return;
         // "cliphist delete" reads lines in the "list" format (id<TAB>preview)
         Quickshell.execDetached(["sh", "-c", 'printf "%s\\t\\n" "$1" | cliphist delete', "sh", id]);
+        // The image preview's decoded copy (ClipboardPreview: <cache>/clipboard/<id>.<ext>)
+        Quickshell.execDetached(["sh", "-c", 'rm -f "$1"/"$2".*', "sh", Quickshell.cachePath("clipboard"), id]);
         entries = entries.filter(e => e.id !== id); // disappears from the screen right away
         refreshDelay.restart();
     }
 
+    // Deletes the WHOLE history. Also the image previews' cache: after a wipe
+    // cliphist may hand out the same ids again, and an old cached picture would
+    // show up for a new entry.
     function clear() {
-        Quickshell.execDetached(["cliphist", "wipe"]);
+        Quickshell.execDetached(["sh", "-c", 'cliphist wipe; rm -rf "$1"', "sh", Quickshell.cachePath("clipboard")]);
         entries = [];
+    }
+
+    // qs ipc call clipboard remove <id> | clear | list
+    IpcHandler {
+        target: "clipboard"
+
+        function remove(id: string): string {
+            if (!root.valid(id)) return `invalid id "${id}" (a number from: qs ipc call clipboard list)`;
+            root.remove(id);
+            return "ok";
+        }
+        // Deletes the WHOLE history (cliphist wipe)
+        function clear(): void { root.clear(); }
+        // "id<TAB>preview", newest first (same as cliphist list)
+        function list(): string { return root.entries.map(e => `${e.id}\t${e.isImage ? "[image " + e.info + "]" : e.text}`).join("\n"); }
     }
 }

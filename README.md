@@ -251,7 +251,8 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 | `Enter` | ação do item (tabela abaixo) |
 | `Shift+Enter` | ação alternativa (tabela abaixo) |
 | `Shift+↑/↓`, `Shift+←/→` | nas seções Hardware e Configurações: escolhe e ajusta os controles da página (veja abaixo) |
-| `Shift+Delete` | apaga o item (clipboard), dispensa (notificação) ou esquece (rede Wi-Fi / Bluetooth) |
+| `Delete` | apaga o item (clipboard), dispensa (notificação) ou esquece (rede Wi-Fi / Bluetooth). Com o cursor no meio do texto digitado, apaga a letra à frente |
+| `Shift+Delete` **duas vezes** (em até 3 s) | apaga **tudo** da seção: todo o histórico do clipboard / todas as notificações. Na 1ª vez o rodapé avisa em vermelho; `Esc` cancela |
 | `Esc` | limpa a busca; com a busca vazia, fecha |
 | `Super+Space` | fecha |
 
@@ -262,6 +263,9 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 | Notificações | abre (ação padrão do app) e dispensa | (igual ao Enter) |
 | Mídia | tocar/pausar; **o launcher continua aberto** | próxima faixa |
 | Hardware / Configurações | usa o controle selecionado na página (abaixo); **o launcher continua aberto** | Hardware, áudio: muda/desmuta; Configurações, opções: volta uma |
+
+Na seção Clipboard, o botão **Limpar histórico** (no rodapé da prévia) apaga tudo;
+como não tem volta, ele pede um segundo clique em até 3 segundos.
 
 O mouse também funciona: clicar num item = `Enter`, `Shift`+clique = `Shift+Enter`,
 clicar fora fecha. Na seção Notificações, a prévia tem os botões **Não perturbe**
@@ -281,7 +285,7 @@ com todos os controles dela. No **All** a seção só aparece quando você digit
 | `Shift+←` / `Shift+→` | ajusta o controle (volume ±5%, brilho ±10%) |
 | `Enter` | usa o controle; **o launcher continua aberto** |
 | `Shift+Enter` | dispositivo de áudio: muda/desmuta |
-| `Shift+Delete` | esquece a rede Wi-Fi / o dispositivo Bluetooth |
+| `Delete` | esquece a rede Wi-Fi / o dispositivo Bluetooth |
 
 | Página | O que tem | `Enter` no controle |
 |---|---|---|
@@ -452,6 +456,9 @@ shell que está rodando: `qs ipc show`.
 | `launcher` | `toggle` / `open` / `close` | abre/fecha o launcher (seção Todos) |
 | | `toggleSection <seção>` | abre numa seção; se já está aberto **nela**, fecha (`Super+V` = `clipboard`, `Super+N` = `notifications`) |
 | | `openSection <seção>` | só abre numa seção. Seções: `apps`, `clipboard`, `notifications`, `hardware`, `settings`, `media` |
+| `clipboard` | `remove <id>` | apaga um item do histórico (o id vem do `list`) |
+| | `clear` | apaga **todo** o histórico (`cliphist wipe`, sem volta) |
+| | `list` | `id` e prévia de cada item, do mais novo pro mais velho |
 | `notifications` | `toggleDnd` | liga/desliga o Não perturbe |
 | | `clear` | limpa o histórico |
 | `session` | `toggle` / `open` / `close` | menu de sessão |
