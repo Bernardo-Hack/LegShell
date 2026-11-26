@@ -27,7 +27,10 @@ Singleton {
     // a few levels deep). The wallpaper itself is in theme/ColorScheme.qml.
     readonly property string wallpaperDir: adapter.wallpaperDir
 
-    // (Future: transparency of the bar/panels goes here, e.g. "opacity".)
+    // Opacity of the bar and panel backgrounds: 1 = solid, minOpacity = most
+    // see-through. Applied through Theme.colors.panel. (Text and icons stay solid.)
+    readonly property real opacity: adapter.opacity
+    readonly property real minOpacity: 0.3
 
     function setLanguage(code: string) {
         if (I18n.languages.some(l => l.code === code)) adapter.language = code;
@@ -36,6 +39,10 @@ Singleton {
     function setWallpaperDir(path: string) {
         if (path.startsWith("~/")) path = Quickshell.env("HOME") + path.slice(1);
         if (path.startsWith("/")) adapter.wallpaperDir = path.replace(/\/+$/, "");
+    }
+
+    function setOpacity(value: real) {
+        adapter.opacity = Math.round(Math.max(minOpacity, Math.min(1, value)) * 100) / 100;
     }
 
     function setRadius(px: real) {
@@ -57,16 +64,21 @@ Singleton {
             property string language: "pt"
             property int radius: 12
             property string wallpaperDir: "/usr/share/wallpapers"
+            property real opacity: 1
         }
     }
 
-    // qs ipc call preferences language en | radius 8 | wallpaperDir ~/Imagens | get
+    // qs ipc call preferences language en | radius 8 | transparency 20 | wallpaperDir ~/Imagens | get
     IpcHandler {
         target: "preferences"
 
         function language(code: string): void { root.setLanguage(code); }
         function radius(px: int): void { root.setRadius(px); }
         function wallpaperDir(path: string): void { root.setWallpaperDir(path); }
-        function get(): string { return `language: ${root.language}, radius: ${root.radius}px, wallpaperDir: ${root.wallpaperDir}`; }
+        // Transparency in % (0 = solid, 70 = the most)
+        function transparency(percent: int): void { root.setOpacity(1 - percent / 100); }
+        function get(): string {
+            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, wallpaperDir: ${root.wallpaperDir}`;
+        }
     }
 }

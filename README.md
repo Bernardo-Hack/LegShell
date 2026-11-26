@@ -130,6 +130,24 @@ end)
 Atalhos extras que dá pra criar (todos via `qs ipc call ...`, veja a seção 7):
 `Super+V` → `launcher clipboard`, teclas de volume/mídia etc.
 
+### 3.3 Blur atrás da barra e dos painéis (opcional)
+
+Com transparência (Configurações → Aparência), o que está atrás aparece nítido.
+Pra desfocar, adicione ao `windowrules.lua` do Hyprland:
+
+```lua
+hl.layer_rule({
+  name = "quickshell",
+  match = { namespace = "^(quickshell|qs-(launcher|session|osd|notifications))$" },
+  ignore_alpha = 0.28,   -- não desfoca o escurecido do launcher (alpha 0.25)
+  blur = true,
+  blur_popups = true,
+})
+```
+
+A **força** do desfoque é a global do Hyprland (`decoration.blur.size` /
+`passes`); com `size = 1` quase não se nota. Depois de editar, `hyprctl reload`.
+
 ---
 
 ## 4. Se o Noctalia também estiver instalado
@@ -263,13 +281,13 @@ Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
 
 | Página | O que tem | `Enter` no controle |
 |---|---|---|
-| **Aparência** | **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). Transparência entra aqui no futuro | — (`Shift+←/→` ±2 px) |
+| **Aparência** | **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50% | — (`Shift+←/→`: cantos ±2 px, transparência ±5%) |
 | **Tema** | fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro), estilo do matugen (só com Wallpaper), e a lista das paletas com amostras de cor | opções: próxima (`Shift+←/→` também); paleta: passa a usar ela |
 | **Wallpaper** | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura | usa a imagem (se as cores vêm do wallpaper, acompanham) |
 | **Idioma** | Português (Brasil) / English: a interface inteira troca na hora | usa o idioma |
 
 Ficam salvas em `~/.local/state/quickshell/by-shell/<hash>/preferences.json`
-(idioma, cantos, pasta de wallpapers) e `theme.json` (cores e wallpaper).
+(idioma, cantos, transparência, pasta de wallpapers) e `theme.json` (cores e wallpaper).
 
 **Traduções:** o texto em português é a própria chave (`I18n.t("Desligada")`), e
 o inglês fica em `config/I18n.qml`. Um texto que faltar no dicionário só aparece
@@ -360,6 +378,7 @@ texto/ícone **em cima** daquela cor, ex.: `primaryText`).
 | `qs ipc call launcher section settings` | abre o launcher na seção Configurações |
 | `qs ipc call preferences language pt` / `en` | idioma da interface |
 | `qs ipc call preferences radius <0-24>` | cantos arredondados, em px |
+| `qs ipc call preferences transparency <0-70>` | transparência do fundo da barra e dos painéis, em % |
 | `qs ipc call preferences wallpaperDir <pasta>` | pasta que a página Wallpaper lista |
 | `qs ipc call preferences get` | mostra as preferências atuais |
 | `qs ipc call brightness up` / `down` | brilho de todos os monitores ±10% (pra teclas de brilho) |

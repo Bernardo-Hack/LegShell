@@ -152,7 +152,7 @@ Scope {
                 implicitWidth: buttons.implicitWidth + Theme.spacing.xl * 2
                 implicitHeight: buttons.implicitHeight + Theme.spacing.xl * 2
                 radius: Theme.radius.lg
-                color: Theme.colors.surface
+                color: Theme.colors.panel
                 border.width: 1
                 border.color: Qt.alpha(Theme.colors.outline, 0.5)
 

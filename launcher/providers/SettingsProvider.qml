@@ -31,7 +31,8 @@ PagedProvider {
                 key: "settings:appearance",
                 kind: "appearance",
                 title: I18n.t("Aparência"),
-                subtitle: I18n.t("Cantos") + " · " + I18n.t("%1 px", Preferences.radius),
+                subtitle: I18n.t("Cantos") + " · " + I18n.t("%1 px", Preferences.radius)
+                    + " · " + I18n.t("Transparência") + " " + Math.round((1 - Preferences.opacity) * 100) + "%",
                 icon: "square-round-corner",
                 words: "cantos arredondados raio radius corners transparencia"
             },
@@ -84,8 +85,9 @@ PagedProvider {
     function appearanceRows(): var {
         return [
             { key: "label:corners", type: "label", title: I18n.t("Cantos arredondados") },
-            { key: "radius", type: "radius" }
-            // (Future: { key: "label:transparency", ... } + an opacity slider.)
+            { key: "radius", type: "radius" },
+            { key: "label:transparency", type: "label", title: I18n.t("Transparência") },
+            { key: "opacity", type: "opacity" }
         ];
     }
 
@@ -190,6 +192,8 @@ PagedProvider {
         if (!row) return;
         if (row.type === "choice") stepChoice(row, step);
         else if (row.type === "radius") Preferences.setRadius(Preferences.radius + step * 2);
+        // ⇧→ = MORE transparent (the slider shows transparency, not opacity)
+        else if (row.type === "opacity") Preferences.setOpacity(Preferences.opacity - step * 0.05);
     }
 
     // Moves a "choice" row to the previous/next option (wrapping around).

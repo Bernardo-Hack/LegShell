@@ -181,6 +181,10 @@ Singleton {
         "Padrão": "Default",
         "Bem redondo": "Very round",
         "⇧←→ escolher": "⇧←→ choose",
+        "Transparência": "Transparency",
+        "Sólido": "Solid",
+        "Vale para a barra, o launcher, o menu de sessão, o OSD e as notificações. Textos e ícones continuam sólidos.":
+            "Applies to the bar, launcher, session menu, OSD and notifications. Text and icons stay solid.",
 
         // --- Session menu ---
         "Bloquear": "Lock",

@@ -31,7 +31,7 @@ Scope {
 
             Rectangle {
                 anchors.fill: parent
-                color: Theme.colors.surface
+                color: Theme.colors.panel
                 bottomLeftRadius: Theme.bar.radius
                 bottomRightRadius: Theme.bar.radius
             }

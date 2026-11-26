@@ -30,7 +30,7 @@ Rectangle {
     implicitWidth: 360
     implicitHeight: content.implicitHeight + Theme.spacing.lg * 2
     radius: Theme.radius.lg
-    color: Theme.colors.surface
+    color: Theme.colors.panel
     border.width: 1
     border.color: critical ? Theme.colors.error : Qt.alpha(Theme.colors.outline, 0.5)
     clip: true

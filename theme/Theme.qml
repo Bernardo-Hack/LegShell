@@ -35,6 +35,10 @@ Singleton {
         readonly property color shadow: c.shadow
         readonly property color hover: c.hover
         readonly property color hoverText: c.hoverText
+
+        // Background of the bar and panels: "surface" with the transparency
+        // chosen in Configurações → Aparência (Preferences.opacity).
+        readonly property color panel: Qt.alpha(surface, Preferences.opacity)
     }
 
     // Fonts

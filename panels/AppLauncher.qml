@@ -121,7 +121,9 @@ Scope {
             // ===== Background: clicking outside closes =====
             Rectangle {
                 anchors.fill: parent
-                color: Qt.alpha("black", 0.3)
+                // 0.25: below the Hyprland blur rule's ignore_alpha (0.28), so the
+                // screen behind the launcher dims but doesn't blur.
+                color: Qt.alpha("black", 0.15)
                 opacity: 0
                 NumberAnimation on opacity { to: 1; duration: Theme.anim.normal }
 
@@ -143,7 +145,7 @@ Scope {
                 width: 960   // room for 6 tabs + the key hints
                 height: 550
                 radius: Theme.radius.lg
-                color: Theme.colors.surface
+                color: Theme.colors.panel
                 border.width: 1
                 border.color: Qt.alpha(Theme.colors.outline, 0.5)
                 clip: true
