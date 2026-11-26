@@ -16,17 +16,33 @@ import qs.config
 //   Shift+↑/↓ = move between controls inside the preview   Shift+←/→ = adjust it (volume, brightness...)
 //   Esc = clears the search (or closes, if it's already empty)
 Scope {
-    // qs ipc call launcher toggle | open | close | clipboard
+    id: root
+
+    function unknownSection(key: string): string {
+        return `unknown section "${key}". Valid: ${Launcher.providers.map(p => p.key).join(", ")}`;
+    }
+
+    // qs ipc call launcher toggle | open | close | toggleSection <key> | openSection <key>
     IpcHandler {
         target: "launcher"
 
         function toggle(): void { Launcher.toggle(); }
         function open(): void { Launcher.show(0); }
         function close(): void { Launcher.close(); }
-        // Opens on Clipboard; if it's already open there, closes (Super+V)
-        function clipboard(): void { Launcher.toggleSection("clipboard"); }
-        // Generic: qs ipc call launcher section apps
-        function section(key: string): void { Launcher.showSection(key); }
+
+        // A section by its key: apps, clipboard, notifications, hardware, settings.
+        // toggleSection: opens on it; if the launcher is already open THERE, closes
+        // (so one key opens and closes, e.g. Super+V → toggleSection clipboard).
+        function toggleSection(key: string): string {
+            if (!Launcher.providers.some(p => p.key === key)) return root.unknownSection(key);
+            Launcher.toggleSection(key);
+            return "ok";
+        }
+        function openSection(key: string): string {
+            if (!Launcher.providers.some(p => p.key === key)) return root.unknownSection(key);
+            Launcher.showSection(key);
+            return "ok";
+        }
     }
 
     LazyLoader {
@@ -140,7 +156,7 @@ Scope {
             // ===== Background: clicking outside closes =====
             Rectangle {
                 anchors.fill: parent
-                // 0.25: below the Hyprland blur rule's ignore_alpha (0.28), so the
+                // 0.15: below the Hyprland blur rule's ignore_alpha (0.20), so the
                 // screen behind the launcher dims but doesn't blur.
                 color: Qt.alpha("black", 0.15)
                 opacity: 0

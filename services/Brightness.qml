@@ -124,10 +124,16 @@ Singleton {
 
     // qs ipc call brightness set 70     → every monitor at 70%
     // qs ipc call brightness up | down   → ±10% (for keybinds)
+    // qs ipc call brightness get
     IpcHandler {
         target: "brightness"
 
-        function set(percent: int): void { root.monitors.forEach(m => root.set(m.connector, percent * m.max / 100)); }
+        function set(percent: int): string {
+            if (percent < 0 || percent > 100) return "brightness must be 0–100 %";
+            if (!root.available) return "no DDC/CI monitor found";
+            root.monitors.forEach(m => root.set(m.connector, percent * m.max / 100));
+            return "ok";
+        }
         function up(): void { root.monitors.forEach(m => root.change(m.connector, 10)); }
         function down(): void { root.monitors.forEach(m => root.change(m.connector, -10)); }
         function get(): string {

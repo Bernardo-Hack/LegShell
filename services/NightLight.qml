@@ -147,17 +147,24 @@ Singleton {
                       : I18n.t("Automática · começa às %1", formatTime(settings.start));
     }
 
-    // qs ipc call nightlight on | off | auto | toggle | temperature 4000 | status
+    // qs ipc call nightlight setMode on|off|auto | toggle | setTemperature 4000 | get
     IpcHandler {
         target: "nightlight"
 
-        function on(): void { root.setMode("on"); }
-        function off(): void { root.setMode("off"); }
-        function auto(): void { root.setMode("auto"); }
+        function setMode(mode: string): string {
+            if (!["off", "on", "auto"].includes(mode)) return `invalid mode "${mode}" (on | off | auto)`;
+            root.setMode(mode);
+            return "ok";
+        }
         // Quick on/off (for a keybind): active → off; otherwise → on
         function toggle(): void { root.setMode(root.active ? "off" : "on"); }
-        function temperature(kelvin: int): void { root.setTemperature(kelvin); }
-        function status(): string {
+        function setTemperature(kelvin: int): string {
+            if (kelvin < root.minTemperature || kelvin > root.maxTemperature)
+                return `temperature must be ${root.minTemperature}–${root.maxTemperature} K`;
+            root.setTemperature(kelvin);
+            return "ok";
+        }
+        function get(): string {
             return `${root.status} · ${root.settings.temperature}K · ${root.formatTime(root.settings.start)} → ${root.formatTime(root.settings.end)}`;
         }
     }

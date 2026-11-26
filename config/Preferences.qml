@@ -68,15 +68,34 @@ Singleton {
         }
     }
 
-    // qs ipc call preferences language en | radius 8 | transparency 20 | wallpaperDir ~/Imagens | get
+    // qs ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setWallpaperDir ~/Imagens | get
     IpcHandler {
         target: "preferences"
 
-        function language(code: string): void { root.setLanguage(code); }
-        function radius(px: int): void { root.setRadius(px); }
-        function wallpaperDir(path: string): void { root.setWallpaperDir(path); }
+        function setLanguage(code: string): string {
+            if (!I18n.languages.some(l => l.code === code))
+                return `unknown language "${code}". Valid: ${I18n.languages.map(l => l.code).join(", ")}`;
+            root.setLanguage(code);
+            return "ok";
+        }
+        function setRadius(px: int): string {
+            if (px < 0 || px > root.maxRadius) return `radius must be 0–${root.maxRadius} px`;
+            root.setRadius(px);
+            return "ok";
+        }
         // Transparency in % (0 = solid, 70 = the most)
-        function transparency(percent: int): void { root.setOpacity(1 - percent / 100); }
+        function setTransparency(percent: int): string {
+            const max = Math.round((1 - root.minOpacity) * 100);
+            if (percent < 0 || percent > max) return `transparency must be 0–${max} %`;
+            root.setOpacity(1 - percent / 100);
+            return "ok";
+        }
+        function setWallpaperDir(path: string): string {
+            const full = path.startsWith("~/") ? Quickshell.env("HOME") + path.slice(1) : path;
+            if (!full.startsWith("/")) return `use an absolute path or ~/... (got "${path}")`;
+            root.setWallpaperDir(full);
+            return "ok";
+        }
         function get(): string {
             return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, wallpaperDir: ${root.wallpaperDir}`;
         }

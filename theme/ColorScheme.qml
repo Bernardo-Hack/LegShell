@@ -17,7 +17,8 @@ import Qt.labs.folderlistmodel
 //
 // The choices live in ~/.local/state/quickshell/by-shell/<id>/theme.json
 // (Quickshell.statePath), which is OUTSIDE the git repo: they're state, not config.
-// Change them with IPC (qs ipc call theme ...) or by editing the file —
+// Change them in the launcher (Configurações → Tema), with IPC (qs ipc call
+// theme ...) or by editing the file —
 // it is watched, so saving it updates the shell on the spot.
 Singleton {
     id: root
@@ -277,12 +278,21 @@ Singleton {
         return path.startsWith("~/") ? Quickshell.env("HOME") + path.slice(1) : path;
     }
 
+    // matugen's color styles (-t)
+    readonly property var schemes: [
+        "scheme-tonal-spot", "scheme-content", "scheme-expressive", "scheme-fidelity",
+        "scheme-fruit-salad", "scheme-monochrome", "scheme-neutral", "scheme-rainbow", "scheme-vibrant"
+    ]
+
     // qs ipc call theme <function> [args]
+    // Same pattern as every IPC target in the shell: set<Name> / toggle<Name> /
+    // reset<Name> / list<Name> / get. Functions that take a value answer "ok"
+    // or say what's wrong. (The wallpaper image itself: qs ipc call wallpaper set.)
     IpcHandler {
         target: "theme"
 
-        // Use a palette from theme/palettes/ (switches the source to "palette").
-        function palette(name: string): string {
+        // Colors from a palette in theme/palettes/ (switches the source to "palette")
+        function setPalette(name: string): string {
             if (root.palettes.length > 0 && !root.palettes.includes(name))
                 return `palette "${name}" not found. Available: ${root.palettes.join(", ")}`;
             root.settings.palette = name;
@@ -290,47 +300,50 @@ Singleton {
             return "ok";
         }
 
-        function palettes(): string { return root.palettes.join("\n"); }
+        function listPalettes(): string { return root.palettes.join("\n"); }
 
-        // Generate the colors from an image (switches the source to "wallpaper").
-        function wallpaper(path: string): string {
-            root.settings.wallpaper = root.expandHome(path);
-            root.settings.source = "wallpaper";
-            return "ok";
-        }
-
-        // "palette" | "wallpaper" — switch without changing the chosen palette/image.
-        function source(name: string): string {
+        // "palette" | "wallpaper" — without changing the chosen palette/image
+        function setSource(name: string): string {
             if (name !== "palette" && name !== "wallpaper") return `invalid source "${name}" (palette | wallpaper)`;
             root.settings.source = name;
             return "ok";
         }
 
-        // matugen scheme: scheme-tonal-spot, scheme-content, scheme-expressive,
-        // scheme-fidelity, scheme-fruit-salad, scheme-monochrome, scheme-neutral,
-        // scheme-rainbow, scheme-vibrant
-        function scheme(name: string): void { root.settings.scheme = name; }
+        // matugen style: tonal-spot, content, vibrant... ("scheme-" optional)
+        function setScheme(name: string): string {
+            if (!name.startsWith("scheme-")) name = "scheme-" + name;
+            if (!root.schemes.includes(name)) return `invalid scheme "${name}". Valid: ${root.schemes.join(", ")}`;
+            root.settings.scheme = name;
+            return "ok";
+        }
 
-        // "dark" | "light" | "toggle"
-        function mode(name: string): string {
-            if (name === "toggle") name = root.settings.mode === "dark" ? "light" : "dark";
-            if (name !== "dark" && name !== "light") return `invalid mode "${name}" (dark | light | toggle)`;
+        // "dark" | "light"
+        function setMode(name: string): string {
+            if (name !== "dark" && name !== "light") return `invalid mode "${name}" (dark | light)`;
             root.settings.mode = name;
             return "ok";
         }
 
-        // Force one color by hand, on top of any source:  set primary "#ff5555"
-        function set(name: string, value: string): string { return root.setOverride(name, value); }
-        function unset(name: string): void { root.clearOverride(name); }
-        function unsetAll(): void { root.settings.overrides = {}; }
+        function toggleMode(): void { root.settings.mode = root.settings.mode === "dark" ? "light" : "dark"; }
 
-        // Run matugen again (e.g. the image file changed but kept the same name).
+        // Force one color by hand, on top of any source:  setColor primary "#ff5555"
+        function setColor(name: string, value: string): string { return root.setOverride(name, value); }
+
+        function resetColor(name: string): string {
+            if (!root.names.includes(name)) return `unknown color "${name}". Valid: ${root.names.join(", ")}`;
+            root.clearOverride(name);
+            return "ok";
+        }
+
+        function resetColors(): void { root.settings.overrides = {}; }
+
+        // Run matugen again (e.g. the image file changed but kept the same name)
         function regenerate(): void {
             cache.key = "";
             root.generate();
         }
 
-        function status(): string {
+        function get(): string {
             return JSON.stringify({
                 source: root.settings.source,
                 mode: root.settings.mode,

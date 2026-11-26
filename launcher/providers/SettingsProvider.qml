@@ -92,10 +92,6 @@ PagedProvider {
     }
 
     // --- Tema ---
-    readonly property var matugenSchemes: [
-        "scheme-tonal-spot", "scheme-content", "scheme-expressive", "scheme-fidelity",
-        "scheme-fruit-salad", "scheme-monochrome", "scheme-neutral", "scheme-rainbow", "scheme-vibrant"
-    ]
 
     function themeRows(): var {
         const s = ColorScheme.settings;
@@ -120,7 +116,7 @@ PagedProvider {
                 title: I18n.t("Estilo do matugen"),
                 current: s.scheme,
                 // "scheme-tonal-spot" → "tonal spot"
-                options: matugenSchemes.map(v => ({ value: v, label: v.replace("scheme-", "").replace("-", " ") }))
+                options: ColorScheme.schemes.map(v => ({ value: v, label: v.replace("scheme-", "").replace("-", " ") }))
             });
             const note = ColorScheme.generating ? I18n.t("Gerando cores…")
                 : ColorScheme.lastError.includes("not installed") ? I18n.t("Precisa do matugen: sudo pacman -S matugen")

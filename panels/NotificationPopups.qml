@@ -11,12 +11,12 @@ import qs.services
 // Notification popups in the bottom-left corner (like in Noctalia),
 // on the focused monitor. Newest on top.
 Scope {
-    // qs ipc call notifications toggle | dnd | clear
+    // qs ipc call notifications toggleDnd | clear
     IpcHandler {
         target: "notifications"
 
-        function toggle(): void { Launcher.toggleSection("notifications"); }
-        function dnd(): void { Notifications.dnd = !Notifications.dnd; }
+        // (The list itself is a launcher section: qs ipc call launcher toggleSection notifications)
+        function toggleDnd(): void { Notifications.dnd = !Notifications.dnd; }
         function clear(): void { Notifications.clearAll(); }
     }
 

@@ -18,7 +18,8 @@ Scope {
     readonly property string path: ColorScheme.settings.wallpaper
     readonly property string source: path === "" ? "" : "file://" + path
 
-    // qs ipc call wallpaper set <path>  (keeps the color source as it is)
+    // qs ipc call wallpaper set <path> | get   (set keeps the color source as it is;
+    // for colors from the image too: qs ipc call theme setSource wallpaper)
     IpcHandler {
         target: "wallpaper"
 

@@ -126,7 +126,7 @@ hl.bind(launcherBind, hl.dsp.exec_cmd("qs ipc call launcher toggle"))
 
 -- Clipboard (abre o launcher na seção Clipboard; também no submap)
 local clipboardBind = mainMod .. " + V"
-hl.bind(clipboardBind, hl.dsp.exec_cmd("qs ipc call launcher clipboard"))
+hl.bind(clipboardBind, hl.dsp.exec_cmd("qs ipc call launcher toggleSection clipboard"))
 
 -- Print (área / janela / tela)
 hl.bind("Print", hl.dsp.exec_cmd("qs ipc call screenshot region"))
@@ -138,7 +138,7 @@ hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("qs ipc call session toggle"))
 hl.define_submap("qs-launcher", function()
     hl.bind(mainMod .. " + Escape", hl.dsp.submap("reset")) -- saída de emergência
     hl.bind(launcherBind, hl.dsp.exec_cmd("qs ipc call launcher toggle"))
-    hl.bind(clipboardBind, hl.dsp.exec_cmd("qs ipc call launcher clipboard"))
+    hl.bind(clipboardBind, hl.dsp.exec_cmd("qs ipc call launcher toggleSection clipboard"))
 end)
 ```
 
@@ -366,7 +366,7 @@ wallpaper e cores nunca ficam desencontrados:
 
 - `qs ipc call wallpaper set <caminho>`: troca **só** a imagem. Se a fonte das
   cores for o wallpaper, as cores acompanham; se for uma paleta, a paleta fica.
-- `qs ipc call theme wallpaper <caminho>`: troca a imagem **e** passa as cores pra ela.
+- `qs ipc call theme setSource wallpaper`: passa as cores pra imagem atual.
 
 Sem imagem nenhuma, o fundo fica na cor `surface` do tema. Se a shell reiniciar
 (ou cair), o fundo some por ~1 s até ela voltar.
@@ -383,7 +383,7 @@ As cores vêm de **uma de duas fontes**, e dá pra trocar a qualquer hora:
   continua valendo.
 
 Por cima de qualquer uma das duas, dá pra **forçar uma cor específica** à mão
-(`qs ipc call theme set primary "#ff5555"`).
+(`qs ipc call theme setColor primary "#ff5555"`).
 
 Tudo muda **ao vivo** e fica salvo em
 `~/.local/state/quickshell/by-shell/<hash>/theme.json`, que também pode ser
@@ -397,46 +397,50 @@ texto/ícone **em cima** daquela cor, ex.: `primaryText`).
 
 ## 7. Comandos de IPC (pra atalhos)
 
-| Comando | Faz |
-|---|---|
-| `qs ipc call launcher toggle` | abre/fecha o launcher (seção All) |
-| `qs ipc call launcher open` / `close` | só abre / só fecha |
-| `qs ipc call launcher clipboard` | abre/fecha direto no Clipboard (`Super+V`) |
-| `qs ipc call launcher section <key>` | abre numa seção: `apps`, `clipboard`, `notifications` |
-| `qs ipc call notifications toggle` | abre/fecha a seção Notificações |
-| `qs ipc call notifications dnd` | liga/desliga o Não perturbe |
-| `qs ipc call notifications clear` | limpa o histórico de notificações |
-| `qs ipc call session toggle` | abre/fecha o menu de sessão |
-| `qs ipc call session open` / `close` | só abre / só fecha |
-| `qs ipc call screenshot region` | print: escolher área / janela / tela (a tecla `Print`) |
-| `qs ipc call screenshot screen` | print da tela com foco, direto (abre no swash) |
-| `qs ipc call screenshot cancel` | fecha a seleção do print |
-| `qs ipc call launcher section hardware` | abre o launcher na seção Hardware |
-| `qs ipc call launcher section settings` | abre o launcher na seção Configurações |
-| `qs ipc call preferences language pt` / `en` | idioma da interface |
-| `qs ipc call preferences radius <0-24>` | cantos arredondados, em px |
-| `qs ipc call preferences transparency <0-70>` | transparência do fundo da barra e dos painéis, em % |
-| `qs ipc call preferences wallpaperDir <pasta>` | pasta que a página Wallpaper lista |
-| `qs ipc call preferences get` | mostra as preferências atuais |
-| `qs ipc call brightness up` / `down` | brilho de todos os monitores ±10% (pra teclas de brilho) |
-| `qs ipc call brightness set <0-100>` | brilho de todos os monitores |
-| `qs ipc call brightness get` | brilho atual de cada monitor |
-| `qs ipc call nightlight on` / `off` / `auto` | luz noturna: ligada / desligada / automática (por horário) |
-| `qs ipc call nightlight toggle` | liga se estiver apagada, desliga se estiver acesa (pra um atalho) |
-| `qs ipc call nightlight temperature <K>` | temperatura (2500–6000) |
-| `qs ipc call nightlight status` | modo, se está ativa, temperatura e horário |
-| `qs ipc call wallpaper set <caminho>` | troca o wallpaper (caminho absoluto ou `~/...`), sem mudar a fonte das cores |
-| `qs ipc call wallpaper get` | mostra o caminho do wallpaper atual |
-| `qs ipc call theme palette "<nome>"` | usa uma paleta de `theme/palettes/` (fonte = paleta) |
-| `qs ipc call theme palettes` | lista as paletas disponíveis |
-| `qs ipc call theme wallpaper <caminho>` | gera as cores dessa imagem com o matugen (fonte = wallpaper) |
-| `qs ipc call theme source palette` / `wallpaper` | troca a fonte sem mudar a paleta/imagem escolhida |
-| `qs ipc call theme scheme <nome>` | estilo do matugen: `scheme-tonal-spot` (padrão), `scheme-content`, `scheme-vibrant`, `scheme-expressive`, `scheme-fidelity`, `scheme-fruit-salad`, `scheme-monochrome`, `scheme-neutral`, `scheme-rainbow` |
-| `qs ipc call theme mode dark` / `light` / `toggle` | escuro / claro / alterna |
-| `qs ipc call theme set <cor> "#rrggbb"` | força uma cor à mão, por cima da fonte |
-| `qs ipc call theme unset <cor>` / `unsetAll` | tira uma / todas as cores forçadas |
-| `qs ipc call theme regenerate` | roda o matugen de novo (ex.: a imagem mudou mas manteve o nome) |
-| `qs ipc call theme status` | mostra a configuração atual, erros e as cores em uso |
+Formato: `qs ipc call <alvo> <função> [valores]`. A lista completa, direto da
+shell que está rodando: `qs ipc show`.
+
+**Padrão** (vale pra todos os alvos):
+
+- painéis: `toggle` / `open` / `close`;
+- alvo com **um** valor principal: `set` / `get` (e `up` / `down`);
+- alvo com **vários** ajustes: `set<Nome>` / `toggle<Nome>` / `reset<Nome>` / `list<Nome>` / `get`;
+- funções que recebem um valor respondem `ok` ou dizem o que está errado.
+
+| Alvo | Função | Faz |
+|---|---|---|
+| `launcher` | `toggle` / `open` / `close` | abre/fecha o launcher (seção Todos) |
+| | `toggleSection <seção>` | abre numa seção; se já está aberto **nela**, fecha (`Super+V` = `clipboard`, `Super+N` = `notifications`) |
+| | `openSection <seção>` | só abre numa seção. Seções: `apps`, `clipboard`, `notifications`, `hardware`, `settings` |
+| `notifications` | `toggleDnd` | liga/desliga o Não perturbe |
+| | `clear` | limpa o histórico |
+| `session` | `toggle` / `open` / `close` | menu de sessão |
+| `screenshot` | `region` | print: escolher área / janela / tela (a tecla `Print`) |
+| | `screen` | print da tela com foco, direto (abre no swash) |
+| | `cancel` | fecha a seleção do print |
+| `wallpaper` | `set <caminho>` | troca a imagem (absoluto ou `~/...`); a fonte das cores não muda |
+| | `get` | caminho atual |
+| `theme` | `setSource palette` / `wallpaper` | de onde vêm as cores |
+| | `setPalette "<nome>"` | usa uma paleta de `theme/palettes/` (e a fonte vira paleta) |
+| | `listPalettes` | lista as paletas |
+| | `setMode dark` / `light`, `toggleMode` | escuro / claro / alterna |
+| | `setScheme <estilo>` | estilo do matugen: `tonal-spot` (padrão), `content`, `vibrant`, `expressive`, `fidelity`, `fruit-salad`, `monochrome`, `neutral`, `rainbow` |
+| | `setColor <cor> "#rrggbb"` | força uma cor à mão, por cima da fonte |
+| | `resetColor <cor>` / `resetColors` | tira uma / todas as cores forçadas |
+| | `regenerate` | roda o matugen de novo (ex.: a imagem mudou mas manteve o nome) |
+| | `get` | configuração, erros e as cores em uso (JSON) |
+| `preferences` | `setLanguage pt` / `en` | idioma |
+| | `setRadius <0-24>` | cantos arredondados, em px |
+| | `setTransparency <0-70>` | transparência da barra e dos painéis, em % |
+| | `setWallpaperDir <pasta>` | pasta que a página Wallpaper lista |
+| | `get` | preferências atuais |
+| `brightness` | `set <0-100>` | brilho de todos os monitores |
+| | `up` / `down` | ±10% (pra teclas de brilho) |
+| | `get` | brilho de cada monitor |
+| `nightlight` | `setMode on` / `off` / `auto` | ligada / desligada / automática (por horário) |
+| | `toggle` | acende se apagada, apaga se acesa (pra um atalho) |
+| | `setTemperature <2500-6000>` | temperatura, em K |
+| | `get` | modo, se está ativa, temperatura e horário |
 
 ---
 
