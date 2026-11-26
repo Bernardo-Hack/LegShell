@@ -1,6 +1,7 @@
 pragma Singleton
 
 import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 import QtQuick
 
@@ -73,5 +74,86 @@ Singleton {
     // All devices are tracked so the Settings section can show each one's volume.
     PwObjectTracker {
         objects: [root.sink, root.source, ...root.sinks, ...root.sources].filter(n => n)
+    }
+
+    // ===== IPC =====
+    // Volume keys step (the launcher's Hardware page uses the same 5%)
+    readonly property real step: 0.05
+
+    function percentText(value: real, isMuted: bool): string {
+        return `${Math.round(value * 100)}%${isMuted ? " (muted)" : ""}`;
+    }
+
+    // A device by its name (nickname / description / node name, any case,
+    // partial match ok) or by its Pipewire id.
+    function findNode(list, query: string): var {
+        const q = query.toLowerCase();
+        return list.find(n => `${n.id}` === query)
+            ?? list.find(n => [n.nickname, n.description, n.name].some(t => (t ?? "").toLowerCase() === q))
+            ?? list.find(n => [n.nickname, n.description, n.name].some(t => (t ?? "").toLowerCase().includes(q)))
+            ?? null;
+    }
+
+    // "* 76  ECHO NANO" lines, the default one marked
+    function listNodes(list, current): string {
+        return list.map(n => `${n === current ? "*" : " "} ${n.id}\t${nodeName(n)}`).join("\n");
+    }
+
+    // qs ipc call volume set 40 | up | down | toggleMute | get   (default output)
+    IpcHandler {
+        target: "volume"
+
+        function set(percent: int): string {
+            if (percent < 0 || percent > 100) return "volume must be 0–100 %";
+            if (!root.ready) return "no audio output";
+            root.setVolume(percent / 100);
+            return "ok";
+        }
+        function up(): void { root.changeVolume(root.step); }
+        function down(): void { root.changeVolume(-root.step); }
+        function toggleMute(): void { root.toggleMute(); }
+        function get(): string { return `${root.percentText(root.volume, root.muted)} · ${root.sinkName}`; }
+    }
+
+    // qs ipc call mic set 80 | up | down | toggleMute | get   (default input)
+    IpcHandler {
+        target: "mic"
+
+        function set(percent: int): string {
+            if (percent < 0 || percent > 100) return "volume must be 0–100 %";
+            if (!root.source?.ready) return "no audio input";
+            root.setMicVolume(percent / 100);
+            return "ok";
+        }
+        function up(): void { root.changeMicVolume(root.step); }
+        function down(): void { root.changeMicVolume(-root.step); }
+        function toggleMute(): void { root.toggleMicMute(); }
+        function get(): string { return `${root.percentText(root.micVolume, root.micMuted)} · ${root.sourceName}`; }
+    }
+
+    // qs ipc call audio listOutputs | setOutput "<name or id>" | listInputs | setInput ... | get
+    IpcHandler {
+        target: "audio"
+
+        function listOutputs(): string { return root.listNodes(root.sinks, root.sink); }
+        function listInputs(): string { return root.listNodes(root.sources, root.source); }
+
+        function setOutput(device: string): string {
+            const node = root.findNode(root.sinks, device);
+            if (!node) return `output "${device}" not found. Available:\n${root.listNodes(root.sinks, root.sink)}`;
+            root.setDefaultSink(node);
+            return "ok";
+        }
+        function setInput(device: string): string {
+            const node = root.findNode(root.sources, device);
+            if (!node) return `input "${device}" not found. Available:\n${root.listNodes(root.sources, root.source)}`;
+            root.setDefaultSource(node);
+            return "ok";
+        }
+
+        function get(): string {
+            return `output: ${root.sinkName} · ${root.percentText(root.volume, root.muted)}\n`
+                 + `input: ${root.sourceName} · ${root.percentText(root.micVolume, root.micMuted)}`;
+        }
     }
 }
