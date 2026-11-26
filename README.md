@@ -147,6 +147,9 @@ As duas shells convivem, com dois cuidados:
 
 Os dois também guardam histórico do clipboard ao mesmo tempo (inofensivo, só duplicado).
 
+O **wallpaper** também é desenhado pelos dois. O do Quickshell fica por cima
+(nasce depois), então o do Noctalia não aparece. É só memória gasta em dobro, não conflito.
+
 ---
 
 ## 5. Primeiro início e conferência
@@ -239,6 +242,23 @@ Escolher a mesma ação de novo (ou `Esc`) cancela.
 Aparece embaixo, no centro da tela com foco, quando o **volume**, o **mudo do
 microfone**, o **Caps Lock** ou o **Num Lock** mudam.
 
+### Wallpaper
+
+Desenhado pela própria shell (sem `hyprpaper`/`swww`): uma janela por monitor,
+na camada de fundo, cobrindo a tela toda (inclusive atrás da barra). A imagem é
+cortada pra preencher a tela e decodificada no tamanho do monitor. Trocar faz um
+*fade* de ~0,7 s.
+
+A imagem é a **mesma** que o tema dinâmico usa (fica no `theme.json`), então
+wallpaper e cores nunca ficam desencontrados:
+
+- `qs ipc call wallpaper set <caminho>`: troca **só** a imagem. Se a fonte das
+  cores for o wallpaper, as cores acompanham; se for uma paleta, a paleta fica.
+- `qs ipc call theme wallpaper <caminho>`: troca a imagem **e** passa as cores pra ela.
+
+Sem imagem nenhuma, o fundo fica na cor `surface` do tema. Se a shell reiniciar
+(ou cair), o fundo some por ~1 s até ela voltar.
+
 ### Tema e cores
 
 As cores vêm de **uma de duas fontes**, e dá pra trocar a qualquer hora:
@@ -276,6 +296,8 @@ texto/ícone **em cima** daquela cor, ex.: `primaryText`).
 | `qs ipc call notifications clear` | limpa o histórico de notificações |
 | `qs ipc call session toggle` | abre/fecha o menu de sessão |
 | `qs ipc call session open` / `close` | só abre / só fecha |
+| `qs ipc call wallpaper set <caminho>` | troca o wallpaper (caminho absoluto ou `~/...`), sem mudar a fonte das cores |
+| `qs ipc call wallpaper get` | mostra o caminho do wallpaper atual |
 | `qs ipc call theme palette "<nome>"` | usa uma paleta de `theme/palettes/` (fonte = paleta) |
 | `qs ipc call theme palettes` | lista as paletas disponíveis |
 | `qs ipc call theme wallpaper <caminho>` | gera as cores dessa imagem com o matugen (fonte = wallpaper) |
@@ -311,7 +333,7 @@ e os painéis abrem no monitor com foco.
 | O quê | Onde | Copiar? |
 |---|---|---|
 | Contagem de uso dos apps (ordem no launcher) | `~/.local/state/quickshell/by-shell/<hash>/launcher.json` | opcional; o `<hash>` muda conforme o caminho da config |
-| Escolhas do tema (paleta, wallpaper, cores forçadas) | `~/.local/state/quickshell/by-shell/<hash>/theme.json` | opcional; sem ele, começa na paleta `Limine Splash` |
+| Escolhas do tema e o wallpaper (paleta, imagem, cores forçadas) | `~/.local/state/quickshell/by-shell/<hash>/theme.json` | opcional; sem ele, começa na paleta `Limine Splash` |
 | Histórico do clipboard | `~/.cache/cliphist/db` | **cuidado**: guarda tudo o que foi copiado, **sem criptografia** |
 
 ### Atualizar os ícones Lucide

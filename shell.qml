@@ -6,8 +6,10 @@
 import Quickshell
 import qs.bar
 import qs.panels
+import qs.wallpaper
 
 ShellRoot {
+    Wallpaper {}
     Bar {}
     SessionMenu {}
     NotificationPopups {}
