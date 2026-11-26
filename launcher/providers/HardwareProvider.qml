@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Bluetooth
+import Quickshell.Services.UPower
 // "as Net": the module has a type called Network, which would hide our
 // services' Network singleton (Network.downRate etc.)
 import Quickshell.Networking as Net
@@ -67,10 +68,19 @@ PagedProvider {
                 title: I18n.t("Bluetooth"),
                 subtitle: !adapter ? I18n.t("Nenhum adaptador")
                     : !adapter.enabled ? I18n.t("Desligado")
-                    : connectedCount > 0 ? I18n.t(connectedCount > 1 ? I18n.t("Ligado · %1 conectados") : I18n.t("Ligado · %1 conectado"), connectedCount)
+                    : connectedCount > 0 ? I18n.t(connectedCount > 1 ? "Ligado · %1 conectados" : "Ligado · %1 conectado", connectedCount)
                     : I18n.t("Ligado"),
                 icon: !adapter || !adapter.enabled ? "bluetooth-off" : "bluetooth",
                 words: "fone headset dispositivo parear"
+            },
+            {
+                key: "settings:power",
+                kind: "power",
+                title: I18n.t("Energia"),
+                subtitle: [profileLabel(Power.profile),
+                           Power.hasBattery ? Math.round(Power.battery.percentage * 100) + "%" : ""].filter(t => t).join(" · "),
+                icon: profileIcon(Power.profile),
+                words: "perfil desempenho economia equilibrado bateria power profile performance battery"
             }
         ];
 
@@ -97,6 +107,7 @@ PagedProvider {
         case "display": return displayRows();
         case "network": return networkRows();
         case "bluetooth": return bluetoothRows();
+        case "power": return powerRows();
         }
         return [];
     }
@@ -257,9 +268,69 @@ PagedProvider {
         return list;
     }
 
+    // --- Energia: power profile (+ battery on laptops) ---
+    function profileLabel(name: string): string {
+        return I18n.t(({ "power-saver": "Economia", "balanced": "Equilibrado", "performance": "Desempenho" })[name] ?? name);
+    }
+
+    function profileIcon(name: string): string {
+        return ({ "power-saver": "leaf", "balanced": "gauge", "performance": "rocket" })[name] ?? "gauge";
+    }
+
+    // seconds → "1 h 20 min" / "45 min"
+    function duration(seconds: real): string {
+        const m = Math.round(seconds / 60), h = Math.floor(m / 60);
+        return h > 0 ? I18n.t("%1 h %2 min", h, m % 60) : I18n.t("%1 min", m);
+    }
+
+    function powerRows(): var {
+        const list = [
+            { key: "label:profile", type: "label", title: I18n.t("Perfil de energia") },
+            {
+                key: "choice:powerProfile", type: "choice", style: "tiles", kind: "powerProfile",
+                current: Power.profile,
+                options: Power.names.map(n => ({ value: n, label: profileLabel(n), icon: profileIcon(n) }))
+            }
+        ];
+        if (Power.degradation) list.push({
+            key: "note:degraded", type: "note",
+            title: Power.degradation === "temperature"
+                ? I18n.t("O desempenho está sendo reduzido: temperatura alta.")
+                : I18n.t("O desempenho está sendo reduzido: notebook no colo.")
+        });
+        for (const h of Power.holds) list.push({
+            key: "note:hold:" + h.app, type: "note",
+            title: I18n.t("%1 está pedindo o perfil %2", h.app, profileLabel(h.profile)) + (h.reason ? ` (${h.reason})` : "")
+        });
+
+        if (Power.hasBattery) {
+            const b = Power.battery;
+            const charging = b.state === UPowerDeviceState.Charging;
+            const parts = [
+                Math.round(b.percentage * 100) + "%",
+                charging ? I18n.t("carregando")
+                    : b.state === UPowerDeviceState.FullyCharged ? I18n.t("carregada")
+                    : I18n.t("na bateria"),
+                charging && b.timeToFull > 0 ? I18n.t("cheia em %1", duration(b.timeToFull))
+                    : !charging && b.timeToEmpty > 0 ? I18n.t("%1 restantes", duration(b.timeToEmpty)) : ""
+            ].filter(t => t);
+            list.push({ key: "label:battery", type: "label", title: I18n.t("Bateria") });
+            list.push({ key: "note:battery", type: "note", title: parts.join(" · ") });
+        }
+        return list;
+    }
+
+    function setChoice(kind: string, value: string) {
+        if (kind === "powerProfile") Power.set(value);
+    }
+
     // ===== Actions on a row (keyboard and mouse use the same ones) =====
     function useRow(row, alt: bool): bool {
         if (!row) return true;
+        if (row.type === "choice") {
+            stepChoice(row, alt ? -1 : 1);
+            return true;
+        }
         switch (row.kind) {
         case "sink":
         case "source":
@@ -312,6 +383,7 @@ PagedProvider {
 
     function adjustRow(row, step: int) {
         if (!row) return;
+        if (row.type === "choice") return stepChoice(row, step);
         if (row.type === "audio") setNodeVolume(row.node, (row.node.audio?.volume ?? 0) + step * 0.05);
         else if (row.type === "brightness") Brightness.change(row.connector, step * 10);
         else if (row.type === "temperature") NightLight.changeTemperature(step);
@@ -360,4 +432,5 @@ PagedProvider {
     // Same for NightLight: its automatic mode must run from startup, not only
     // after the launcher is opened.
     readonly property bool nightLightActive: NightLight.active
+    readonly property string powerProfile: Power.profile
 }

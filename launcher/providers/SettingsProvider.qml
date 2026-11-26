@@ -193,12 +193,6 @@ PagedProvider {
     }
 
     // Moves a "choice" row to the previous/next option (wrapping around).
-    function stepChoice(row, step: int) {
-        const values = row.options.map(o => o.value);
-        const next = values[(values.indexOf(row.current) + step + values.length) % values.length];
-        setChoice(row.kind, next);
-    }
-
     function setChoice(kind: string, value: string) {
         ColorScheme.settings[kind] = value;   // kind = "source" | "mode" | "scheme"
     }
