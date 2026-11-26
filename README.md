@@ -33,7 +33,7 @@ sudo pacman -S quickshell hyprland uwsm \
 **Não precisa instalar:** a fonte de ícones **Lucide** já vem dentro da pasta
 (`assets/fonts/lucide.ttf`).
 
-Opcionais: `ddcutil` (brilho dos monitores externos na seção Hardware do
+Opcionais: `swash` (editor onde os prints abrem; sem ele, só o "copiar" do print funciona), `ddcutil` (brilho dos monitores externos na seção Hardware do
 launcher; o pacote já instala a regra de udev que libera o `/dev/i2c-*`),
 `hyprsunset` (luz noturna na seção Hardware), `bluez` + `bluez-utils` (Bluetooth na seção Hardware, com
 `systemctl enable --now bluetooth`), `matugen` (cores geradas a partir do wallpaper; sem ele, só as paletas
@@ -97,6 +97,16 @@ parada ou reiniciando). A shell só lê:
 systemctl --user enable --now cliphist.service
 ```
 
+E um segundo observador, **só para imagens** (`systemd/cliphist-images.service`).
+Sem ele, imagens copiadas de apps GTK (o swash, visualizadores de imagem…) não
+entram no histórico: eles oferecem a imagem também como um "texto" falso
+(`text/ico`, só uma quebra de linha), que é o que o `cliphist.service` pega.
+
+```sh
+cp ~/.config/quickshell/systemd/cliphist-images.service ~/.config/systemd/user/
+systemctl --user enable --now cliphist-images.service
+```
+
 > **Detalhe do systemd**: tudo que a shell inicia fica no grupo de processos
 > dela, e morre junto se o serviço reiniciar. Por isso os apps são abertos com
 > `uwsm app -- ...` (cada um vira sua própria unidade), e o `wl-copy` do
@@ -106,13 +116,20 @@ systemctl --user enable --now cliphist.service
 ### 3.2 Atalhos e o submap do launcher (obrigatório)
 
 Em `binds.lua`. O **submap** é necessário: enquanto o launcher está aberto, a
-shell coloca o Hyprland nele, pra que `Super+1/2/3/4` cheguem no launcher
+shell coloca o Hyprland nele, pra que `Super+1…6` cheguem no launcher
 (filtros de seção) em vez de acionar os atalhos normais.
 
 ```lua
 -- Atalho do launcher (usado aqui E no submap, pra mesma tecla abrir e fechar)
 local launcherBind = mainMod .. " + Space"
 hl.bind(launcherBind, hl.dsp.exec_cmd("qs ipc call launcher toggle"))
+
+-- Clipboard (abre o launcher na seção Clipboard; também no submap)
+local clipboardBind = mainMod .. " + V"
+hl.bind(clipboardBind, hl.dsp.exec_cmd("qs ipc call launcher clipboard"))
+
+-- Print (área / janela / tela)
+hl.bind("Print", hl.dsp.exec_cmd("qs ipc call screenshot region"))
 
 -- Menu de sessão
 hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("qs ipc call session toggle"))
@@ -121,6 +138,7 @@ hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("qs ipc call session toggle"))
 hl.define_submap("qs-launcher", function()
     hl.bind(mainMod .. " + Escape", hl.dsp.submap("reset")) -- saída de emergência
     hl.bind(launcherBind, hl.dsp.exec_cmd("qs ipc call launcher toggle"))
+    hl.bind(clipboardBind, hl.dsp.exec_cmd("qs ipc call launcher clipboard"))
 end)
 ```
 
@@ -128,7 +146,7 @@ end)
 > `services/Launcher.qml` ativa/desativa via `hyprctl eval`.
 
 Atalhos extras que dá pra criar (todos via `qs ipc call ...`, veja a seção 7):
-`Super+V` → `launcher clipboard`, teclas de volume/mídia etc.
+teclas de volume/mídia etc.
 
 ### 3.3 Blur atrás da barra e dos painéis (opcional)
 
@@ -320,6 +338,22 @@ Escolher a mesma ação de novo (ou `Esc`) cancela.
 Aparece embaixo, no centro da tela com foco, quando o **volume**, o **mudo do
 microfone**, o **Caps Lock** ou o **Num Lock** mudam.
 
+### Prints (`Print`)
+
+Feitos pela própria shell (sem Noctalia, grim ou slurp). Ao apertar `Print`, as
+telas **congelam** (menus e tooltips abertos saem no print) e escurecem:
+
+| Ação | Captura |
+|---|---|
+| arrastar | a área |
+| clicar | a janela debaixo do cursor (ou a tela toda, se não houver) |
+| `Enter` | a tela inteira |
+| `Esc` / botão direito | cancela |
+
+Ao soltar, a imagem abre no **swash** (pra anotar e salvar/copiar de lá). Com
+`Shift` segurado, ela só vai pra área de transferência. No Hyprland:
+`hl.bind("Print", hl.dsp.exec_cmd("qs ipc call screenshot region"))`.
+
 ### Wallpaper
 
 Desenhado pela própria shell (sem `hyprpaper`/`swww`): uma janela por monitor,
@@ -367,13 +401,16 @@ texto/ícone **em cima** daquela cor, ex.: `primaryText`).
 |---|---|
 | `qs ipc call launcher toggle` | abre/fecha o launcher (seção All) |
 | `qs ipc call launcher open` / `close` | só abre / só fecha |
-| `qs ipc call launcher clipboard` | abre direto no Clipboard |
+| `qs ipc call launcher clipboard` | abre/fecha direto no Clipboard (`Super+V`) |
 | `qs ipc call launcher section <key>` | abre numa seção: `apps`, `clipboard`, `notifications` |
 | `qs ipc call notifications toggle` | abre/fecha a seção Notificações |
 | `qs ipc call notifications dnd` | liga/desliga o Não perturbe |
 | `qs ipc call notifications clear` | limpa o histórico de notificações |
 | `qs ipc call session toggle` | abre/fecha o menu de sessão |
 | `qs ipc call session open` / `close` | só abre / só fecha |
+| `qs ipc call screenshot region` | print: escolher área / janela / tela (a tecla `Print`) |
+| `qs ipc call screenshot screen` | print da tela com foco, direto (abre no swash) |
+| `qs ipc call screenshot cancel` | fecha a seleção do print |
 | `qs ipc call launcher section hardware` | abre o launcher na seção Hardware |
 | `qs ipc call launcher section settings` | abre o launcher na seção Configurações |
 | `qs ipc call preferences language pt` / `en` | idioma da interface |

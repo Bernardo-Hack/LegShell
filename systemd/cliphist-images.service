@@ -1,0 +1,25 @@
+# Second clipboard watcher for cliphist: records IMAGES.
+#
+# The packaged cliphist.service runs `wl-paste --watch cliphist store` without
+# a type, so wl-paste prefers text. GTK apps (swash, image viewers...) offer a
+# copied image ALSO as a fake text type ("text/ico") whose content is just a
+# newline: cliphist gets "\n", drops it, and the image never reaches the history.
+# Asking for images explicitly fixes it (the setup cliphist's README recommends).
+# When both watchers catch the same image, cliphist removes the duplicate.
+#
+# Install: cp to ~/.config/systemd/user/ and
+#   systemctl --user enable --now cliphist-images.service
+
+[Unit]
+Description=cliphist: also record images copied to the clipboard
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/wl-paste --type image --watch cliphist store
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

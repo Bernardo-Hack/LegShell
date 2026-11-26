@@ -23,7 +23,8 @@ Scope {
         function toggle(): void { Launcher.toggle(); }
         function open(): void { Launcher.show(0); }
         function close(): void { Launcher.close(); }
-        function clipboard(): void { Launcher.showSection("clipboard"); }
+        // Opens on Clipboard; if it's already open there, closes (Super+V)
+        function clipboard(): void { Launcher.toggleSection("clipboard"); }
         // Generic: qs ipc call launcher section apps
         function section(key: string): void { Launcher.showSection(key); }
     }
