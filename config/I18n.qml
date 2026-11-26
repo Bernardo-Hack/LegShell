@@ -195,6 +195,11 @@ Singleton {
         "Em %1…": "In %1…",
         "Cancelar": "Cancel",
 
+        // --- Screenshot ---
+        "Print copiado": "Screenshot copied",
+        "arraste: área   clique: janela   ⏎ tela inteira   ⇧ só copiar   esc cancelar":
+            "drag: area   click: window   ⏎ whole screen   ⇧ copy only   esc cancel",
+
         // --- OSD ---
         "Microfone mudo": "Microphone muted",
         "Microfone ativo": "Microphone on",

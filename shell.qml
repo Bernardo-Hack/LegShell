@@ -15,4 +15,5 @@ ShellRoot {
     NotificationPopups {}
     AppLauncher {}
     OsdPopup {}
+    ScreenshotOverlay {}
 }
