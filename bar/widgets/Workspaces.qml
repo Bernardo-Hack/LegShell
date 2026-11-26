@@ -67,10 +67,10 @@ Capsule {
             }
 
             Behavior on implicitWidth {
-                NumberAnimation { duration: Theme.anim.normal; easing.type: Easing.OutCubic }
+                Anim { duration: Theme.anim.normal }
             }
             Behavior on color {
-                ColorAnimation { duration: Theme.anim.fast }
+                ColorAnim { duration: Theme.anim.fast }
             }
 
             MouseArea {

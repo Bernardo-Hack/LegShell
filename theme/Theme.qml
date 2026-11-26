@@ -1,6 +1,7 @@
 pragma Singleton
 
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import qs.config
 
@@ -85,10 +86,66 @@ Singleton {
     }
 
     // Animation
+    // Durations here; the speed CURVE comes from Hyprland (below), so the shell
+    // moves with the same feel as the windows. Use components/Anim.qml and
+    // ColorAnim.qml, which already apply both.
     readonly property QtObject anim: QtObject {
         readonly property int fast: 120
         readonly property int normal: 200
         readonly property int slow: 350
+
+        // Cubic Bézier, in QML's format: [x1, y1, x2, y2, 1, 1]
+        readonly property var curve: root.motion.curve
+        readonly property string curveName: root.motion.name
+    }
+
+    // ===== Curve from Hyprland's config =====
+    // Reads the bezier curves from animations.lua and takes the one the "global"
+    // animation uses. A Hyprland bezier is two control points between (0,0) and
+    // (1,1) — exactly what QML's Easing.BezierSpline takes, so it's the same curve.
+    // Spring curves have no exact QML equivalent and are ignored.
+    // Also understands the old hyprland.conf syntax (bezier = name, x1, y1, x2, y2).
+    // The file is watched: change the curve in Hyprland and the shell follows.
+    readonly property string hyprAnimationsFile:
+        (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/config/animations.lua"
+
+    // Used when the file or the curve can't be found (a gentle ease-out)
+    readonly property var fallbackMotion: ({ name: "fallback", curve: [0.25, 1, 0.5, 1, 1, 1] })
+    property var motion: fallbackMotion
+
+    FileView {
+        path: root.hyprAnimationsFile
+        blockLoading: true   // read before the first frame (no fallback "flash")
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            root.motion = root.parseMotion(text());
+            console.info(`Theme: animation curve "${root.motion.name}" [${root.motion.curve.slice(0, 4).join(", ")}]`);
+        }
+        onLoadFailed: root.motion = root.fallbackMotion
+    }
+
+    function parseMotion(text: string): var {
+        const curves = {};
+        const patterns = [
+            // hl.curve("prnBezier", { type = "bezier", points = { {0.5, 0}, {0.25, 1} } })
+            /hl\.curve\(\s*"([^"]+)"\s*,[^\n]*?type\s*=\s*"bezier"[^\n]*?\{\s*\{\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\}\s*,\s*\{\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\}/g,
+            // bezier = prnBezier, 0.5, 0, 0.25, 1
+            /^\s*bezier\s*=\s*([\w.-]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)/gm
+        ];
+        for (const re of patterns) {
+            let m;
+            while ((m = re.exec(text)) !== null)
+                curves[m[1]] = [+m[2], +m[3], +m[4], +m[5], 1, 1];
+        }
+
+        // Which curve "global" uses (Lua or hyprland.conf syntax)
+        const global = text.match(/leaf\s*=\s*"global"[^\n]*?bezier\s*=\s*"([^"]+)"/)
+            ?? text.match(/^\s*animation\s*=\s*global\s*,\s*\d+\s*,\s*[\d.]+\s*,\s*([\w.-]+)/m);
+        const name = global?.[1] ?? "";
+        if (curves[name]) return { name, curve: curves[name] };
+        console.warn(`Theme: bezier curve "${name}" not found in ${hyprAnimationsFile}; using the fallback`);
+        return fallbackMotion;
     }
 
     // Bar

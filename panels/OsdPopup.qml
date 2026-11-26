@@ -52,7 +52,7 @@ Scope {
             // Appears rising a little; leaves sinking.
             opacity: Osd.visible ? 1 : 0
             transform: Translate { y: Osd.visible ? 0 : 12 }
-            Behavior on opacity { NumberAnimation { duration: Theme.anim.normal } }
+            Behavior on opacity { Anim { duration: Theme.anim.normal } }
 
             ColumnLayout {
                 id: content
@@ -96,7 +96,7 @@ Scope {
                             radius: parent.radius
                             width: parent.width * Math.min(1, Math.max(0, Osd.value))
                             color: Osd.label === "Mudo" ? Theme.colors.outline : Theme.colors.primary
-                            Behavior on width { NumberAnimation { duration: Theme.anim.fast; easing.type: Easing.OutCubic } }
+                            Behavior on width { Anim { duration: Theme.anim.fast } }
                         }
                     }
 

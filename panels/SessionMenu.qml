@@ -111,7 +111,7 @@ Scope {
                 anchors.fill: parent
                 color: Qt.alpha("black", 0.45)
                 opacity: 0
-                NumberAnimation on opacity { to: 1; duration: Theme.anim.normal }
+                Anim on opacity { to: 1; duration: Theme.anim.normal }
 
                 MouseArea {
                     anchors.fill: parent
@@ -161,8 +161,8 @@ Scope {
                 scale: 0.90
                 ParallelAnimation {
                     running: true
-                    NumberAnimation { target: panel; property: "opacity"; to: 1; duration: Theme.anim.normal }
-                    NumberAnimation { target: panel; property: "scale"; to: 1; duration: Theme.anim.normal; easing.type: Easing.OutCubic }
+                    Anim { target: panel; property: "opacity"; to: 1; duration: Theme.anim.normal }
+                    Anim { target: panel; property: "scale"; to: 1; duration: Theme.anim.normal }
                 }
 
                 // A click INSIDE the panel must not close the menu (the backdrop is underneath).
@@ -193,9 +193,9 @@ Scope {
                     // would slide all the way from the left (x = 0) to the first button.
                     Behavior on x {
                         enabled: panel.opacity >= 1
-                        NumberAnimation { duration: Theme.anim.normal; easing.type: Easing.OutCubic }
+                        Anim { duration: Theme.anim.normal }
                     }
-                    Behavior on border.color { ColorAnimation { duration: Theme.anim.normal } }
+                    Behavior on border.color { ColorAnim { duration: Theme.anim.normal } }
                 }
 
                 RowLayout {
@@ -227,7 +227,7 @@ Scope {
                 radius: Theme.radius.md
                 // The selection is drawn by the "highlight" above; here only the countdown tint.
                 color: isPending ? Qt.alpha(accent, 0.18) : Qt.alpha(accent, 0)
-                Behavior on color { ColorAnimation { duration: Theme.anim.normal } }
+                Behavior on color { ColorAnim { duration: Theme.anim.normal } }
 
                 ColumnLayout {
                     anchors.centerIn: parent

@@ -27,14 +27,14 @@ Rectangle {
     // Background only shows on hover. Qt.alpha(color, 0) = same color, invisible,
     // so the color animation doesn't pass through black.
     color: hovered ? Theme.colors.hover : Qt.alpha(Theme.colors.hover, 0)
-    Behavior on color { ColorAnimation { duration: Theme.anim.fast } }
+    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
 
     Icon {
         id: iconItem
         anchors.centerIn: parent
         size: root.iconSize
         color: root.hovered ? Theme.colors.hoverText : root.iconColor
-        Behavior on color { ColorAnimation { duration: Theme.anim.fast } }
+        Behavior on color { ColorAnim { duration: Theme.anim.fast } }
     }
 
     MouseArea {

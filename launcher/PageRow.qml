@@ -1,5 +1,6 @@
 import QtQuick
 import qs.theme
+import qs.components
 
 // Frame of a focusable row in a section page (PagePreview): highlighted when it's the
 // focused control (⇧↑/⇧↓), click = focus it.
@@ -31,7 +32,7 @@ Rectangle {
          : "transparent"
     border.width: focused ? 1 : 0
     border.color: Qt.alpha(Theme.colors.primary, 0.5)
-    Behavior on color { ColorAnimation { duration: Theme.anim.fast } }
+    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
 
     // Declared first = UNDER the content: clicking empty space focuses the row,
     // while the buttons and sliders on top still get their own clicks.

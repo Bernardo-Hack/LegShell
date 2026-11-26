@@ -43,8 +43,8 @@ Rectangle {
 
     ParallelAnimation {
         id: enterAnim
-        NumberAnimation { target: shift; property: "x"; from: -root.width - 24; to: 0; duration: Theme.anim.slow; easing.type: Easing.OutCubic }
-        NumberAnimation { target: root; property: "opacity"; from: 0; to: 1; duration: Theme.anim.slow }
+        Anim { target: shift; property: "x"; from: -root.width - 24; to: 0; duration: Theme.anim.slow }
+        Anim { target: root; property: "opacity"; from: 0; to: 1; duration: Theme.anim.slow }
     }
 
     // dismiss = true  → deletes it for good (also removed from the history)
@@ -60,8 +60,8 @@ Rectangle {
         id: exitAnim
         property bool dismiss: false
 
-        NumberAnimation { target: shift; property: "x"; to: root.popup ? -root.width - 24 : 0; duration: Theme.anim.normal; easing.type: Easing.InCubic }
-        NumberAnimation { target: root; property: "opacity"; to: 0; duration: Theme.anim.normal }
+        Anim { target: shift; property: "x"; to: root.popup ? -root.width - 24 : 0; duration: Theme.anim.normal }
+        Anim { target: root; property: "opacity"; to: 0; duration: Theme.anim.normal }
 
         onFinished: {
             if (dismiss) root.notification.dismiss();
@@ -192,7 +192,7 @@ Rectangle {
                         implicitHeight: 26
                         radius: Theme.radius.pill(height)
                         color: actionMouse.containsMouse ? Theme.colors.hover : Theme.colors.surfaceVariant
-                        Behavior on color { ColorAnimation { duration: Theme.anim.fast } }
+                        Behavior on color { ColorAnim { duration: Theme.anim.fast } }
 
                         BarText {
                             id: label

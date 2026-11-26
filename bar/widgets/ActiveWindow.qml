@@ -74,11 +74,10 @@ RowLayout {
                 duration: Math.max(0, titleBox.overflow) * 20 // ~50px per second (never negative)
             }
             PauseAnimation { duration: 1000 }
-            NumberAnimation {
+            Anim {
                 target: titleText; property: "x"
                 to: 0
                 duration: Theme.anim.slow
-                easing.type: Easing.OutCubic
             }
 
             // Mouse left mid-scroll: send the text back to the start.

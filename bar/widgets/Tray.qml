@@ -26,7 +26,7 @@ Capsule {
             implicitHeight: Theme.bar.itemHeight
             radius: Theme.radius.pill(height)
             color: mouseArea.containsMouse ? Theme.colors.surface : Qt.alpha(Theme.colors.surface, 0)
-            Behavior on color { ColorAnimation { duration: Theme.anim.fast } }
+            Behavior on color { ColorAnim { duration: Theme.anim.fast } }
 
             IconImage {
                 anchors.centerIn: parent

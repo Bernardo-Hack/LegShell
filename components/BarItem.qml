@@ -33,7 +33,7 @@ Rectangle {
     radius: Theme.radius.pill(height)
 
     color: hovered ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0)
-    Behavior on color { ColorAnimation { duration: Theme.anim.fast } }
+    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
 
     RowLayout {
         id: row

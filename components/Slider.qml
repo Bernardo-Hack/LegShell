@@ -42,7 +42,7 @@ Item {
             height: parent.height
             radius: parent.radius
             color: root.muted ? Theme.colors.outline : root.color
-            Behavior on width { NumberAnimation { duration: Theme.anim.fast } }
+            Behavior on width { Anim { duration: Theme.anim.fast } }
         }
     }
 
@@ -56,8 +56,8 @@ Item {
         color: root.muted ? Theme.colors.outline : root.color
         border.width: 2
         border.color: Theme.colors.surface
-        Behavior on x { enabled: !mouse.pressed; NumberAnimation { duration: Theme.anim.fast } }
-        Behavior on width { NumberAnimation { duration: Theme.anim.fast } }
+        Behavior on x { enabled: !mouse.pressed; Anim { duration: Theme.anim.fast } }
+        Behavior on width { Anim { duration: Theme.anim.fast } }
     }
 
     MouseArea {

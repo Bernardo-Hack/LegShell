@@ -3,6 +3,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import qs.theme
+import qs.components
 
 // The wallpaper: one window per monitor, on the Background layer (under
 // every other window and layer).
@@ -97,12 +98,11 @@ Scope {
                         fadeIn.start();
                 }
 
-                NumberAnimation on opacity {
+                Anim on opacity {
                     id: fadeIn
                     running: false
                     to: 1
                     duration: Theme.anim.slow * 2
-                    easing.type: Easing.InOutQuad
                     // Faded in: pass the image to "current" (see its onStatusChanged).
                     onFinished: current.source = next.source
                 }
