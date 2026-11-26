@@ -72,9 +72,19 @@ Scope {
                 property rect hovered: Qt.rect(0, 0, 0, 0)   // window under the mouse (local coords)
                 property bool capturing: false
 
-                readonly property rect dragRect: Qt.rect(
+                readonly property rect dragRect: snap(Qt.rect(
                     Math.min(start.x, end.x), Math.min(start.y, end.y),
-                    Math.abs(end.x - start.x), Math.abs(end.y - start.y))
+                    Math.abs(end.x - start.x), Math.abs(end.y - start.y)))
+
+                // Puts a rectangle on whole (physical) pixels. The mouse reports
+                // FRACTIONAL positions; a crop starting mid-pixel makes the GPU blend
+                // each pixel with its neighbour = a blurry print. Grows outwards
+                // (top-left down, bottom-right up), so nothing selected is lost.
+                function snap(r: rect): rect {
+                    const left = Math.floor(r.x * dpr) / dpr, top = Math.floor(r.y * dpr) / dpr;
+                    const right = Math.ceil((r.x + r.width) * dpr) / dpr, bottom = Math.ceil((r.y + r.height) * dpr) / dpr;
+                    return Qt.rect(left, top, right - left, bottom - top);
+                }
 
                 // What would be captured right now
                 readonly property rect selection: capturing ? captureRect
@@ -91,8 +101,9 @@ Scope {
                     return Qt.rect(left, top, Math.max(0, right - left), Math.max(0, bottom - top));
                 }
 
-                function capture(r: rect, copyOnly: bool) {
-                    if (capturing || r.width < 2 || r.height < 2) return;
+                function capture(area: rect, copyOnly: bool) {
+                    if (capturing || area.width < 2 || area.height < 2) return;
+                    const r = snap(area);
                     capturing = true;
                     captureRect = r;
                     // Wait one frame so "crop" has moved to the new rectangle, then grab it.
