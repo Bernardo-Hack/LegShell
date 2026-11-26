@@ -1,12 +1,14 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
+import qs.config
 import qs.theme
 import qs.components
 import qs.services
 
-// Settings section page: every control of the selected category
-// (the rows come from SettingsProvider.rows()).
+// Page of a "paged" section (Hardware, Configurações): every control of the
+// selected category (the rows come from the provider's rows(), see PagedProvider).
 //
 // The focused control (⇧↑/⇧↓) gets a highlight; ⇧←→ and ⏎ act on it.
 // With the mouse: click a row to focus it, drag the sliders, use the buttons.
@@ -75,6 +77,10 @@ ColumnLayout {
                     Layout.fillWidth: true
                     sourceComponent: ({
                         label: labelRow,
+                        choice: choiceRow,
+                        palette: paletteRow,
+                        wallpaper: wallpaperRow,
+                        radius: radiusRow,
                         temperature: temperatureRow,
                         time: timeRow,
                         note: noteRow,
@@ -172,7 +178,7 @@ ColumnLayout {
     // --- audio: one device ---
     Component {
         id: audioRow
-        SettingsRow {
+        PageRow {
             id: audio
             provider: root.provider
             body: audioBody
@@ -200,14 +206,14 @@ ColumnLayout {
                     }
                     BarText {
                         visible: audio.row?.isDefault ?? false
-                        text: "em uso"
+                        text: I18n.t("em uso")
                         bold: false
                         font.pixelSize: Theme.font.size.small
                         color: Theme.colors.primary
                     }
                     PillButton {
                         visible: !(audio.row?.isDefault ?? true)
-                        text: "Usar"
+                        text: I18n.t("Usar")
                         onClicked: audio.isSink ? Audio.setDefaultSink(audio.node) : Audio.setDefaultSource(audio.node)
                     }
                 }
@@ -227,7 +233,7 @@ ColumnLayout {
     // --- brightness: one monitor ---
     Component {
         id: brightnessRow
-        SettingsRow {
+        PageRow {
             id: bright
             provider: root.provider
             body: brightBody
@@ -254,7 +260,7 @@ ColumnLayout {
                     }
                     BarText {
                         visible: !(bright.monitor?.ready ?? false)
-                        text: "lendo…"
+                        text: I18n.t("lendo…")
                         bold: false
                         font.pixelSize: Theme.font.size.small
                         color: Theme.colors.outline
@@ -287,7 +293,7 @@ ColumnLayout {
     // --- temperature: night light color (warm ← → cold) ---
     Component {
         id: temperatureRow
-        SettingsRow {
+        PageRow {
             id: temp
             provider: root.provider
             body: tempBody
@@ -303,9 +309,9 @@ ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Theme.spacing.sm
                     Icon { name: "thermometer"; size: 16; color: Theme.colors.surfaceVariantText }
-                    BarText { Layout.fillWidth: true; text: "Temperatura" }
+                    BarText { Layout.fillWidth: true; text: I18n.t("Temperatura") }
                     BarText {
-                        text: "quente ← → frio"
+                        text: I18n.t("quente ← → frio")
                         bold: false
                         font.pixelSize: Theme.font.size.small
                         color: Theme.colors.outline
@@ -325,7 +331,7 @@ ColumnLayout {
     // --- time: start/end of the automatic schedule (− / + in 15 min steps) ---
     Component {
         id: timeRow
-        SettingsRow {
+        PageRow {
             id: time
             provider: root.provider
             body: timeBody
@@ -355,10 +361,238 @@ ColumnLayout {
         }
     }
 
+    // ===== Configurações rows =====
+
+    // --- choice: one option out of a few (segmented buttons) ---
+    // row: { title, icon, kind, current, options: [{ value, label }] }
+    Component {
+        id: choiceRow
+        PageRow {
+            id: choice
+            provider: root.provider
+            body: choiceBody
+
+            ColumnLayout {
+                id: choiceBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                spacing: Theme.spacing.sm
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.sm
+                    Icon { name: choice.row?.icon ?? ""; size: 16; color: Theme.colors.surfaceVariantText }
+                    BarText { Layout.fillWidth: true; text: choice.row?.title ?? "" }
+                }
+
+                // Wraps to more lines when there are many options (matugen styles)
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: Theme.spacing.xs
+
+                    Repeater {
+                        model: choice.row?.options ?? []
+                        PillButton {
+                            required property var modelData
+                            readonly property bool selected: modelData.value === choice.row.current
+                            text: modelData.label
+                            accent: selected ? Theme.colors.primary : Theme.colors.surfaceVariantText
+                            border.width: selected ? 1 : 0
+                            border.color: Theme.colors.primary
+                            onClicked: {
+                                root.provider.focusRow = choice.rowIndex;
+                                root.provider.setChoice(choice.row.kind, modelData.value);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // --- palette: name + color swatches, read from its JSON file ---
+    Component {
+        id: paletteRow
+        PageRow {
+            id: pal
+            provider: root.provider
+            body: palBody
+            clickable: true
+            onActivated: root.provider.useRow(pal.row, false)
+
+            // The palette's colors in the current mode (dark/light)
+            property var colors: ({})
+            FileView {
+                path: Quickshell.shellPath(`theme/palettes/${pal.row?.name ?? ""}.json`)
+                onLoaded: {
+                    try {
+                        pal.colors = JSON.parse(text())[ColorScheme.settings.mode] ?? {};
+                    } catch (e) {
+                        pal.colors = {};
+                    }
+                }
+            }
+
+            RowLayout {
+                id: palBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                spacing: Theme.spacing.md
+
+                // Swatches: background with the 3 accent colors on it
+                Rectangle {
+                    implicitWidth: 64
+                    implicitHeight: 22
+                    radius: Theme.radius.sm
+                    color: pal.colors.mSurface ?? "transparent"
+                    border.width: 1
+                    border.color: Qt.alpha(Theme.colors.outline, 0.4)
+
+                    Row {
+                        anchors.centerIn: parent
+                        spacing: 4
+                        Repeater {
+                            model: ["mPrimary", "mSecondary", "mTertiary"]
+                            Rectangle {
+                                required property string modelData
+                                width: 12
+                                height: 12
+                                radius: Theme.radius.pill(12)
+                                color: pal.colors[modelData] ?? "transparent"
+                            }
+                        }
+                    }
+                }
+
+                BarText {
+                    Layout.fillWidth: true
+                    text: pal.row?.name ?? ""
+                    elide: Text.ElideRight
+                }
+                Icon {
+                    visible: pal.row?.active ?? false
+                    name: "circle-check"
+                    size: 16
+                    color: Theme.colors.primary
+                }
+            }
+        }
+    }
+
+    // --- wallpaper: thumbnail + name ---
+    Component {
+        id: wallpaperRow
+        PageRow {
+            id: wall
+            provider: root.provider
+            body: wallBody
+            clickable: true
+            onActivated: root.provider.useRow(wall.row, false)
+
+            RowLayout {
+                id: wallBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                spacing: Theme.spacing.md
+
+                Rectangle {
+                    implicitWidth: 96
+                    implicitHeight: 54
+                    radius: Theme.radius.sm
+                    color: Theme.colors.surfaceVariant
+                    clip: true
+
+                    Image {
+                        anchors.fill: parent
+                        source: wall.row ? "file://" + wall.row.path : ""
+                        // Decode small (a 5K image would otherwise take ~60MB each)
+                        sourceSize: Qt.size(192, 108)
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                    }
+                }
+
+                BarText {
+                    Layout.fillWidth: true
+                    text: wall.row?.name ?? ""
+                    elide: Text.ElideRight
+                }
+                Icon {
+                    visible: wall.row?.active ?? false
+                    name: "circle-check"
+                    size: 16
+                    color: Theme.colors.primary
+                }
+            }
+        }
+    }
+
+    // --- radius: rounded corners slider + presets ---
+    Component {
+        id: radiusRow
+        PageRow {
+            id: corners
+            provider: root.provider
+            body: cornersBody
+
+            ColumnLayout {
+                id: cornersBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                spacing: Theme.spacing.sm
+
+                LevelControl {
+                    canMute: false
+                    value: Preferences.radius / Preferences.maxRadius
+                    valueText: I18n.t("%1 px", Preferences.radius)
+                    onMoved: v => Preferences.setRadius(v * Preferences.maxRadius)
+                }
+
+                RowLayout {
+                    spacing: Theme.spacing.xs
+                    Repeater {
+                        model: [
+                            { px: 0, label: I18n.t("Reto") },
+                            { px: 12, label: I18n.t("Padrão") },
+                            { px: 20, label: I18n.t("Bem redondo") }
+                        ]
+                        PillButton {
+                            required property var modelData
+                            text: modelData.label
+                            onClicked: Preferences.setRadius(modelData.px)
+                        }
+                    }
+                }
+
+                // A sample of every corner size, so the effect shows right here
+                RowLayout {
+                    Layout.topMargin: Theme.spacing.sm
+                    spacing: Theme.spacing.md
+                    Repeater {
+                        model: [Theme.radius.sm, Theme.radius.md, Theme.radius.lg]
+                        Rectangle {
+                            required property int modelData
+                            implicitWidth: 48
+                            implicitHeight: 32
+                            radius: modelData
+                            color: Theme.colors.surfaceVariant
+                            border.width: 1
+                            border.color: Qt.alpha(Theme.colors.primary, 0.5)
+                        }
+                    }
+                    Rectangle {
+                        implicitWidth: 64
+                        implicitHeight: 24
+                        radius: Theme.radius.pill(height)
+                        color: Qt.alpha(Theme.colors.primary, 0.2)
+                        border.width: 1
+                        border.color: Theme.colors.primary
+                    }
+                }
+            }
+        }
+    }
+
     // --- action: network connection, Wi-Fi network, Bluetooth device... ---
     Component {
         id: actionRow
-        SettingsRow {
+        PageRow {
             id: action
             provider: root.provider
             body: actionBody
@@ -436,8 +670,8 @@ ColumnLayout {
 
                 Repeater {
                     model: [
-                        { icon: "arrow-down", label: "Download", rate: Network.downRate, color: Theme.colors.primary },
-                        { icon: "arrow-up", label: "Upload", rate: Network.upRate, color: Theme.colors.tertiary }
+                        { icon: "arrow-down", label: I18n.t("Download"), rate: Network.downRate, color: Theme.colors.primary },
+                        { icon: "arrow-up", label: I18n.t("Upload"), rate: Network.upRate, color: Theme.colors.tertiary }
                     ]
                     RowLayout {
                         required property var modelData
@@ -524,10 +758,10 @@ ColumnLayout {
 
                 Repeater {
                     model: [
-                        ["Interface", Network.interfaceName],
-                        ["Endereço IP", Network.ipAddress],
-                        ["Velocidade do link", Network.isWired && Network.device?.linkSpeed > 0 ? `${Network.device.linkSpeed} Mb/s` : ""],
-                        ["Internet", !Network.connected ? "sem conexão" : Network.limited ? "limitada" : "ok"]
+                        [I18n.t("Interface"), Network.interfaceName],
+                        [I18n.t("Endereço IP"), Network.ipAddress],
+                        [I18n.t("Velocidade do link"), Network.isWired && Network.device?.linkSpeed > 0 ? `${Network.device.linkSpeed} Mb/s` : ""],
+                        [I18n.t("Internet"), !Network.connected ? I18n.t("sem conexão") : Network.limited ? I18n.t("limitada") : I18n.t("ok")]
                     ].filter(pair => pair[1] !== "")
                      .reduce((all, pair) => all.concat(pair), [])   // [[a, b], [c, d]] → [a, b, c, d] (no .flat() in QML's JS)
 

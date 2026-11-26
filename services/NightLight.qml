@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.config
 
 // Night light: makes the screen warmer (less blue) through hyprsunset,
 // Hyprland's own tool (it changes the color matrix of every monitor).
@@ -138,12 +139,12 @@ Singleton {
     }
 
     // Text for the UI: "Desligada", "Ligada", "Automática · ativa até 06:30"...
-    readonly property string modeName: ({ off: "Desligada", on: "Ligada", auto: "Automática" })[settings.mode] ?? ""
+    readonly property string modeName: I18n.t(({ off: "Desligada", on: "Ligada", auto: "Automática" })[settings.mode] ?? "")
     readonly property string status: {
-        if (!installed) return "hyprsunset não instalado";
+        if (!installed) return I18n.t("hyprsunset não instalado");
         if (settings.mode !== "auto") return modeName;
-        return active ? `Automática · ativa até ${formatTime(settings.end)}`
-                      : `Automática · começa às ${formatTime(settings.start)}`;
+        return active ? I18n.t("Automática · ativa até %1", formatTime(settings.end))
+                      : I18n.t("Automática · começa às %1", formatTime(settings.start));
     }
 
     // qs ipc call nightlight on | off | auto | toggle | temperature 4000 | status

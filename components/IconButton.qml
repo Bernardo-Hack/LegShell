@@ -22,7 +22,7 @@ Rectangle {
 
     implicitWidth: Theme.bar.itemHeight
     implicitHeight: Theme.bar.itemHeight
-    radius: height / 2
+    radius: Theme.radius.pill(height)
 
     // Background only shows on hover. Qt.alpha(color, 0) = same color, invisible,
     // so the color animation doesn't pass through black.

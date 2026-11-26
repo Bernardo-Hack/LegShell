@@ -2,6 +2,7 @@ pragma Singleton
 
 import Quickshell
 import QtQuick
+import qs.config
 
 Singleton {
     id: root
@@ -62,11 +63,21 @@ Singleton {
     }
 
     // Corner Radius
+    // All follow ONE setting, Preferences.radius (the "lg" value, 12px by
+    // default), changed in the launcher's Configurações → Aparência.
     readonly property QtObject radius: QtObject {
-        readonly property int sm: 4
-        readonly property int md: 8
-        readonly property int lg: 12
-        readonly property int full: 9999 // pill / circle
+        id: radii
+        readonly property int lg: Preferences.radius
+        readonly property int md: Math.round(lg * 2 / 3)   // 8 at the default
+        readonly property int sm: Math.round(lg / 3)       // 4 at the default
+        readonly property int full: lg > 0 ? 9999 : 0      // circle (0 = everything square)
+
+        // For "pill" shapes (capsules, buttons, tabs) of a given height:
+        // a full pill at the default radius and above, proportionally less
+        // round below it, square at 0.
+        function pill(height: real): real {
+            return height / 2 * Math.min(1, lg / 12);
+        }
     }
 
     // Animation
@@ -79,7 +90,7 @@ Singleton {
     // Bar
     readonly property QtObject bar: QtObject {
         readonly property int height: 30
-        readonly property int radius: 12        // bottom corners of the bar
+        readonly property int radius: Preferences.radius   // bottom corners of the bar
         readonly property int padding: 8        // distance from the screen edges
         readonly property int itemHeight: 24    // height of capsules and buttons
     }

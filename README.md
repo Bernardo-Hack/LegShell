@@ -33,9 +33,9 @@ sudo pacman -S quickshell hyprland uwsm \
 **Não precisa instalar:** a fonte de ícones **Lucide** já vem dentro da pasta
 (`assets/fonts/lucide.ttf`).
 
-Opcionais: `ddcutil` (brilho dos monitores externos na seção Configurações do
+Opcionais: `ddcutil` (brilho dos monitores externos na seção Hardware do
 launcher; o pacote já instala a regra de udev que libera o `/dev/i2c-*`),
-`hyprsunset` (luz noturna na seção Configurações), `bluez` + `bluez-utils` (Bluetooth na seção Configurações, com
+`hyprsunset` (luz noturna na seção Hardware), `bluez` + `bluez-utils` (Bluetooth na seção Hardware, com
 `systemctl enable --now bluetooth`), `matugen` (cores geradas a partir do wallpaper; sem ele, só as paletas
 manuais funcionam — veja "Tema e cores" na seção 6), `libnotify` (`notify-send`,
 pra testar notificações), `python` + `npm` (só pra atualizar o Lucide; veja a seção 9).
@@ -199,12 +199,12 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 
 | Tecla | Faz |
 |---|---|
-| `Super+1` … `Super+5` | All, Apps, Clipboard, Notificações, Configurações (apertar de novo volta pro All) |
+| `Super+1` … `Super+6` | Todos, Apps, Clipboard, Notificações, Hardware, Configurações (apertar de novo volta pro Todos) |
 | `←` / `→` | seção anterior/próxima |
 | `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | navega na lista |
 | `Enter` | ação do item (tabela abaixo) |
 | `Shift+Enter` | ação alternativa (tabela abaixo) |
-| `Shift+↑/↓`, `Shift+←/→` | na seção Configurações: escolhe e ajusta os controles da página (veja abaixo) |
+| `Shift+↑/↓`, `Shift+←/→` | nas seções Hardware e Configurações: escolhe e ajusta os controles da página (veja abaixo) |
 | `Shift+Delete` | apaga o item (clipboard), dispensa (notificação) ou esquece (rede Wi-Fi / Bluetooth) |
 | `Esc` | limpa a busca; com a busca vazia, fecha |
 | `Super+Space` | fecha |
@@ -214,13 +214,13 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 | Apps | abre o app (os mais usados sobem na lista) | (igual ao Enter) |
 | Clipboard | **só copia** | copia **e cola** na janela de antes (`Ctrl+Shift+V` em terminais) |
 | Notificações | abre (ação padrão do app) e dispensa | (igual ao Enter) |
-| Configurações | usa o controle selecionado na página (abaixo); **o launcher continua aberto** | áudio: muda/desmuta |
+| Hardware / Configurações | usa o controle selecionado na página (abaixo); **o launcher continua aberto** | Hardware, áudio: muda/desmuta; Configurações, opções: volta uma |
 
 O mouse também funciona: clicar num item = `Enter`, `Shift`+clique = `Shift+Enter`,
 clicar fora fecha. Na seção Notificações, a prévia tem os botões **Não perturbe**
 e **Limpar tudo**, além dos botões de ação do app.
 
-#### Configurações (`Super+5`)
+#### Hardware (`Super+5`)
 
 Ajustes rápidos de hardware, como o painel do Noctalia. **À esquerda**, as
 categorias (Áudio, Brilho, Rede, Bluetooth); **à direita**, a página da categoria
@@ -255,6 +255,25 @@ quente) a 6000 K (quase normal), `Shift+←/→` muda 250 K. Fica salva em
 A busca de dispositivos Bluetooth e de redes Wi-Fi só roda **enquanto o launcher
 está aberto**. O brilho vai pelo cabo de vídeo (DDC/CI), então o monitor leva um
 instante pra aplicar.
+
+#### Configurações (`Super+6`)
+
+As configurações **da própria shell** (a seção Hardware é a do computador).
+Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
+
+| Página | O que tem | `Enter` no controle |
+|---|---|---|
+| **Aparência** | **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). Transparência entra aqui no futuro | — (`Shift+←/→` ±2 px) |
+| **Tema** | fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro), estilo do matugen (só com Wallpaper), e a lista das paletas com amostras de cor | opções: próxima (`Shift+←/→` também); paleta: passa a usar ela |
+| **Wallpaper** | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura | usa a imagem (se as cores vêm do wallpaper, acompanham) |
+| **Idioma** | Português (Brasil) / English: a interface inteira troca na hora | usa o idioma |
+
+Ficam salvas em `~/.local/state/quickshell/by-shell/<hash>/preferences.json`
+(idioma, cantos, pasta de wallpapers) e `theme.json` (cores e wallpaper).
+
+**Traduções:** o texto em português é a própria chave (`I18n.t("Desligada")`), e
+o inglês fica em `config/I18n.qml`. Um texto que faltar no dicionário só aparece
+em português. Idioma novo = uma entrada em `languages` + um dicionário igual ao `en`.
 
 ### Menu de sessão (botão de energia ou `Super+Alt+C`)
 
@@ -337,7 +356,12 @@ texto/ícone **em cima** daquela cor, ex.: `primaryText`).
 | `qs ipc call notifications clear` | limpa o histórico de notificações |
 | `qs ipc call session toggle` | abre/fecha o menu de sessão |
 | `qs ipc call session open` / `close` | só abre / só fecha |
+| `qs ipc call launcher section hardware` | abre o launcher na seção Hardware |
 | `qs ipc call launcher section settings` | abre o launcher na seção Configurações |
+| `qs ipc call preferences language pt` / `en` | idioma da interface |
+| `qs ipc call preferences radius <0-24>` | cantos arredondados, em px |
+| `qs ipc call preferences wallpaperDir <pasta>` | pasta que a página Wallpaper lista |
+| `qs ipc call preferences get` | mostra as preferências atuais |
 | `qs ipc call brightness up` / `down` | brilho de todos os monitores ±10% (pra teclas de brilho) |
 | `qs ipc call brightness set <0-100>` | brilho de todos os monitores |
 | `qs ipc call brightness get` | brilho atual de cada monitor |
@@ -369,10 +393,10 @@ Funciona sem mudar nada, mas vale saber o que pode não aparecer:
 | Uso da GPU (barra) | GPU **Intel** (driver `i915` ou `xe`) | o indicador se esconde sozinho |
 | Temperatura da CPU (`services/SysInfo.qml`) | sensor `coretemp` (Intel), `k10temp`/`zenpower` (AMD) | fica em 0 |
 | OSD de Caps/Num Lock | LEDs do teclado em `/sys/class/leds/*::capslock` | não aparece |
-| Brilho (Configurações, IPC `brightness`) | monitor **externo** com DDC/CI ligado (no menu do monitor) + `ddcutil` | os itens de brilho não aparecem; tela de notebook (`/sys/class/backlight`) **ainda não** é suportada |
-| Luz noturna (Configurações, IPC `nightlight`) | `hyprsunset` (Hyprland) | a página mostra como instalar |
-| Bluetooth (Configurações) | adaptador + `bluetooth.service` ativo | aparece "Nenhum adaptador encontrado" |
-| Wi-Fi (Configurações) | placa Wi-Fi gerenciada pelo NetworkManager | os itens de Wi-Fi não aparecem |
+| Brilho (Hardware, IPC `brightness`) | monitor **externo** com DDC/CI ligado (no menu do monitor) + `ddcutil` | os itens de brilho não aparecem; tela de notebook (`/sys/class/backlight`) **ainda não** é suportada |
+| Luz noturna (Hardware, IPC `nightlight`) | `hyprsunset` (Hyprland) | a página mostra como instalar |
+| Bluetooth (Hardware) | adaptador + `bluetooth.service` ativo | aparece "Nenhum adaptador encontrado" |
+| Wi-Fi (Hardware) | placa Wi-Fi gerenciada pelo NetworkManager | os itens de Wi-Fi não aparecem |
 | Apps de terminal, `nmtui`, colar em terminal | `kitty` (fixo no código) | troque `kitty` em `launcher/providers/AppsProvider.qml` e `bar/widgets/NetworkIndicator.qml` |
 | Abrir apps, pavucontrol, nmtui | `uwsm` | troque o `uwsm app --` (em `AppsProvider.qml`, `Volume.qml`, `NetworkIndicator.qml`); sem uwsm, use também o autostart do Hyprland em vez do systemd (seção 3.1) |
 
@@ -386,6 +410,7 @@ e os painéis abrem no monitor com foco.
 | O quê | Onde | Copiar? |
 |---|---|---|
 | Contagem de uso dos apps (ordem no launcher) | `~/.local/state/quickshell/by-shell/<hash>/launcher.json` | opcional; o `<hash>` muda conforme o caminho da config |
+| Idioma, cantos e pasta de wallpapers | `~/.local/state/quickshell/by-shell/<hash>/preferences.json` | opcional; sem ele, português e cantos de 12 px |
 | Escolhas do tema e o wallpaper (paleta, imagem, cores forçadas) | `~/.local/state/quickshell/by-shell/<hash>/theme.json` | opcional; sem ele, começa na paleta `Limine Splash` |
 | Histórico do clipboard | `~/.cache/cliphist/db` | **cuidado**: guarda tudo o que foi copiado, **sem criptografia** |
 

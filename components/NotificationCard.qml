@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.services
+import qs.config
 
 // Card for one notification. Used in the popups and in the history.
 //   popup: true  → disappears on its own after the timeout (pauses on hover)
@@ -133,7 +134,7 @@ Rectangle {
 
                 BarText {
                     Layout.fillWidth: true
-                    text: root.notification.appName || "Notificação"
+                    text: root.notification.appName || I18n.t("Notificação")
                     bold: false
                     elide: Text.ElideRight
                     font.pixelSize: Theme.font.size.small
@@ -189,7 +190,7 @@ Rectangle {
 
                         implicitWidth: label.implicitWidth + Theme.spacing.lg * 2
                         implicitHeight: 26
-                        radius: height / 2
+                        radius: Theme.radius.pill(height)
                         color: actionMouse.containsMouse ? Theme.colors.hover : Theme.colors.surfaceVariant
                         Behavior on color { ColorAnimation { duration: Theme.anim.fast } }
 

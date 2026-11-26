@@ -44,7 +44,7 @@ Scope {
             width: Math.max(row.implicitWidth, hasTitle ? Math.min(title.implicitWidth, 320) : 0) + Theme.spacing.xl * 2
             // Without a title: a 48px pill. With one: two lines, so a less round card.
             height: hasTitle ? content.implicitHeight + Theme.spacing.md * 2 : 48
-            radius: hasTitle ? Theme.radius.lg * 2 : height / 2
+            radius: hasTitle ? Math.min(Theme.radius.lg * 2, Theme.radius.pill(height)) : Theme.radius.pill(height)
             color: Theme.colors.surface
             border.width: 1
             border.color: Qt.alpha(Theme.colors.outline, 0.5)

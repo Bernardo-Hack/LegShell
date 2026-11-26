@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 import qs.services
+import qs.config
 
 // Spotlight-style launcher.
 //   typing = searches every section     Super+1 = All   Super+2/3/4... = a single section
@@ -139,7 +140,7 @@ Scope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.verticalCenter: parent.verticalCenter
                 // y: parent.height * 0.66 - height
-                width: 850
+                width: 960   // room for 6 tabs + the key hints
                 height: 550
                 radius: Theme.radius.lg
                 color: Theme.colors.surface
@@ -286,7 +287,7 @@ Scope {
                             BarText {
                                 anchors.centerIn: parent
                                 visible: list.count === 0
-                                text: "Nada encontrado"
+                                text: I18n.t("Nada encontrado")
                                 bold: false
                                 color: Theme.colors.outline
                             }
@@ -303,6 +304,9 @@ Scope {
                         Loader {
                             id: preview
                             Layout.fillWidth: true
+                            // Takes the space LEFT by the list, whatever its content wants
+                            // (without this, a wide page pushes past the panel's right edge).
+                            Layout.preferredWidth: 1
                             Layout.fillHeight: true
                             Layout.margins: Theme.spacing.sm
                             sourceComponent: window.currentProvider?.preview ?? null
@@ -331,7 +335,7 @@ Scope {
 
                         Repeater {
                             // [All, Apps, Clipboard, ...]
-                            model: [{ name: "All", icon: "search" }]
+                            model: [{ name: I18n.t("Todos"), icon: "search" }]
                                 .concat(Launcher.providers.map(p => ({ name: p.name, icon: p.icon })))
 
                             delegate: Rectangle {
@@ -344,7 +348,7 @@ Scope {
 
                                 implicitWidth: tabRow.implicitWidth + Theme.spacing.md * 2
                                 implicitHeight: 26
-                                radius: height / 2
+                                radius: Theme.radius.pill(height)
                                 color: active ? Qt.alpha(Theme.colors.primary, 0.2)
                                      : tabMouse.containsMouse ? Theme.colors.surfaceVariant
                                      : Qt.alpha(Theme.colors.surfaceVariant, 0)
@@ -383,10 +387,15 @@ Scope {
                             }
                         }
 
-                        Item { Layout.fillWidth: true }
-
+                        // Hints: take only the space left by the tabs, cut with "…" if
+                        // needed. (A fixed-width text here would stretch the whole
+                        // panel's layout past its edge — and the page area with it.)
                         BarText {
-                            text: "←→ sections   " + (window.current?.hint ?? window.currentProvider?.hint ?? "") + "   esc exit"
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            horizontalAlignment: Text.AlignRight
+                            elide: Text.ElideRight
+                            text: I18n.t("←→ seções") + "   " + (window.current?.hint ?? window.currentProvider?.hint ?? "") + "   " + I18n.t("esc sair")
                             bold: false
                             font.pixelSize: Theme.font.size.small
                             color: Theme.colors.outline
@@ -423,8 +432,8 @@ Scope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: search.text === ""
                                     text: Launcher.filter === 0
-                                        ? "Buscar…"
-                                        : `Buscar em ${Launcher.providers[Launcher.filter - 1].name}…`
+                                        ? I18n.t("Buscar…")
+                                        : I18n.t("Buscar em %1…", Launcher.providers[Launcher.filter - 1].name)
                                     bold: false
                                     font.pixelSize: Theme.font.size.large
                                     color: Theme.colors.outline

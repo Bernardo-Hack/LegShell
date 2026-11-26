@@ -1,0 +1,66 @@
+import QtQuick
+import qs.config
+
+// Base for "paged" sections (Hardware, Configurações):
+//   left list  = categories (what search() returns, each with a "kind")
+//   preview    = the category's PAGE: a list of rows (rows(kind)), drawn by PagePreview
+//
+// Keys inside the page:
+//   ⇧↑/⇧↓   pick a control (focusRow)        ⇧←/⇧→   adjust it (adjustRow)
+//   ⏎ / ⇧⏎   use it (useRow)                  ⇧⌦       forget/delete it (forgetRow)
+//
+// A subclass fills in: search(), rows(kind) and useRow / adjustRow / forgetRow.
+// Row objects: { key, type, ...anything the page/actions need }. See PagePreview
+// for the row types it can draw.
+Provider {
+    id: root
+
+    hint: I18n.t("⇧↑↓ controle   ⇧←→ ajustar   ⏎ usar")
+    preview: Component { PagePreview {} }
+
+    // Rows of a category's page.
+    function rows(kind: string): var { return []; }
+
+    // Which row types can get the focus (labels, notes, meters... can't).
+    function focusable(row): bool {
+        return !["label", "note", "meters"].includes(row.type);
+    }
+
+    // ===== Focus inside the page =====
+    // Index (in rows()) of the control that ⇧←→ / ⏎ act on. -1 = none.
+    property int focusRow: -1
+
+    // Called by the page when the category changes: focus its first control.
+    function resetFocus(kind: string) {
+        focusRow = rows(kind).findIndex(r => focusable(r));
+    }
+
+    // ⇧↑/⇧↓
+    function navigate(item, step: int) {
+        const list = rows(item.kind);
+        const n = list.length;
+        let i = focusRow;
+        for (let tries = 0; tries < n; tries++) {
+            i = (i + step + n) % n;
+            if (focusable(list[i])) {
+                focusRow = i;
+                return;
+            }
+        }
+    }
+
+    function focusedRow(item): var {
+        return rows(item.kind)[focusRow] ?? null;
+    }
+
+    // ===== Actions on a row (keyboard and mouse use the same ones) =====
+    // useRow returns false to CLOSE the launcher (e.g. it opened a terminal).
+    function useRow(row, alt: bool): bool { return true; }
+    function adjustRow(row, step: int) {}
+    function forgetRow(row): bool { return false; }
+
+    // ===== Launcher hooks (act on the focused control) =====
+    function activate(item, alt: bool) { return useRow(focusedRow(item), alt); }
+    function adjust(item, step: int) { adjustRow(focusedRow(item), step); }
+    function remove(item): bool { return forgetRow(focusedRow(item)); }
+}

@@ -1,0 +1,208 @@
+pragma Singleton
+
+import Quickshell
+import QtQuick
+
+// Translations. The Portuguese text IS the key:
+//
+//     text: I18n.t("Desligada")                 → "Desligada" / "Off"
+//     text: I18n.t("Ativa até %1", "06:30")     → "Ativa até 06:30" / "On until 06:30"
+//
+// So the code stays readable in Portuguese, and a text missing from the
+// dictionary simply shows up in Portuguese (nothing breaks).
+// t() reads Preferences.language, so every binding that calls it updates by
+// itself when the language changes.
+//
+// New language = one entry in "languages" + one dictionary like "en" below.
+Singleton {
+    id: root
+
+    readonly property var languages: [
+        { code: "pt", name: "Português (Brasil)" },
+        { code: "en", name: "English" }
+    ]
+
+    readonly property string language: Preferences.language
+
+    // Locale for dates ("quarta-feira" / "Wednesday") — Qt.locale(I18n.locale)
+    readonly property string locale: language === "en" ? "en_US" : "pt_BR"
+
+    function t(text, a1, a2, a3): string {
+        let out = language === "en" ? (en[text] ?? text) : text;
+        const args = [a1, a2, a3];
+        for (let i = 0; i < args.length; i++)
+            if (args[i] !== undefined) out = out.replace(`%${i + 1}`, args[i]);
+        return out;
+    }
+
+    // ===== English =====
+    readonly property var en: ({
+        // --- Launcher ---
+        "Todos": "All",
+        "Buscar…": "Search…",
+        "Buscar em %1…": "Search in %1…",
+        "Nada encontrado": "Nothing found",
+        "←→ seções": "←→ sections",
+        "esc sair": "esc exit",
+        "⏎ abrir": "⏎ open",
+        "⏎ abrir   ⇧⌦ dispensar": "⏎ open   ⇧⌦ dismiss",
+        "⏎ copiar   ⇧⏎ colar   ⇧⌦ apagar": "⏎ copy   ⇧⏎ paste   ⇧⌦ delete",
+        "⇧↑↓ controle   ⇧←→ ajustar   ⏎ usar": "⇧↑↓ control   ⇧←→ adjust   ⏎ use",
+        "Apps": "Apps",
+        "Clipboard": "Clipboard",
+        "Notificações": "Notifications",
+        "Hardware": "Hardware",
+        "Configurações": "Settings",
+
+        // --- Apps / Clipboard / Notifications ---
+        "Imagem": "Image",
+        "Nenhuma notificação": "No notifications",
+        "Notificação": "Notification",
+        "Não perturbe ativado: só notificações críticas aparecem.": "Do not disturb is on: only critical notifications show up.",
+        "agora": "now",
+        "%1 min": "%1 min",
+        "%1 h": "%1 h",
+        "%1 caractere": "%1 character",
+        "%1 caracteres": "%1 characters",
+        "%1 linha": "%1 line",
+        "%1 linhas": "%1 lines",
+
+        // --- Hardware: categories ---
+        "Áudio": "Audio",
+        "Brilho": "Brightness",
+        "Rede": "Network",
+        "Bluetooth": "Bluetooth",
+        "Nenhum dispositivo": "No devices",
+        "mudo": "muted",
+        "Nenhum monitor com DDC/CI": "No DDC/CI monitor",
+        "Desconectado": "Disconnected",
+        "Conectado": "Connected",
+        "Cabo": "Cable",
+        "Nenhum adaptador": "No adapter",
+        "Desligado": "Off",
+        "Ligado": "On",
+        "Ligado · %1 conectado": "On · %1 connected",
+        "Ligado · %1 conectados": "On · %1 connected",
+
+        // --- Hardware: audio ---
+        "Saída": "Output",
+        "Entrada": "Input",
+        "em uso": "in use",
+        "Usar": "Use",
+
+        // --- Hardware: display ---
+        "lendo…": "reading…",
+        "Nenhum monitor respondeu ao DDC/CI. Ele precisa estar ligado no menu do monitor, e o ddcutil instalado.":
+            "No monitor answered over DDC/CI. It must be enabled in the monitor's menu, and ddcutil installed.",
+        "Luz noturna": "Night light",
+        "Precisa do hyprsunset: sudo pacman -S hyprsunset": "Needs hyprsunset: sudo pacman -S hyprsunset",
+        "Temperatura": "Temperature",
+        "quente ← → frio": "warm ← → cold",
+        "Começa às": "Starts at",
+        "Termina às": "Ends at",
+        "Desligada": "Off",
+        "Ligada": "On",
+        "Automática": "Automatic",
+        "Automática · ativa até %1": "Automatic · on until %1",
+        "Automática · começa às %1": "Automatic · starts at %1",
+        "hyprsunset não instalado": "hyprsunset not installed",
+        "⏎ próximo modo": "⏎ next mode",
+
+        // --- Hardware: network ---
+        "Download": "Download",
+        "Upload": "Upload",
+        "Interface": "Interface",
+        "Endereço IP": "IP address",
+        "Velocidade do link": "Link speed",
+        "Internet": "Internet",
+        "sem conexão": "no connection",
+        "limitada": "limited",
+        "ok": "ok",
+        "Conexões": "Connections",
+        "Cabo · %1": "Cable · %1",
+        "Wi-Fi": "Wi-Fi",
+        "Bloqueado (botão/rfkill)": "Blocked (switch/rfkill)",
+        "Redes Wi-Fi": "Wi-Fi networks",
+        "Salva": "Saved",
+        "Aberta": "Open",
+        "Protegida": "Secured",
+        "⏎ abrir nmtui": "⏎ open nmtui",
+        "⏎ desligar": "⏎ turn off",
+        "⏎ ligar": "⏎ turn on",
+        "⏎ desconectar   ⇧⌦ esquecer": "⏎ disconnect   ⇧⌦ forget",
+        "⏎ conectar   ⇧⌦ esquecer": "⏎ connect   ⇧⌦ forget",
+        "⏎ conectar": "⏎ connect",
+
+        // --- Hardware: bluetooth ---
+        "Nenhum adaptador Bluetooth encontrado. Se o computador tiver um, o serviço precisa estar ativo: systemctl enable --now bluetooth":
+            "No Bluetooth adapter found. If the computer has one, the service must be running: systemctl enable --now bluetooth",
+        "Bloqueado (rfkill)": "Blocked (rfkill)",
+        "Procurando…": "Searching…",
+        "Procurar dispositivos": "Search for devices",
+        "Dispositivos novos aparecem abaixo": "New devices show up below",
+        "Para parear um dispositivo novo": "To pair a new device",
+        "⏎ parar": "⏎ stop",
+        "⏎ procurar": "⏎ search",
+        "Dispositivos": "Devices",
+        "Pareando…": "Pairing…",
+        "Conectando…": "Connecting…",
+        "Desconectando…": "Disconnecting…",
+        "Pareado": "Paired",
+        "Novo": "New",
+        "bateria %1%": "battery %1%",
+        "⏎ parear": "⏎ pair",
+
+        // --- Configurações ---
+        "Tema": "Theme",
+        "Wallpaper": "Wallpaper",
+        "Idioma": "Language",
+        "Aparência": "Appearance",
+        "Fonte das cores": "Color source",
+        "Paleta": "Palette",
+        "Modo": "Mode",
+        "Escuro": "Dark",
+        "Claro": "Light",
+        "Estilo do matugen": "matugen style",
+        "Paletas": "Palettes",
+        "Cores geradas do wallpaper": "Colors from the wallpaper",
+        "Cores da paleta %1": "Colors from the %1 palette",
+        "Gerando cores…": "Generating colors…",
+        "Precisa do matugen: sudo pacman -S matugen": "Needs matugen: sudo pacman -S matugen",
+        "⏎ usar esta paleta": "⏎ use this palette",
+        "⏎ usar este wallpaper": "⏎ use this wallpaper",
+        "Pasta": "Folder",
+        "Imagens": "Images",
+        "Nenhuma imagem encontrada em %1": "No images found in %1",
+        "%1 imagens": "%1 images",
+        "Cantos arredondados": "Rounded corners",
+        "Cantos": "Corners",
+        "%1 px": "%1 px",
+        "Reto": "Square",
+        "Padrão": "Default",
+        "Bem redondo": "Very round",
+        "⇧←→ escolher": "⇧←→ choose",
+
+        // --- Session menu ---
+        "Bloquear": "Lock",
+        "Sair": "Log out",
+        "Suspender": "Suspend",
+        "Reiniciar": "Reboot",
+        "Desligar": "Shut down",
+        "Em %1…": "In %1…",
+        "Cancelar": "Cancel",
+
+        // --- OSD ---
+        "Microfone mudo": "Microphone muted",
+        "Microfone ativo": "Microphone on",
+        "Mudo": "Muted",
+        "Caps Lock ativado": "Caps Lock on",
+        "Caps Lock desativado": "Caps Lock off",
+        "Num Lock ativado": "Num Lock on",
+        "Num Lock desativado": "Num Lock off",
+
+        // --- Bar ---
+        "Sem conexão": "No connection",
+        "Microfone": "Microphone",
+        "Volume": "Volume"
+    })
+}

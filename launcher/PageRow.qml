@@ -1,11 +1,11 @@
 import QtQuick
 import qs.theme
 
-// Frame of a focusable row in the Settings page: highlighted when it's the
+// Frame of a focusable row in a section page (PagePreview): highlighted when it's the
 // focused control (⇧↑/⇧↓), click = focus it.
 //
 // Usage:
-//   SettingsRow {
+//   PageRow {
 //       provider: root.provider
 //       body: content
 //       ColumnLayout { id: content; anchors { left/right/top: parent; margins: Theme.spacing.md } ... }

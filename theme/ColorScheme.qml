@@ -161,6 +161,7 @@ Singleton {
     readonly property var wallpaperColors: wallpaperReady ? cache[settings.mode] : ({})
 
     property string lastError: ""
+    readonly property bool generating: matugen.running
 
     function generate() {
         if (settings.source !== "wallpaper" || settings.wallpaper === "") return;

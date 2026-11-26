@@ -2,6 +2,7 @@ pragma Singleton
 
 import Quickshell
 import QtQuick
+import qs.config
 
 // OSD ("on-screen display"): the quick notice that shows up when the volume changes,
 // the microphone mutes, Caps Lock turns on...
@@ -49,7 +50,7 @@ Singleton {
         const muted = Audio.muted;
         const p = Audio.percent;
         const icon = muted || p === 0 ? "volume-x" : p < 34 ? "volume" : p < 67 ? "volume-1" : "volume-2";
-        show(icon, muted ? "Mudo" : `${p}%`, Audio.volume, false, Audio.sinkName);
+        show(icon, muted ? I18n.t("Mudo") : `${p}%`, Audio.volume, false, Audio.sinkName);
     }
 
     // Connections: listens to another object's signals. Every property has a
@@ -63,7 +64,7 @@ Singleton {
         function onSinkNameChanged() { root.showVolume(); }
         function onMicMutedChanged() {
             root.show(Audio.micMuted ? "mic-off" : "mic",
-                      Audio.micMuted ? "Microfone mudo" : "Microfone ativo",
+                      Audio.micMuted ? I18n.t("Microfone mudo") : I18n.t("Microfone ativo"),
                       -1, Audio.micMuted, Audio.sourceName);
         }
     }
@@ -75,11 +76,11 @@ Singleton {
         function onCapsLockChanged() {
             const on = KeyboardLocks.capsLock;
             root.show(on ? "arrow-big-up-dash" : "arrow-big-up",
-                      on ? "Caps Lock ativado" : "Caps Lock desativado", -1, on, "");
+                      on ? I18n.t("Caps Lock ativado") : I18n.t("Caps Lock desativado"), -1, on, "");
         }
         function onNumLockChanged() {
             const on = KeyboardLocks.numLock;
-            root.show("hash", on ? "Num Lock ativado" : "Num Lock desativado", -1, on, "");
+            root.show("hash", on ? I18n.t("Num Lock ativado") : I18n.t("Num Lock desativado"), -1, on, "");
         }
     }
 }

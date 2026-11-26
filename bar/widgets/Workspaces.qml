@@ -55,7 +55,7 @@ Capsule {
 
             implicitHeight: root.pillSize
             implicitWidth: isActive ? root.activePillWidth : root.pillSize
-            radius: height / 2
+            radius: Theme.radius.pill(height)
 
             // Priority: urgent > active > hover > has windows > empty
             color: {

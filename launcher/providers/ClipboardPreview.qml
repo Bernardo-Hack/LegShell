@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.components
+import qs.config
 
 // Preview of a clipboard item: the full text or the image.
 // The list only has the first 100 characters; here we ask cliphist for the
@@ -24,7 +25,8 @@ Item {
     function stats(text: string): string {
         const chars = text.length;
         const lines = text ? text.split("\n").length : 0;
-        return `${chars} ${chars === 1 ? "caractere" : "caracteres"} · ${lines} ${lines === 1 ? "linha" : "linhas"}`;
+        return I18n.t(chars === 1 ? "%1 caractere" : "%1 caracteres", chars) + " · "
+            + I18n.t(lines === 1 ? "%1 linha" : "%1 linhas", lines);
     }
 
     function load() {

@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import qs.launcher
+import qs.config
 
 // "Apps" section: the installed .desktop files. Remembers which ones you open most.
 Provider {
@@ -11,7 +12,7 @@ Provider {
     name: "Apps"
     icon: "layout-grid"
     maxInAll: 5
-    hint: "⏎ open"
+    hint: I18n.t("⏎ abrir")
     preview: Component { AppsPreview {} }
 
     // Visible apps, in alphabetical order (loaded in the background)

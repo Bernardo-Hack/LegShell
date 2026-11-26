@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Services.Notifications
 import QtQuick
+import qs.config
 
 // Notification server (the "daemon" that receives notify-send, Discord, Firefox...).
 // Only ONE program can be the server at a time: if Noctalia has its own
@@ -30,9 +31,9 @@ Singleton {
         const t = receivedAt[id];
         if (!t) return "";
         const min = Math.floor((now - t) / 60000);
-        if (min < 1) return "agora";
-        if (min < 60) return `${min} min`;
-        return `${Math.floor(min / 60)} h`;
+        if (min < 1) return I18n.t("agora");
+        if (min < 60) return I18n.t("%1 min", min);
+        return I18n.t("%1 h", Math.floor(min / 60));
     }
 
     // A notification's icon: its own image (e.g. contact photo) > app icon

@@ -33,7 +33,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: 6
-        radius: height / 2
+        radius: Theme.radius.pill(height)
         color: Theme.colors.surfaceVariant
 
         // Fill

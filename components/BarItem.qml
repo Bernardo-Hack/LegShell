@@ -30,7 +30,7 @@ Rectangle {
     // Icon only = round button. With text = pill sized to its content.
     implicitHeight: Theme.bar.itemHeight
     implicitWidth: hasText ? row.implicitWidth + Theme.spacing.md * 2 : implicitHeight
-    radius: height / 2
+    radius: Theme.radius.pill(height)
 
     color: hovered ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0)
     Behavior on color { ColorAnimation { duration: Theme.anim.fast } }

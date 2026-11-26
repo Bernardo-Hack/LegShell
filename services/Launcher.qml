@@ -23,6 +23,7 @@ Singleton {
         AppsProvider {},
         ClipboardProvider {},
         NotificationsProvider {},
+        HardwareProvider {},
         SettingsProvider {}
     ]
 

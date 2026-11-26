@@ -20,7 +20,7 @@ Rectangle {
     implicitWidth: row.implicitWidth + padding * 2
     implicitHeight: Theme.bar.itemHeight
 
-    radius: height / 2
+    radius: Theme.radius.pill(height)
     color: Theme.colors.surfaceVariant
 
     RowLayout {

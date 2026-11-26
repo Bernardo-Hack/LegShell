@@ -1,6 +1,7 @@
 import QtQuick
 import qs.launcher
 import qs.services
+import qs.config
 
 // "Clipboard" section: the cliphist history.
 //   Enter = copy   Shift+Enter = paste directly   Shift+Delete = delete from history
@@ -9,7 +10,7 @@ Provider {
     name: "Clipboard"
     icon: "clipboard"
     maxInAll: 5
-    hint: "⏎ copy   ⇧⏎ paste   ⇧⌦ delete"
+    hint: I18n.t("⏎ copiar   ⇧⏎ colar   ⇧⌦ apagar")
     preview: Component { ClipboardPreview {} }
 
     function search(text: string): var {
@@ -18,10 +19,10 @@ Provider {
         return Clipboard.entries
             // Searches the preview cliphist stores (first 100 characters)
             .filter(e => !query || (!e.isImage && normalize(e.text).includes(query))
-                                || (e.isImage && "imagem".includes(query)))
+                                || (e.isImage && normalize(I18n.t("Imagem")).includes(query)))
             .map(e => ({
                 key: "clip:" + e.id,
-                title: e.isImage ? "Imagem" : e.text.trim(),
+                title: e.isImage ? I18n.t("Imagem") : e.text.trim(),
                 subtitle: e.isImage ? e.info : "",
                 icon: e.isImage ? "image" : "clipboard",
                 clip: e

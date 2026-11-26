@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 import qs.services
+import qs.config
 
 // Session menu: dimmed screen + central panel with the actions.
 //   1-5 = choose   ←/→ = navigate   Enter = confirm   Esc = cancel/close
@@ -241,7 +242,7 @@ Scope {
 
                     BarText {
                         Layout.alignment: Qt.AlignHCenter
-                        text: button.isPending ? `Em ${window.remaining}…` : button.modelData.label
+                        text: button.isPending ? I18n.t("Em %1…", window.remaining) : I18n.t(button.modelData.label)
                         color: button.isPending ? button.accent : Theme.colors.surfaceText
                     }
                 }

@@ -24,7 +24,7 @@ Capsule {
 
             implicitWidth: Theme.bar.itemHeight
             implicitHeight: Theme.bar.itemHeight
-            radius: height / 2
+            radius: Theme.radius.pill(height)
             color: mouseArea.containsMouse ? Theme.colors.surface : Qt.alpha(Theme.colors.surface, 0)
             Behavior on color { ColorAnimation { duration: Theme.anim.fast } }
 

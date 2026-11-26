@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 import qs.services
+import qs.config
 
 // Notifications section preview: controls (Do not disturb, clear all) and the
 // full card of the selected notification (with the app's action buttons).
@@ -22,7 +23,7 @@ ColumnLayout {
         spacing: Theme.spacing.sm
 
         BarText {
-            text: "Notificações"
+            text: I18n.t("Notificações")
             font.pixelSize: Theme.font.size.large
         }
         BarText {
@@ -47,7 +48,7 @@ ColumnLayout {
     BarText {
         Layout.fillWidth: true
         visible: Notifications.dnd
-        text: "Não perturbe ativado: só notificações críticas aparecem."
+        text: I18n.t("Não perturbe ativado: só notificações críticas aparecem.")
         bold: false
         wrapMode: Text.Wrap
         font.pixelSize: Theme.font.size.small
@@ -81,7 +82,7 @@ ColumnLayout {
         }
         BarText {
             Layout.alignment: Qt.AlignHCenter
-            text: "Nenhuma notificação"
+            text: I18n.t("Nenhuma notificação")
             bold: false
             color: Theme.colors.outline
         }
