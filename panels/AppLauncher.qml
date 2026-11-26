@@ -160,7 +160,7 @@ Scope {
                 // screen behind the launcher dims but doesn't blur.
                 color: Qt.alpha("black", 0.15)
                 opacity: 0
-                NumberAnimation on opacity { to: 1; duration: Theme.anim.normal }
+                Anim on opacity { to: 1; duration: Theme.anim.normal }
 
                 MouseArea {
                     anchors.fill: parent
@@ -172,13 +172,22 @@ Scope {
             Rectangle {
                 id: panel
 
-                // The BOTTOM EDGE stays fixed (that's where the search is); the panel has
-                // a fixed height, so nothing jumps around while you type.
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.verticalCenter: parent.verticalCenter
-                // y: parent.height * 0.66 - height
-                width: 960   // room for 6 tabs + the key hints
-                height: 550
+                // The height follows the content: the taller of the list and the
+                // preview, between minContent and maxContent (above that they scroll).
+                // Always centered on the screen (it grows/shrinks evenly up and down).
+                readonly property int minContent: 360   // below this, busier pages (Network, Audio...) get cramped
+                readonly property int maxContent: 440
+                // + 2 × the preview's Layout.margins (it has a margin all around)
+                readonly property real wantedContent: Math.max(list.contentHeight,
+                    (preview.item?.implicitHeight ?? 0) + Theme.spacing.sm * 2)
+                readonly property real content: Math.round(Math.max(minContent, Math.min(maxContent, wantedContent)))
+                // Everything that isn't the list/preview (tabs, search, margins)
+                readonly property real chrome: mainColumn.implicitHeight - resultsRow.Layout.preferredHeight + Theme.spacing.md * 2
+
+                anchors.centerIn: parent
+                width: 1040   // room for 7 tabs + the key hints
+                height: chrome + content
+                Behavior on height { Anim { duration: Theme.anim.fast } }
                 radius: Theme.radius.lg
                 color: Theme.colors.panel
                 border.width: 1
@@ -189,20 +198,23 @@ Scope {
                 scale: 0.97
                 ParallelAnimation {
                     running: true
-                    NumberAnimation { target: panel; property: "opacity"; to: 1; duration: Theme.anim.normal }
-                    NumberAnimation { target: panel; property: "scale"; to: 1; duration: Theme.anim.normal; easing.type: Easing.OutCubic }
+                    Anim { target: panel; property: "opacity"; to: 1; duration: Theme.anim.normal }
+                    Anim { target: panel; property: "scale"; to: 1; duration: Theme.anim.normal }
                 }
 
                 MouseArea { anchors.fill: parent } // clicking inside doesn't close
 
                 ColumnLayout {
+                    id: mainColumn
                     anchors { fill: parent; margins: Theme.spacing.md }
                     spacing: Theme.spacing.sm
 
                     // ===== Results + preview =====
                     RowLayout {
+                        id: resultsRow
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        Layout.preferredHeight: panel.content
                         spacing: Theme.spacing.md
 
                         // Item list
@@ -400,7 +412,7 @@ Scope {
                                 color: active ? Qt.alpha(Theme.colors.primary, 0.2)
                                      : tabMouse.containsMouse ? Theme.colors.surfaceVariant
                                      : Qt.alpha(Theme.colors.surfaceVariant, 0)
-                                Behavior on color { ColorAnimation { duration: Theme.anim.fast } }
+                                Behavior on color { ColorAnim { duration: Theme.anim.fast } }
 
                                 RowLayout {
                                     id: tabRow

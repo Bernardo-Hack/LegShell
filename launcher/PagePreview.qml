@@ -49,6 +49,9 @@ ColumnLayout {
         id: flick
         Layout.fillWidth: true
         Layout.fillHeight: true
+        // Wants all its rows (so the launcher can grow to fit them); if there's
+        // less room, it scrolls.
+        Layout.preferredHeight: column.implicitHeight
         contentHeight: column.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds

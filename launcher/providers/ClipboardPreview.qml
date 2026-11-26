@@ -58,7 +58,11 @@ Item {
         }
     }
 
+    // How tall it wants to be (the launcher grows to fit, up to its maximum)
+    implicitHeight: content.implicitHeight
+
     ColumnLayout {
+        id: content
         anchors.fill: parent
         spacing: Theme.spacing.sm
 
@@ -66,9 +70,11 @@ Item {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: visible ? clipImage.sourceSize.height : 0
             visible: root.current?.isImage ?? false
 
             Image {
+                id: clipImage
                 anchors.centerIn: parent
                 source: root.imagePath
                 fillMode: Image.PreserveAspectFit
@@ -85,6 +91,7 @@ Item {
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.preferredHeight: visible ? body.implicitHeight : 0
             visible: !(root.current?.isImage ?? true)
             clip: true
             contentHeight: body.implicitHeight

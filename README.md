@@ -33,7 +33,7 @@ sudo pacman -S quickshell hyprland uwsm \
 **Não precisa instalar:** a fonte de ícones **Lucide** já vem dentro da pasta
 (`assets/fonts/lucide.ttf`).
 
-Opcionais: `swash` (editor onde os prints abrem; sem ele, só o "copiar" do print funciona), `ddcutil` (brilho dos monitores externos na seção Hardware do
+Opcionais: `cava` (barras do visualizador na aba Mídia), `swash` (editor onde os prints abrem; sem ele, só o "copiar" do print funciona), `ddcutil` (brilho dos monitores externos na seção Hardware do
 launcher; o pacote já instala a regra de udev que libera o `/dev/i2c-*`),
 `hyprsunset` (luz noturna na seção Hardware), `bluez` + `bluez-utils` (Bluetooth na seção Hardware, com
 `systemctl enable --now bluetooth`), `matugen` (cores geradas a partir do wallpaper; sem ele, só as paletas
@@ -145,8 +145,18 @@ end)
 > **O nome `qs-launcher` precisa ser exatamente esse**: é o que
 > `services/Launcher.qml` ativa/desativa via `hyprctl eval`.
 
-Atalhos extras que dá pra criar (todos via `qs ipc call ...`, veja a seção 7):
-teclas de volume/mídia etc.
+Atalhos extras que dá pra criar (todos via `qs ipc call ...`, veja a seção 7),
+por exemplo as teclas de volume e mídia:
+
+```lua
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("qs ipc call volume up"),   { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("qs ipc call volume down"), { locked = true, repeating = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("qs ipc call volume toggleMute"), { locked = true })
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("qs ipc call mic toggleMute"),    { locked = true })
+hl.bind("XF86AudioPlay",        hl.dsp.exec_cmd("qs ipc call media toggle"),   { locked = true })
+hl.bind("XF86AudioNext",        hl.dsp.exec_cmd("qs ipc call media next"),     { locked = true })
+hl.bind("XF86AudioPrev",        hl.dsp.exec_cmd("qs ipc call media previous"), { locked = true })
+```
 
 ### 3.3 Blur atrás da barra e dos painéis (opcional)
 
@@ -235,7 +245,7 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 
 | Tecla | Faz |
 |---|---|
-| `Super+1` … `Super+6` | Todos, Apps, Clipboard, Notificações, Hardware, Configurações (apertar de novo volta pro Todos) |
+| `Super+1` … `Super+7` | Todos, Apps, Clipboard, Notificações, Hardware, Configurações, Mídia (apertar de novo volta pro Todos) |
 | `←` / `→` | seção anterior/próxima |
 | `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | navega na lista |
 | `Enter` | ação do item (tabela abaixo) |
@@ -250,6 +260,7 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 | Apps | abre o app (os mais usados sobem na lista) | (igual ao Enter) |
 | Clipboard | **só copia** | copia **e cola** na janela de antes (`Ctrl+Shift+V` em terminais) |
 | Notificações | abre (ação padrão do app) e dispensa | (igual ao Enter) |
+| Mídia | tocar/pausar; **o launcher continua aberto** | próxima faixa |
 | Hardware / Configurações | usa o controle selecionado na página (abaixo); **o launcher continua aberto** | Hardware, áudio: muda/desmuta; Configurações, opções: volta uma |
 
 O mouse também funciona: clicar num item = `Enter`, `Shift`+clique = `Shift+Enter`,
@@ -307,9 +318,38 @@ Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
 Ficam salvas em `~/.local/state/quickshell/by-shell/<hash>/preferences.json`
 (idioma, cantos, transparência, pasta de wallpapers) e `theme.json` (cores e wallpaper).
 
+**Animações:** usam a **mesma curva de velocidade das janelas do Hyprland**. O
+tema lê `~/.config/hypr/config/animations.lua`, pega a curva bezier da animação
+`global` (ex.: `prnBezier`) e aplica em todas as animações da shell (é a mesma
+curva: o `Easing.BezierSpline` do QML usa os mesmos dois pontos de controle).
+Mudou a curva no Hyprland, a shell acompanha na hora. Curvas `spring` não têm
+equivalente exato e são ignoradas; sem o arquivo, vale uma curva de reserva. O
+log diz qual está em uso (`journalctl --user -u quickshell | grep "animation curve"`).
+Pra código novo: `Anim` / `ColorAnim` (em `components/`) no lugar de
+`NumberAnimation` / `ColorAnimation`.
+
 **Traduções:** o texto em português é a própria chave (`I18n.t("Desligada")`), e
 o inglês fica em `config/I18n.qml`. Um texto que faltar no dicionário só aparece
 em português. Idioma novo = uma entrada em `languages` + um dicionário igual ao `en`.
+
+#### Mídia (`Super+7`)
+
+À esquerda, os players abertos (Spotify, Firefox, mpv… tudo que fala MPRIS), com
+a capa e a faixa; à direita, o que está tocando: capa, título / artista / álbum,
+**progresso** (arraste pra ir a outro ponto), botões aleatório / anterior /
+tocar-pausar / próxima / repetir (desligado → lista → faixa), um **visualizador**
+(barras do espectro, graves à esquerda e agudos à direita) e o volume do próprio
+player, quando ele tem.
+
+O visualizador usa o `cava` (`assets/cava.conf`: 48 barras, 60 fps, entrada do
+PipeWire). Ele só roda **com a aba Mídia aberta e algo tocando**; pausou, trocou
+de aba ou fechou o launcher, o cava para.
+
+| Tecla | Faz |
+|---|---|
+| `Enter` / `Shift+Enter` | tocar-pausar / próxima faixa |
+| `Shift+←` / `Shift+→` | volta / avança 10 s |
+| `Shift+↑` / `Shift+↓` | faixa anterior / próxima |
 
 ### Menu de sessão (botão de energia ou `Super+Alt+C`)
 
@@ -403,7 +443,7 @@ shell que está rodando: `qs ipc show`.
 **Padrão** (vale pra todos os alvos):
 
 - painéis: `toggle` / `open` / `close`;
-- alvo com **um** valor principal: `set` / `get` (e `up` / `down`);
+- alvo com **um** valor principal: `set` / `get` (e `up` / `down`, `toggle<Nome>`);
 - alvo com **vários** ajustes: `set<Nome>` / `toggle<Nome>` / `reset<Nome>` / `list<Nome>` / `get`;
 - funções que recebem um valor respondem `ok` ou dizem o que está errado.
 
@@ -411,7 +451,7 @@ shell que está rodando: `qs ipc show`.
 |---|---|---|
 | `launcher` | `toggle` / `open` / `close` | abre/fecha o launcher (seção Todos) |
 | | `toggleSection <seção>` | abre numa seção; se já está aberto **nela**, fecha (`Super+V` = `clipboard`, `Super+N` = `notifications`) |
-| | `openSection <seção>` | só abre numa seção. Seções: `apps`, `clipboard`, `notifications`, `hardware`, `settings` |
+| | `openSection <seção>` | só abre numa seção. Seções: `apps`, `clipboard`, `notifications`, `hardware`, `settings`, `media` |
 | `notifications` | `toggleDnd` | liga/desliga o Não perturbe |
 | | `clear` | limpa o histórico |
 | `session` | `toggle` / `open` / `close` | menu de sessão |
@@ -434,6 +474,17 @@ shell que está rodando: `qs ipc show`.
 | | `setTransparency <0-70>` | transparência da barra e dos painéis, em % |
 | | `setWallpaperDir <pasta>` | pasta que a página Wallpaper lista |
 | | `get` | preferências atuais |
+| `volume` | `set <0-100>` | volume da saída em uso |
+| | `up` / `down` | ±5% (pras teclas de volume) |
+| | `toggleMute` | muda/desmuta |
+| | `get` | volume e dispositivo |
+| `mic` | `set` / `up` / `down` / `toggleMute` / `get` | o mesmo, pro microfone em uso |
+| `audio` | `listOutputs` / `listInputs` | dispositivos (o `*` é o em uso), com o id |
+| | `setOutput "<nome ou id>"` / `setInput ...` | troca o dispositivo em uso (parte do nome basta: `echo`) |
+| | `get` | saída e entrada em uso, com volume |
+| `media` | `toggle` / `play` / `pause` | tocar/pausar o player atual (o que está tocando, ou o primeiro) |
+| | `next` / `previous` | próxima / anterior |
+| | `listPlayers` / `get` | players abertos (o `*` é o atual) / o que está tocando |
 | `brightness` | `set <0-100>` | brilho de todos os monitores |
 | | `up` / `down` | ±10% (pra teclas de brilho) |
 | | `get` | brilho de cada monitor |

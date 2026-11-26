@@ -24,7 +24,8 @@ Singleton {
         ClipboardProvider {},
         NotificationsProvider {},
         HardwareProvider {},
-        SettingsProvider {}
+        SettingsProvider {},
+        MediaProvider {}
     ]
 
     function show(filterIndex: int) {

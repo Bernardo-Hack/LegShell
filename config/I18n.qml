@@ -195,6 +195,15 @@ Singleton {
         "Em %1…": "In %1…",
         "Cancelar": "Cancel",
 
+        // --- Media ---
+        "Mídia": "Media",
+        "⏎ tocar/pausar   ⇧←→ 10 s   ⇧↑↓ faixa": "⏎ play/pause   ⇧←→ 10 s   ⇧↑↓ track",
+        "tocando": "playing",
+        "pausado": "paused",
+        "parado": "stopped",
+        "Nada tocando": "Nothing playing",
+        "O visualizador precisa do cava: sudo pacman -S cava": "The visualizer needs cava: sudo pacman -S cava",
+
         // --- Screenshot ---
         "Print copiado": "Screenshot copied",
         "arraste: área   clique: janela   ⏎ tela inteira   ⇧ só copiar   esc cancelar":
