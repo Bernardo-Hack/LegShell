@@ -1,0 +1,347 @@
+pragma Singleton
+
+import Quickshell
+import Quickshell.Io
+import QtQuick
+import Qt.labs.folderlistmodel
+
+// Where the theme colors come from. Theme.qml only reads `colors` from here.
+//
+// Two sources (settings.source):
+//   "palette"   → a JSON file in theme/palettes/ (picked by hand)
+//   "wallpaper" → generated from an image by matugen (Material You)
+// On top of either one, `overrides` replaces single colors by hand
+// (e.g. keep the wallpaper colors but force a red "primary").
+//
+// Final color = override ?? source ?? fallback
+//
+// The choices live in ~/.local/state/quickshell/by-shell/<id>/theme.json
+// (Quickshell.statePath), which is OUTSIDE the git repo: they're state, not config.
+// Change them with IPC (qs ipc call theme ...) or by editing the file —
+// it is watched, so saving it updates the shell on the spot.
+Singleton {
+    id: root
+
+    // The color names Theme.colors exposes. "xText" = text/icon ON TOP of "x".
+    readonly property var names: [
+        "primary", "primaryText", "secondary", "secondaryText",
+        "tertiary", "tertiaryText", "error", "errorText",
+        "surface", "surfaceText", "surfaceVariant", "surfaceVariantText",
+        "outline", "shadow", "hover", "hoverText"
+    ]
+
+    // Used only if everything else fails (palette missing, broken JSON...).
+    readonly property var fallback: ({
+        primary: "#98a0b3", primaryText: "#1c1d22",
+        secondary: "#8d8ea5", secondaryText: "#1c1d22",
+        tertiary: "#938fa3", tertiaryText: "#1c1d22",
+        error: "#fd4663", errorText: "#1c1d22",
+        surface: "#1c1e21", surfaceText: "#f2f2f3",
+        surfaceVariant: "#2f3137", surfaceVariantText: "#b0b2b5",
+        outline: "#656970", shadow: "#1c1e21",
+        hover: "#938fa3", hoverText: "#1c1d22"
+    })
+
+    // ===== Settings (persistent) =====
+    readonly property alias settings: settingsAdapter
+
+    FileView {
+        path: Quickshell.statePath("theme.json")
+        blockLoading: true          // read before the first frame: no color "flash"
+        watchChanges: true          // edited by hand → reload
+        onFileChanged: reload()
+        onAdapterUpdated: writeAdapter()   // changed via IPC → save
+        // First run: the file doesn't exist yet → create it with the defaults.
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound) writeAdapter();
+        }
+
+        JsonAdapter {
+            id: settingsAdapter
+
+            property string source: "palette"            // "palette" | "wallpaper"
+            property string mode: "dark"                 // "dark" | "light"
+            property string palette: "Limine Splash"     // file name in theme/palettes/, without .json
+            property string wallpaper: ""                // image path (source "wallpaper")
+            property string scheme: "scheme-tonal-spot"  // matugen -t (scheme-content, scheme-vibrant...)
+            property var overrides: ({})                 // { "primary": "#ff0000", ... }
+        }
+    }
+
+    // ===== Source 1: palette file =====
+    // Same format as Noctalia's palettes: { "dark": { "mPrimary": ..., "mOnPrimary": ... }, "light": {...} }
+    // To make your own: copy one of theme/palettes/*.json, rename and edit.
+    property var paletteData: null
+
+    FileView {
+        id: paletteFile
+        path: Quickshell.shellPath(`theme/palettes/${root.settings.palette}.json`)
+        blockLoading: true
+        watchChanges: true
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                root.paletteData = JSON.parse(text());
+            } catch (e) {
+                console.warn(`ColorScheme: invalid palette "${root.settings.palette}": ${e}`);
+                root.paletteData = null;
+            }
+        }
+        onLoadFailed: error => {
+            console.warn(`ColorScheme: palette "${root.settings.palette}" not found`);
+            root.paletteData = null;
+        }
+    }
+
+    // "mPrimary" → "primary", "mOnPrimary" → "primaryText"
+    function fromNoctalia(obj) {
+        const out = {};
+        for (const key in obj ?? {}) {
+            if (!key.startsWith("m")) continue;   // skips "terminal"
+            const name = key.slice(1);
+            out[name.startsWith("On")
+                ? name[2].toLowerCase() + name.slice(3) + "Text"
+                : name[0].toLowerCase() + name.slice(1)] = obj[key];
+        }
+        return out;
+    }
+
+    readonly property var paletteColors: fromNoctalia(paletteData?.[settings.mode])
+
+    // Every palette in theme/palettes/ (for listing via IPC / a future picker).
+    FolderListModel {
+        id: paletteFolder
+        folder: "file://" + Quickshell.shellPath("theme/palettes")   // wants a URL, not a path
+        nameFilters: ["*.json"]
+        showDirs: false
+    }
+
+    readonly property var palettes: {
+        const list = [];
+        for (let i = 0; i < paletteFolder.count; i++)
+            list.push(paletteFolder.get(i, "fileBaseName"));
+        return list;
+    }
+
+    // ===== Source 2: wallpaper (matugen) =====
+    // matugen gives Material 3 names; this maps them to ours.
+    readonly property var m3Names: ({
+        primary: "primary", primaryText: "on_primary",
+        secondary: "secondary", secondaryText: "on_secondary",
+        tertiary: "tertiary", tertiaryText: "on_tertiary",
+        error: "error", errorText: "on_error",
+        surface: "surface", surfaceText: "on_surface",
+        surfaceVariant: "surface_container_high", surfaceVariantText: "on_surface_variant",
+        outline: "outline", shadow: "shadow",
+        hover: "tertiary", hoverText: "on_tertiary"
+    })
+
+    // What the cache must match to be valid: same image + same scheme.
+    readonly property string wallpaperKey: `${settings.wallpaper}|${settings.scheme}`
+
+    // Generated colors are cached (both dark and light at once), so a restart
+    // or a dark/light switch doesn't need to run matugen again.
+    FileView {
+        id: cacheFile
+        path: Quickshell.cachePath("wallpaper-colors.json")
+        blockLoading: true
+        // No onAdapterUpdated → writeAdapter() here: that writes once PER property,
+        // and on the first run (file not created yet) those overlapping writes
+        // lost "light". The matugen handler sets everything, then writes once.
+
+        JsonAdapter {
+            id: cache
+            property string key: ""
+            property var dark: ({})
+            property var light: ({})
+        }
+    }
+
+    readonly property bool wallpaperReady: cache.key === wallpaperKey && settings.wallpaper !== ""
+    readonly property var wallpaperColors: wallpaperReady ? cache[settings.mode] : ({})
+
+    property string lastError: ""
+
+    function generate() {
+        if (settings.source !== "wallpaper" || settings.wallpaper === "") return;
+        if (matugen.running) {
+            // Settings changed mid-run: run again with the new ones when it ends.
+            matugen.again = true;
+            return;
+        }
+        matugen.key = wallpaperKey;
+        // Goes through sh so a missing matugen becomes a normal error (exit 127)
+        // instead of a process that silently never starts.
+        matugen.command = ["sh", "-c",
+            'command -v matugen >/dev/null || { echo "matugen is not installed" >&2; exit 127; }; exec matugen "$@"',
+            "sh", "image", settings.wallpaper,
+            "--json", "hex", "--dry-run",
+            "-t", settings.scheme,
+            "--source-color-index", "0"];   // never ask "which color?" interactively
+        matugen.running = true;
+    }
+
+    Process {
+        id: matugen
+        property string key: ""      // what this run was started for
+        property bool again: false
+
+        stdout: StdioCollector { id: matugenOut }
+        stderr: StdioCollector { id: matugenErr }
+
+        onExited: (code, status) => {
+            if (code !== 0) {
+                root.lastError = `matugen exited with ${code}: ${matugenErr.text.trim()}`;
+                console.warn(`ColorScheme: ${root.lastError}`);
+            } else {
+                try {
+                    const json = JSON.parse(matugenOut.text);
+                    cache.dark = root.fromMatugen(json, "dark");
+                    cache.light = root.fromMatugen(json, "light");
+                    cache.key = key;
+                    cacheFile.writeAdapter();
+                    root.lastError = "";
+                } catch (e) {
+                    root.lastError = `could not read matugen's output: ${e}`;
+                    console.warn(`ColorScheme: ${root.lastError}`);
+                }
+            }
+            if (again) {
+                again = false;
+                root.generate();
+            }
+        }
+    }
+
+    // matugen's JSON changed shape between versions; accept the known ones:
+    //   colors.dark.primary            colors.primary.dark
+    //   colors.primary.dark.color      (value as an object)
+    function fromMatugen(json, mode) {
+        const c = json.colors ?? {};
+        const out = {};
+        for (const name of names) {
+            const m3 = m3Names[name];
+            let v = c[mode]?.[m3] ?? c[m3]?.[mode];
+            if (v && typeof v === "object") v = v.color ?? v.hex;
+            if (typeof v === "string") out[name] = v;
+        }
+        return out;
+    }
+
+    // Changes that may need new colors → (re)generate.
+    // Wait a moment so a bunch of changes in a row runs matugen only once.
+    Timer {
+        id: generateDelay
+        interval: 50
+        onTriggered: if (!root.wallpaperReady) root.generate()
+    }
+
+    Connections {
+        target: settingsAdapter
+        function onSourceChanged() { generateDelay.restart(); }
+        function onWallpaperChanged() { generateDelay.restart(); }
+        function onSchemeChanged() { generateDelay.restart(); }
+    }
+
+    Component.onCompleted: generateDelay.restart()
+
+    // ===== Result =====
+    // While the wallpaper colors aren't ready (generating, or matugen missing),
+    // the palette is used — so there's always something sensible on screen.
+    readonly property var baseColors: settings.source === "wallpaper" && wallpaperReady
+        ? wallpaperColors : paletteColors
+
+    readonly property var colors: Object.assign({}, fallback, baseColors, settings.overrides)
+
+    // ===== Actions (used by the IPC below) =====
+    function validColor(value: string): bool {
+        return /^#([0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(value);
+    }
+
+    function setOverride(name: string, value: string): string {
+        if (!names.includes(name)) return `unknown color "${name}". Valid: ${names.join(", ")}`;
+        if (!validColor(value)) return `invalid color "${value}" (use #rrggbb or #aarrggbb)`;
+        // Assign a NEW object: changing a key inside the old one wouldn't notify anyone.
+        settings.overrides = Object.assign({}, settings.overrides, { [name]: value });
+        return "ok";
+    }
+
+    function clearOverride(name: string) {
+        const next = Object.assign({}, settings.overrides);
+        delete next[name];
+        settings.overrides = next;
+    }
+
+    function expandHome(path: string): string {
+        return path.startsWith("~/") ? Quickshell.env("HOME") + path.slice(1) : path;
+    }
+
+    // qs ipc call theme <function> [args]
+    IpcHandler {
+        target: "theme"
+
+        // Use a palette from theme/palettes/ (switches the source to "palette").
+        function palette(name: string): string {
+            if (root.palettes.length > 0 && !root.palettes.includes(name))
+                return `palette "${name}" not found. Available: ${root.palettes.join(", ")}`;
+            root.settings.palette = name;
+            root.settings.source = "palette";
+            return "ok";
+        }
+
+        function palettes(): string { return root.palettes.join("\n"); }
+
+        // Generate the colors from an image (switches the source to "wallpaper").
+        function wallpaper(path: string): string {
+            root.settings.wallpaper = root.expandHome(path);
+            root.settings.source = "wallpaper";
+            return "ok";
+        }
+
+        // "palette" | "wallpaper" — switch without changing the chosen palette/image.
+        function source(name: string): string {
+            if (name !== "palette" && name !== "wallpaper") return `invalid source "${name}" (palette | wallpaper)`;
+            root.settings.source = name;
+            return "ok";
+        }
+
+        // matugen scheme: scheme-tonal-spot, scheme-content, scheme-expressive,
+        // scheme-fidelity, scheme-fruit-salad, scheme-monochrome, scheme-neutral,
+        // scheme-rainbow, scheme-vibrant
+        function scheme(name: string): void { root.settings.scheme = name; }
+
+        // "dark" | "light" | "toggle"
+        function mode(name: string): string {
+            if (name === "toggle") name = root.settings.mode === "dark" ? "light" : "dark";
+            if (name !== "dark" && name !== "light") return `invalid mode "${name}" (dark | light | toggle)`;
+            root.settings.mode = name;
+            return "ok";
+        }
+
+        // Force one color by hand, on top of any source:  set primary "#ff5555"
+        function set(name: string, value: string): string { return root.setOverride(name, value); }
+        function unset(name: string): void { root.clearOverride(name); }
+        function unsetAll(): void { root.settings.overrides = {}; }
+
+        // Run matugen again (e.g. the image file changed but kept the same name).
+        function regenerate(): void {
+            cache.key = "";
+            root.generate();
+        }
+
+        function status(): string {
+            return JSON.stringify({
+                source: root.settings.source,
+                mode: root.settings.mode,
+                palette: root.settings.palette,
+                wallpaper: root.settings.wallpaper,
+                scheme: root.settings.scheme,
+                wallpaperReady: root.wallpaperReady,
+                generating: matugen.running,
+                error: root.lastError,
+                overrides: root.settings.overrides,
+                colors: root.colors
+            }, null, 2);
+        }
+    }
+}

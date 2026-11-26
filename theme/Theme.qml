@@ -10,24 +10,30 @@ Singleton {
     // Material 3 style names (the same ones Noctalia uses).
     // Rule: "xText" is the text/icon color to use ON TOP of "x".
     // (It can't be called "onX": in QML, "on" + Uppercase names are signal handlers.)
+    //
+    // The VALUES come from ColorScheme.qml (palette file, wallpaper via matugen,
+    // or a color forced by hand). They're bindings: when the scheme changes,
+    // everything using Theme.colors.x repaints by itself.
     readonly property QtObject colors: QtObject {
-        readonly property color primary: "#98a0b3"
-        readonly property color primaryText: "#1c1d22"
-        readonly property color secondary: "#8d8ea5"
-        readonly property color secondaryText: "#1c1d22"
-        readonly property color tertiary: "#938fa3"
-        readonly property color tertiaryText: "#1c1d22"
-        readonly property color error: "#fd4663"
-        readonly property color errorText: "#1c1d22"
+        readonly property var c: ColorScheme.colors
 
-        readonly property color surface: "#1c1e21"          // bar / panel background
-        readonly property color surfaceText: "#f2f2f3"        // main text
-        readonly property color surfaceVariant: "#2f3137"   // background of "pills", buttons
-        readonly property color surfaceVariantText: "#b0b2b5" // secondary text
-        readonly property color outline: "#656970"          // borders, separators
-        readonly property color shadow: "#1c1e21"
-        readonly property color hover: "#938fa3"
-        readonly property color hoverText: "#1c1d22"
+        readonly property color primary: c.primary
+        readonly property color primaryText: c.primaryText
+        readonly property color secondary: c.secondary
+        readonly property color secondaryText: c.secondaryText
+        readonly property color tertiary: c.tertiary
+        readonly property color tertiaryText: c.tertiaryText
+        readonly property color error: c.error
+        readonly property color errorText: c.errorText
+
+        readonly property color surface: c.surface                    // bar / panel background
+        readonly property color surfaceText: c.surfaceText            // main text
+        readonly property color surfaceVariant: c.surfaceVariant      // background of "pills", buttons
+        readonly property color surfaceVariantText: c.surfaceVariantText // secondary text
+        readonly property color outline: c.outline                    // borders, separators
+        readonly property color shadow: c.shadow
+        readonly property color hover: c.hover
+        readonly property color hoverText: c.hoverText
     }
 
     // Fonts

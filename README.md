@@ -33,8 +33,9 @@ sudo pacman -S quickshell hyprland uwsm \
 **Não precisa instalar:** a fonte de ícones **Lucide** já vem dentro da pasta
 (`assets/fonts/lucide.ttf`).
 
-Opcionais: `libnotify` (`notify-send`, pra testar notificações), `python` + `npm`
-(só pra atualizar o Lucide; veja a seção 9).
+Opcionais: `matugen` (cores geradas a partir do wallpaper; sem ele, só as paletas
+manuais funcionam — veja "Tema e cores" na seção 6), `libnotify` (`notify-send`,
+pra testar notificações), `python` + `npm` (só pra atualizar o Lucide; veja a seção 9).
 
 ---
 
@@ -238,6 +239,28 @@ Escolher a mesma ação de novo (ou `Esc`) cancela.
 Aparece embaixo, no centro da tela com foco, quando o **volume**, o **mudo do
 microfone**, o **Caps Lock** ou o **Num Lock** mudam.
 
+### Tema e cores
+
+As cores vêm de **uma de duas fontes**, e dá pra trocar a qualquer hora:
+
+- **Paleta** (escolha manual): um arquivo em `theme/palettes/`. Vêm 27 (as do
+  Noctalia; a padrão é `Limine Splash`). Pra criar a sua, copie um desses JSON,
+  renomeie e edite as cores; ele aparece sozinho na lista.
+- **Wallpaper** (dinâmico): o `matugen` gera as cores a partir de uma imagem
+  (Material You). Enquanto gera, ou se o `matugen` não estiver instalado, a paleta
+  continua valendo.
+
+Por cima de qualquer uma das duas, dá pra **forçar uma cor específica** à mão
+(`qs ipc call theme set primary "#ff5555"`).
+
+Tudo muda **ao vivo** e fica salvo em
+`~/.local/state/quickshell/by-shell/<hash>/theme.json`, que também pode ser
+editado à mão (a shell percebe quando o arquivo é salvo). Os comandos estão na seção 7.
+
+Nomes de cores: `primary`, `secondary`, `tertiary`, `error`, `surface`,
+`surfaceVariant`, `outline`, `shadow`, `hover` e as versões `...Text` (a cor do
+texto/ícone **em cima** daquela cor, ex.: `primaryText`).
+
 ---
 
 ## 7. Comandos de IPC (pra atalhos)
@@ -253,6 +276,16 @@ microfone**, o **Caps Lock** ou o **Num Lock** mudam.
 | `qs ipc call notifications clear` | limpa o histórico de notificações |
 | `qs ipc call session toggle` | abre/fecha o menu de sessão |
 | `qs ipc call session open` / `close` | só abre / só fecha |
+| `qs ipc call theme palette "<nome>"` | usa uma paleta de `theme/palettes/` (fonte = paleta) |
+| `qs ipc call theme palettes` | lista as paletas disponíveis |
+| `qs ipc call theme wallpaper <caminho>` | gera as cores dessa imagem com o matugen (fonte = wallpaper) |
+| `qs ipc call theme source palette` / `wallpaper` | troca a fonte sem mudar a paleta/imagem escolhida |
+| `qs ipc call theme scheme <nome>` | estilo do matugen: `scheme-tonal-spot` (padrão), `scheme-content`, `scheme-vibrant`, `scheme-expressive`, `scheme-fidelity`, `scheme-fruit-salad`, `scheme-monochrome`, `scheme-neutral`, `scheme-rainbow` |
+| `qs ipc call theme mode dark` / `light` / `toggle` | escuro / claro / alterna |
+| `qs ipc call theme set <cor> "#rrggbb"` | força uma cor à mão, por cima da fonte |
+| `qs ipc call theme unset <cor>` / `unsetAll` | tira uma / todas as cores forçadas |
+| `qs ipc call theme regenerate` | roda o matugen de novo (ex.: a imagem mudou mas manteve o nome) |
+| `qs ipc call theme status` | mostra a configuração atual, erros e as cores em uso |
 
 ---
 
@@ -278,6 +311,7 @@ e os painéis abrem no monitor com foco.
 | O quê | Onde | Copiar? |
 |---|---|---|
 | Contagem de uso dos apps (ordem no launcher) | `~/.local/state/quickshell/by-shell/<hash>/launcher.json` | opcional; o `<hash>` muda conforme o caminho da config |
+| Escolhas do tema (paleta, wallpaper, cores forçadas) | `~/.local/state/quickshell/by-shell/<hash>/theme.json` | opcional; sem ele, começa na paleta `Limine Splash` |
 | Histórico do clipboard | `~/.cache/cliphist/db` | **cuidado**: guarda tudo o que foi copiado, **sem criptografia** |
 
 ### Atualizar os ícones Lucide
