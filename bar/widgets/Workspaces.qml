@@ -14,7 +14,7 @@ Capsule {
     // The bar passes its screen in here (each monitor has its own bar).
     required property ShellScreen screen
 
-    // Pill sizes (Noctalia: active = 2.5x the inactive one)
+    // Pill sizes
     readonly property int pillSize: 8
     readonly property int activePillWidth: pillSize * 2.5
 

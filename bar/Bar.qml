@@ -84,13 +84,16 @@ Scope {
 
                 Tray {}
 
-                NotificationBell {}
 
-                // Network + volume close together, as a group
-                RowLayout {
+                // Notifications, Network + Volume close together, as a group
+                Capsule {
+                    padding: Theme.spacing.xs
                     spacing: 0
 
+                    NotificationBell {}
+
                     NetworkIndicator {}
+
                     Volume {}
                 }
 
