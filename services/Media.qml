@@ -23,6 +23,8 @@ Singleton {
         : "stopped"
     readonly property string title: player?.trackTitle ?? ""
     readonly property string artist: player?.trackArtist ?? ""
+    // Cover of the track (file:// or http(s)://), "" when the player doesn't send one
+    readonly property string artUrl: player?.trackArtUrl ?? ""
 
     // "Artist — Song", or just the song if there's no artist.
     readonly property string label: artist ? `${artist} — ${title}` : title

@@ -1,3 +1,4 @@
+import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
@@ -10,6 +11,7 @@ import qs.theme
 //       text: "50%"
 //       onClicked: mouse => ...
 //       onScrolled: steps => ...   // +1 = wheel up, -1 = wheel down
+//       image: "file:///..."       // optional thumbnail between the icon and the text
 //   }
 Rectangle {
     id: root
@@ -20,6 +22,8 @@ Rectangle {
     property color textColor: Theme.colors.surfaceText
     property bool bold: true
     property int maxTextWidth: 250
+    // Thumbnail (e.g. the song's cover). Hidden while "" or if it fails to load.
+    property string image: ""
 
     signal clicked(var mouse)
     signal scrolled(int steps)
@@ -43,6 +47,27 @@ Rectangle {
         Icon {
             name: root.icon
             color: root.iconColor
+        }
+
+        // Rounded corners: ClippingRectangle cuts its content to the radius
+        // (a plain Rectangle's clip only cuts to the square).
+        ClippingRectangle {
+            visible: root.image !== "" && thumb.status === Image.Ready
+            implicitWidth: root.implicitHeight - 8
+            implicitHeight: implicitWidth
+            radius: Theme.radius.sm
+            color: "transparent"
+
+            Image {
+                id: thumb
+                anchors.fill: parent
+                source: root.image
+                // Decoded at the size it's shown (×2 for HiDPI), not the full cover
+                sourceSize: Qt.size(parent.width * 2, parent.height * 2)
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                cache: false   // a new song with the same file name (some players reuse it)
+            }
         }
 
         BarText {

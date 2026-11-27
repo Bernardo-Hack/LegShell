@@ -3,7 +3,7 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Currently playing media. Hidden when no player is open.
+// Currently playing media, with the song's cover next to its name. Hidden when no player is open.
 //   click = play/pause   |   right click = next   |   middle click = previous
 BarItem {
     visible: Media.hasPlayer && Media.label !== ""
@@ -11,6 +11,7 @@ BarItem {
     icon: Media.isPlaying ? "pause" : "play"
     iconColor: Theme.colors.secondary
     text: Media.label
+    image: Media.artUrl
     bold: false
     maxTextWidth: 220
 
