@@ -44,7 +44,7 @@ Singleton {
 
     // Fonts
     readonly property QtObject font: QtObject {
-        readonly property string family: "Noto Sans Mono"
+        readonly property string family: Preferences.fontFamily   // Configurações → Fonte
         readonly property string mono: "FantasqueSansM Nerd Font" // also works for icons
         readonly property QtObject weight: QtObject {
             readonly property int normal: Font.Normal

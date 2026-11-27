@@ -10,6 +10,7 @@ import qs.theme
 //   Aparência  rounded corners (and, later, transparency)
 //   Tema       color source (palette / wallpaper), dark / light, matugen style, palette list
 //   Wallpaper  pick an image from Preferences.wallpaperDir
+//   Fonte      font of the bar and panels
 //   Idioma     interface language
 //
 // Same page machinery as Hardware (launcher/PagedProvider.qml).
@@ -57,6 +58,14 @@ PagedProvider {
                 words: "papel de parede fundo background imagem"
             },
             {
+                key: "settings:font",
+                kind: "font",
+                title: I18n.t("Fonte"),
+                subtitle: Preferences.fontFamily,
+                icon: "type",
+                words: "fonte font letra tipografia typography texto text"
+            },
+            {
                 key: "settings:language",
                 kind: "language",
                 title: I18n.t("Idioma"),
@@ -77,6 +86,7 @@ PagedProvider {
         case "appearance": return appearanceRows();
         case "theme": return themeRows();
         case "wallpaper": return wallpaperRows();
+        case "font": return fontRows();
         case "language": return languageRows();
         }
         return [];
@@ -152,6 +162,23 @@ PagedProvider {
         return list;
     }
 
+    // --- Fonte ---
+    // Every font written in itself; the default first
+    function fontRows(): var {
+        const fonts = Preferences.fonts().filter(f => f !== Preferences.defaultFont);
+        const row = name => ({
+            key: "font:" + name, type: "font", name,
+            active: Preferences.fontFamily === name,
+            isDefault: name === Preferences.defaultFont
+        });
+        return [
+            { key: "note:font", type: "note", title: I18n.t("Vale para a barra e os painéis. Os ícones não mudam.") },
+            row(Preferences.defaultFont),
+            { key: "label:fonts", type: "label", title: I18n.t("%1 fontes instaladas", fonts.length) },
+            ...fonts.map(row)
+        ];
+    }
+
     // --- Idioma ---
     function languageRows(): var {
         return I18n.languages.map(l => ({
@@ -177,6 +204,9 @@ PagedProvider {
         case "wallpaper":
             // Only the image: if the colors come from the wallpaper, they follow it.
             ColorScheme.settings.wallpaper = row.path;
+            break;
+        case "font":
+            Preferences.setFont(row.name);
             break;
         case "action":
             if (row.kind === "language") Preferences.setLanguage(row.code);

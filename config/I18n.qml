@@ -70,6 +70,12 @@ Singleton {
         "Símbolos": "Symbols",
         "Bandeiras": "Flags",
 
+        // Settings → Font
+        "Fonte": "Font",
+        "Vale para a barra e os painéis. Os ícones não mudam.": "Applies to the bar and panels. Icons don't change.",
+        "%1 fontes instaladas": "%1 installed fonts",
+        "padrão": "default",
+
         "Nenhuma notificação": "No notifications",
         "Notificação": "Notification",
         "Não perturbe ativado: só notificações críticas aparecem.": "Do not disturb is on: only critical notifications show up.",

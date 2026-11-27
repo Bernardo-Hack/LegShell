@@ -51,6 +51,35 @@ Singleton {
     readonly property real opacity: appearance?.opacity ?? adapter.opacity
     readonly property real minOpacity: 0.3
 
+    // Font of the text in the bar and panels (Theme.font.family). The icons are
+    // a font of their own (Lucide) and don't change.
+    readonly property string defaultFont: "Noto Sans Mono"
+    readonly property string fontFamily: {
+        const wanted = appearance?.font || adapter.fontFamily;
+        // Not installed (anymore)? Back to the default
+        return wanted && Qt.fontFamilies().includes(wanted) ? wanted : defaultFont;
+    }
+
+    // Fonts worth offering: the installed families, without the 200+ Noto
+    // variants for other scripts (Noto Sans Arabic, Thai...) and the icon/symbol fonts.
+    function fonts(): var {
+        const icons = /awesome|icomoon|octicons|powerline|emoji|symbol|lucide|tabler|material|codicon|weather|pomodoro|math|\bicons?\b/i;
+        return Qt.fontFamilies()
+            .filter(f => !f.startsWith("Noto ") || /^Noto (Sans|Serif)( Mono| Display)?$/.test(f))
+            .filter(f => !icons.test(f))
+            .filter(f => !["Monospace", "Sans Serif", "Serif", "Sans"].includes(f))   // fontconfig aliases
+            .filter((f, i, all) => all.indexOf(f) === i)
+            .sort((a, b) => a.localeCompare(b));
+    }
+
+    // "" or the default = back to the default
+    function setFont(name: string): bool {
+        if (!name || name === defaultFont) { adapter.fontFamily = ""; return true; }
+        if (!Qt.fontFamilies().includes(name)) return false;
+        adapter.fontFamily = name;
+        return true;
+    }
+
     function setLanguage(code: string) {
         if (I18n.languages.some(l => l.code === code)) adapter.language = code;
     }
@@ -84,10 +113,12 @@ Singleton {
             property int radius: 12
             property string wallpaperDir: "/usr/share/wallpapers"
             property real opacity: 1
+            property string fontFamily: ""   // "" = defaultFont
         }
     }
 
-    // qs ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setWallpaperDir ~/Imagens | get
+    // qs ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setFont "Open Sans"
+    //                         | resetFont | listFonts | setWallpaperDir ~/Imagens | get
     IpcHandler {
         target: "preferences"
 
@@ -115,8 +146,17 @@ Singleton {
             root.setWallpaperDir(full);
             return "ok";
         }
+        // Font family name, as listFonts shows it (quotes if it has spaces)
+        function setFont(name: string): string {
+            if (!root.setFont(name)) return `font "${name}" not installed (see: qs ipc call preferences listFonts)`;
+            return "ok";
+        }
+        function resetFont(): void { root.setFont(""); }
+        function listFonts(): string {
+            return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
+        }
         function get(): string {
-            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, wallpaperDir: ${root.wallpaperDir}`;
+            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily}, wallpaperDir: ${root.wallpaperDir}`;
         }
     }
 }
