@@ -26,7 +26,7 @@ Singleton {
             stat.reload();
             meminfo.reload();
             if (temp.path !== "") temp.reload();
-            if (!gpuProc.running) gpuProc.running = true;
+            if (!gpuProc.running && root.gpuFiles.length > 0) gpuProc.running = true;
         }
     }
 
@@ -94,28 +94,58 @@ Singleton {
     // It's the same data nvtop/intel_gpu_top use, without needing root.
     // Usage = sum of how much each client grew ÷ elapsed time.
     // (Intel GPUs don't have a ready-made "gpu_busy_percent" like AMD ones.)
+    //
+    // In two steps, because reading EVERY process's fdinfo (~25 000 files) costs
+    // ~160 ms of CPU — every 2 s that was most of the shell's CPU use:
+    //   1. every 30 s: find the files of the GPU clients (open fds pointing at
+    //      /dev/dri/..., one file per client): ~65 ms
+    //   2. every 2 s (the Timer above): read only those (~30 files): ~4 ms
+    // A program that starts using the GPU shows up at the next search.
+    property var gpuFiles: []
     property var lastGpu: null // { time: ms, clients: { id: ns } }
+
+    // awk program for both steps: per file, the driver and client id, then
+    // "file id ns" on the render engine line (Intel drivers only)
+    readonly property string gpuAwk: `
+        FNR == 1 { d = ""; id = "" }
+        /^drm-driver:/ { d = $2 }
+        /^drm-client-id:/ { id = $2 }
+        /^drm-engine-render:/ { if ((d == "i915" || d == "xe") && id != "") print FILENAME, id, $2 }`
+
+    Process {
+        id: gpuFind
+        running: true
+        command: ["sh", "-c", `
+            find /proc/[0-9]*/fd -lname '/dev/dri/*' 2>/dev/null | sed 's#/fd/#/fdinfo/#' \
+                | xargs -r awk '${root.gpuAwk}' 2>/dev/null | sort -u -k2,2 | cut -d' ' -f1`]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.gpuFiles = text.split("\n").filter(f => f !== "");
+                root.hasGpu = root.gpuFiles.length > 0;
+            }
+        }
+    }
+    Timer {
+        interval: 30000
+        running: true
+        repeat: true
+        onTriggered: if (!gpuFind.running) gpuFind.running = true
+    }
 
     Process {
         id: gpuProc
-        // One "cat" + one "awk" for everything (fast: ~50ms). Every fdinfo file
-        // starts with "pos:", so that's where the previous file's state is reset.
-        command: ["sh", "-c", `
-            cat /proc/[0-9]*/fdinfo/* 2>/dev/null | awk '
-                /^pos:/ { d = ""; id = "" }
-                /^drm-driver:/ { d = $2 }
-                /^drm-client-id:/ { id = $2 }
-                /^drm-engine-render:/ { if ((d == "i915" || d == "xe") && id != "") print id, $2 }
-            ' | sort -u`]
+        // No shell: awk reads the files itself. A file whose program closed in
+        // the meantime is just skipped (that client disappears from the sum).
+        command: ["awk", root.gpuAwk].concat(root.gpuFiles)
+        stderr: StdioCollector {}
         stdout: StdioCollector {
             onStreamFinished: {
                 const now = Date.now();
                 const clients = {};
                 for (const line of text.trim().split("\n")) {
-                    const [id, ns] = line.split(" ");
+                    const [, id, ns] = line.split(" ");
                     if (id) clients[id] = Number(ns);
                 }
-                root.hasGpu = Object.keys(clients).length > 0;
 
                 const last = root.lastGpu;
                 if (last) {
