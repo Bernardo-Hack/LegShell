@@ -1,0 +1,109 @@
+pragma Singleton
+
+import Quickshell
+import Quickshell.Io
+import QtQuick
+import qs.theme
+import "../theme/AppTemplates.js" as Templates
+
+// Makes OTHER apps follow the shell's theme: whenever the colors change, it
+// rewrites their color files (built in theme/AppTemplates.js):
+//
+//   GTK 3 / 4   ~/.config/gtk-3.0/quickshell.css, gtk-4.0/quickshell.css   (imported by gtk.css)
+//   kitty       ~/.config/kitty/themes/quickshell.conf                       (include in kitty.conf)
+//   alacritty   ~/.config/alacritty/themes/quickshell.toml                   (import in alacritty.toml)
+//   btop        ~/.config/btop/themes/quickshell.theme                       (color_theme in btop.conf)
+//   Qt          ~/.config/qt6ct/colors/quickshell.conf                       (color_scheme_path in qt6ct.conf)
+//   KDE apps    ~/.local/share/color-schemes/quickshell.colors + the color sections of kdeglobals
+//
+// Live: kitty (gets SIGUSR1) and alacritty (watches the file). The others pick
+// the colors up when reopened. Dark/light also goes to gsettings (color-scheme,
+// gtk-theme), which GTK apps, the portals and browsers follow.
+//
+// Terminal colors: with a palette, the palette's own terminal colors; with the
+// wallpaper, real red/green/yellow... tinted towards the theme (Templates.terminalFrom).
+Singleton {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property bool dark: ColorScheme.settings.mode !== "light"
+
+    readonly property var terminal: {
+        const fromPalette = ColorScheme.settings.source === "palette"
+            ? ColorScheme.paletteData?.[ColorScheme.settings.mode]?.terminal : null;
+        return fromPalette?.normal ? fromPalette : Templates.terminalFrom(ColorScheme.colors, dark);
+    }
+
+    // Colors change in bursts (a new wallpaper: matugen, then the cache...):
+    // write once things settle.
+    Timer {
+        id: writeLater
+        interval: 600
+        onTriggered: root.writeAll()
+    }
+    Connections {
+        target: ColorScheme
+        function onColorsChanged() { writeLater.restart(); }
+    }
+    onTerminalChanged: writeLater.restart()
+    Component.onCompleted: writeLater.restart()
+
+    // ===== The files =====
+    component Target: FileView {
+        blockLoading: true    // text() must be ready to compare
+        printErrors: false    // missing = written for the first time
+        atomicWrites: true
+    }
+
+    Target { id: gtk3;      path: root.home + "/.config/gtk-3.0/quickshell.css" }
+    Target { id: gtk4;      path: root.home + "/.config/gtk-4.0/quickshell.css" }
+    Target { id: kitty;     path: root.home + "/.config/kitty/themes/quickshell.conf" }
+    Target { id: alacritty; path: root.home + "/.config/alacritty/themes/quickshell.toml" }
+    Target { id: btop;      path: root.home + "/.config/btop/themes/quickshell.theme" }
+    Target { id: qt;        path: root.home + "/.config/qt6ct/colors/quickshell.conf" }
+    Target { id: kdeScheme; path: root.home + "/.local/share/color-schemes/quickshell.colors" }
+    Target { id: kdeglobals; path: root.home + "/.config/kdeglobals" }
+
+    // Writes only what changed (true = it did write)
+    function put(file, text: string): bool {
+        if (file.text() === text) return false;
+        file.setText(text);
+        return true;
+    }
+
+    property string appliedMode: ""
+
+    function writeAll() {
+        const c = ColorScheme.colors;
+        const t = terminal;
+        if (!c?.primary || !t?.normal) return;
+
+        put(gtk3, Templates.gtk(c, 3));
+        put(gtk4, Templates.gtk(c, 4));
+        put(alacritty, Templates.alacritty(c, t));
+        put(btop, Templates.btop(c, t));
+        put(qt, Templates.qt(c, dark));
+        put(kdeScheme, Templates.kdeScheme(c, dark));
+        kdeglobals.reload();   // other programs write it too: start from what's there now
+        put(kdeglobals, Templates.kdeglobals(kdeglobals.text(), c, dark));
+
+        // kitty re-reads its config (and the include) on SIGUSR1
+        if (put(kitty, Templates.kitty(c, t)))
+            Quickshell.execDetached(["pkill", "-USR1", "-x", "kitty"]);
+
+        // Dark / light for GTK, the portals (browsers, Electron) and libadwaita
+        const mode = dark ? "dark" : "light";
+        if (mode !== appliedMode) {
+            appliedMode = mode;
+            Quickshell.execDetached(["sh", "-c",
+                `gsettings set org.gnome.desktop.interface color-scheme prefer-${mode};`
+                + `gsettings set org.gnome.desktop.interface gtk-theme ${dark ? "adw-gtk3-dark" : "adw-gtk3"}`]);
+        }
+    }
+
+    // qs ipc call appthemes apply   → rewrites everything now
+    IpcHandler {
+        target: "appthemes"
+        function apply(): void { root.writeAll(); }
+    }
+}

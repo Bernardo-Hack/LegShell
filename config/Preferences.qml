@@ -15,12 +15,31 @@ import QtQuick
 Singleton {
     id: root
 
+    // ===== Login screen mode (greeter.qml) =====
+    // The greeter runs as the "greeter" user, who can't read your home: it gets
+    // your look from greeterDir/appearance.json instead, which your session
+    // keeps up to date (services/GreeterSync.qml). Read-only there.
+    readonly property bool greeter: Quickshell.env("QS_GREETER") === "1"
+    readonly property string greeterDir: Quickshell.env("QS_GREETER_DIR") || "/var/lib/qs-greeter"
+
+    FileView {
+        id: appearanceFile
+        path: root.greeter ? root.greeterDir + "/appearance.json" : ""
+        blockLoading: true
+        printErrors: false
+    }
+    // { user, language, radius, opacity, mode, colors: {...}, wallpaper: "file name" }
+    readonly property var appearance: {
+        if (!greeter) return null;
+        try { return JSON.parse(appearanceFile.text()); } catch (e) { return {}; }
+    }
+
     // Interface language: "pt" (Português do Brasil) or "en" (English). See I18n.qml.
-    readonly property string language: adapter.language
+    readonly property string language: appearance?.language ?? adapter.language
 
     // Corner radius in px for the "large" corners (panels, launcher, bar).
     // The smaller ones and the pills follow it (see Theme.radius).
-    readonly property int radius: adapter.radius
+    readonly property int radius: appearance?.radius ?? adapter.radius
     readonly property int maxRadius: 24
 
     // Folder the Configurações → Wallpaper page lists images from (searched
@@ -29,7 +48,7 @@ Singleton {
 
     // Opacity of the bar and panel backgrounds: 1 = solid, minOpacity = most
     // see-through. Applied through Theme.colors.panel. (Text and icons stay solid.)
-    readonly property real opacity: adapter.opacity
+    readonly property real opacity: appearance?.opacity ?? adapter.opacity
     readonly property real minOpacity: 0.3
 
     function setLanguage(code: string) {

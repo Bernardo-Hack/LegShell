@@ -7,8 +7,13 @@ import Quickshell
 import qs.bar
 import qs.panels
 import qs.wallpaper
+import qs.services
 
 ShellRoot {
+    // Services nothing on screen uses: a singleton only starts once something
+    // mentions it, so they're mentioned here.
+    readonly property var backgroundServices: [AppThemes, GreeterSync]
+
     Wallpaper {}
     Bar {}
     SessionMenu {}
@@ -18,4 +23,5 @@ ShellRoot {
     ScreenshotOverlay {}
     WindowSwitcher {}
     LockScreen {}
+    PolkitDialog {}
 }

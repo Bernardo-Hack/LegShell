@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.config
 
 // Brightness of EXTERNAL monitors, through DDC/CI (ddcutil): the computer talks
 // to the monitor over the video cable, as if you pressed its own buttons.
@@ -96,6 +97,18 @@ Singleton {
         if (m) set(connector, m.value + step * m.max / 100);
     }
 
+    // Brightness keys: every monitor ±step %, with an OSD (average of the monitors)
+    function step(percent: int) {
+        const ready = monitors.filter(m => m.ready);
+        if (ready.length === 0) return;
+        ready.forEach(m => change(m.connector, percent));
+        // (re-read: change() replaced the entries with the new values)
+        const now = monitors.filter(m => m.ready);
+        const avg = now.reduce((sum, m) => sum + m.value / m.max, 0) / now.length;
+        const icon = avg < 0.34 ? "sun-dim" : avg < 0.67 ? "sun-medium" : "sun";
+        Osd.show(icon, `${Math.round(avg * 100)}%`, avg, false, I18n.t("Brilho"));
+    }
+
     function setAll(value: int) {
         monitors.forEach(m => set(m.connector, value));
     }
@@ -134,8 +147,8 @@ Singleton {
             root.monitors.forEach(m => root.set(m.connector, percent * m.max / 100));
             return "ok";
         }
-        function up(): void { root.monitors.forEach(m => root.change(m.connector, 10)); }
-        function down(): void { root.monitors.forEach(m => root.change(m.connector, -10)); }
+        function up(): void { root.step(10); }
+        function down(): void { root.step(-10); }
         function get(): string {
             return root.monitors.map(m => `${m.connector}: ${Math.round(m.value * 100 / m.max)}%`).join("\n");
         }

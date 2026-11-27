@@ -1,7 +1,8 @@
 # Quickshell: instalação num computador novo
 
-Barra, menu de sessão, notificações, OSD e launcher (apps, clipboard e notificações)
-feitos em [Quickshell](https://quickshell.org) para **Hyprland**.
+Barra, launcher, notificações, OSD, prints, bloqueio de tela, **tela de login**,
+agente de senha (polkit) e as cores dos outros apps, feitos em
+[Quickshell](https://quickshell.org) para **Hyprland**. Substitui o Noctalia por completo.
 
 Testado com: **CachyOS/Arch**, **Hyprland 0.57.2 (config em Lua)**, **Quickshell 0.3.2**.
 
@@ -38,7 +39,9 @@ launcher; o pacote já instala a regra de udev que libera o `/dev/i2c-*`),
 `hyprsunset` (luz noturna na seção Hardware), `bluez` + `bluez-utils` (Bluetooth na seção Hardware, com
 `systemctl enable --now bluetooth`), `matugen` (cores geradas a partir do wallpaper; sem ele, só as paletas
 manuais funcionam — veja "Tema e cores" na seção 6), `libnotify` (`notify-send`,
-pra testar notificações), `python` + `npm` (só pra atualizar o Lucide; veja a seção 9).
+pra testar notificações), `python` + `npm` (só pra atualizar o Lucide; veja a seção 9),
+`greetd` + `rsync` (tela de login, seção 6), `adw-gtk3` + `qt6ct` (os apps GTK/Qt
+seguirem as cores do tema, seção 6).
 
 ---
 
@@ -127,6 +130,7 @@ local launcherTabs = {
     { mainMod .. " + Space", "all" },
     { mainMod .. " + D",     "apps" },
     { mainMod .. " + V",     "clipboard" },
+    { mainMod .. " + period", "emoji" },
     { mainMod .. " + N",     "notifications" },
     { mainMod .. " + X",     "hardware" },
     { mainMod .. " + Z",     "settings" },
@@ -172,6 +176,8 @@ hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("qs ipc call mic toggleMute"),  
 hl.bind("XF86AudioPlay",        hl.dsp.exec_cmd("qs ipc call media toggle"),   { locked = true })
 hl.bind("XF86AudioNext",        hl.dsp.exec_cmd("qs ipc call media next"),     { locked = true })
 hl.bind("XF86AudioPrev",        hl.dsp.exec_cmd("qs ipc call media previous"), { locked = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("qs ipc call brightness up"),   { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("qs ipc call brightness down"), { locked = true, repeating = true })
 ```
 
 ### 3.3 Blur atrás da barra e dos painéis (opcional)
@@ -196,19 +202,27 @@ A **força** do desfoque é a global do Hyprland (`decoration.blur.size` /
 
 ## 4. Se o Noctalia também estiver instalado
 
-As duas shells convivem, com um cuidado:
+Esta shell faz tudo o que o Noctalia fazia, então **não rode os dois juntos**.
+Só um programa por vez pode ser servidor de notificações, agente de polkit e
+"watcher" da bandeja; o primeiro a abrir fica com eles.
 
-1. **Notificações**: só um programa pode ser o servidor de notificações.
-   Desligue o do Noctalia:
+Pra trocar de vez:
+
+1. Tire o `noctalia` do autostart do Hyprland (`autostart.lua`). A shell sobe
+   pelo serviço do systemd (seção 3.1).
+2. Desligue o que ele registra, pro caso de abri-lo à mão:
    ```sh
    noctalia msg config-set notification.enable_daemon false
+   noctalia msg config-set shell.polkit_agent false
    ```
-   (pra voltar: `... true`). O Quickshell assume sozinho quando o outro sai.
+   (pra voltar: `... true`).
+3. Aponte os apps pros arquivos de cor desta shell (`quickshell.*` em vez de
+   `noctalia.*`; veja "Cores dos outros apps" na seção 6).
+4. Tela de login: veja "Tela de login" na seção 6 (o `noctalia-greeter` pode
+   ficar instalado como reserva).
 
-Os dois também guardam histórico do clipboard ao mesmo tempo (inofensivo, só duplicado).
-
-O **wallpaper** também é desenhado pelos dois. O do Quickshell fica por cima
-(nasce depois), então o do Noctalia não aparece. É só memória gasta em dobro, não conflito.
+Pra voltar ao Noctalia: rode `noctalia` (ou devolva a linha do autostart) e
+pare esta shell (`systemctl --user stop quickshell`).
 
 ---
 
@@ -256,7 +270,7 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 
 | Tecla | Faz |
 |---|---|
-| `Super+Space` / `D` / `V` / `N` / `X` / `Z` / `A` | Todos / Apps / Clipboard / Notificações / Hardware / Configurações / Mídia — a tecla está escrita em cada aba (no topo). Já na aba, fecha |
+| `Super+Space` / `D` / `V` / `.` / `N` / `X` / `Z` / `A` | Todos / Apps / Clipboard / Emojis / Notificações / Hardware / Configurações / Mídia — a tecla está escrita em cada aba (no topo). Já na aba, fecha |
 | `←` / `→` | seção anterior/próxima |
 | `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | navega na lista |
 | `Enter` | ação do item (tabela abaixo) |
@@ -271,6 +285,7 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 |---|---|---|
 | Apps | abre o app (os mais usados sobem na lista) | (igual ao Enter) |
 | Clipboard | **só copia** | copia **e cola** na janela de antes (`Ctrl+Shift+V` em terminais) |
+| Emojis | **cola** o emoji na janela de antes | só copia |
 | Notificações | abre (ação padrão do app) e dispensa | (igual ao Enter) |
 | Mídia | tocar/pausar; **o launcher continua aberto** | próxima faixa |
 | Hardware / Configurações | usa o controle selecionado na página (abaixo); **o launcher continua aberto** | Hardware, áudio: muda/desmuta; Configurações, opções: volta uma |
@@ -449,6 +464,60 @@ ou reiniciar com a tela bloqueada, ela volta bloqueada (o arquivo
 > Hyprland, basta ir pra um terminal (`Ctrl+Alt+F3`), entrar e rodar
 > `systemctl --user restart quickshell`: a shell volta e reassume o bloqueio.
 
+### Senha de administrador (polkit)
+
+Quando um app pede permissão de administrador (montar um disco, `pkexec`,
+mudar uma configuração do sistema), a shell mostra um diálogo de senha no meio
+da tela, no mesmo estilo da tela de bloqueio. `Enter` autentica, `Esc` recusa.
+Testar: `pkexec true`.
+
+Só um agente por sessão: se outro já estiver registrado (o do Noctalia, por
+exemplo), o desta shell não consegue e o log avisa *"An authentication agent
+already exists"*.
+
+### Tela de login (greetd)
+
+A mesma tela do bloqueio, servindo de tela de login. Tem também o usuário
+(editável: clique nele ou `Shift+Tab`), a sessão a iniciar (clique pra trocar;
+ela lembra a última) e os botões de reiniciar e desligar. Ela fica com a sua
+aparência: cores, wallpaper, cantos e idioma são copiados sozinhos pra
+`/var/lib/qs-greeter`, porque o usuário `greeter` não lê a sua home.
+
+Como funciona: o `greetd` roda `greeter/session.sh` como usuário `greeter`. Ele
+abre um Hyprland mínimo (`greeter/hyprland.lua`, com cópia do seu
+`monitors.lua`), que roda `greeter.qml`. Com a senha certa, ela esmaece e inicia
+a sessão escolhida (`/usr/share/wayland-sessions`).
+
+**Testar antes, sem instalar nada** (confere a senha de verdade, não inicia
+nada; `Esc` fecha):
+
+```sh
+qs -p ~/.config/quickshell/greeter.qml
+```
+
+**Instalar** (precisa de `greetd` já sendo o gerenciador de login):
+
+```sh
+sudo ~/.config/quickshell/greeter/install.sh          # cria /var/lib/qs-greeter
+~/.config/quickshell/greeter/update.sh                # copia a shell pra lá (sem sudo)
+sudo ~/.config/quickshell/greeter/install.sh enable   # o greetd passa a usar
+```
+
+O greetd só lê a configuração quando inicia, então vale depois de **reiniciar o
+PC**. Sair da sessão não basta: ele reabre a tela de login antiga, que está na
+memória. **Não reinicie o `greetd` de dentro da sessão gráfica**: isso a derruba. Depois de mexer no código da
+shell, rode o `update.sh` de novo pra tela de login receber as mudanças. A
+aparência não precisa disso.
+
+**Se a tela de login não abrir**: `Ctrl+Alt+F2`, entre pelo terminal e rode
+
+```sh
+sudo ~/.config/quickshell/greeter/install.sh disable && sudo systemctl restart greetd
+```
+
+O `disable` volta o `/etc/greetd/config.toml` que estava antes. Os logs da tela
+de login ficam em `journalctl -t qs-greeter`.
+
 ### Prints (`Print`)
 
 Feitos pela própria shell (sem Noctalia, grim ou slurp). Ao apertar `Print`, as
@@ -504,6 +573,26 @@ Nomes de cores: `primary`, `secondary`, `tertiary`, `error`, `surface`,
 `surfaceVariant`, `outline`, `shadow`, `hover` e as versões `...Text` (a cor do
 texto/ícone **em cima** daquela cor, ex.: `primaryText`).
 
+### Cores dos outros apps
+
+Sempre que o tema muda (paleta, wallpaper, escuro/claro, cor forçada), a shell
+regrava os arquivos de cor dos outros apps:
+
+| App | Arquivo | Pra ele usar |
+|---|---|---|
+| GTK 3 / 4 (com o tema `adw-gtk3`) | `~/.config/gtk-3.0/quickshell.css`, `gtk-4.0/quickshell.css` | `@import url("quickshell.css");` no `gtk.css` de cada pasta |
+| kitty | `~/.config/kitty/themes/quickshell.conf` | `include themes/quickshell.conf` no `kitty.conf` |
+| alacritty | `~/.config/alacritty/themes/quickshell.toml` | `import = ["~/.config/alacritty/themes/quickshell.toml"]` |
+| btop | `~/.config/btop/themes/quickshell.theme` | `color_theme = "quickshell"` no `btop.conf` |
+| Qt (qt6ct) | `~/.config/qt6ct/colors/quickshell.conf` | `color_scheme_path=` e `custom_palette=true` no `qt6ct.conf` |
+| Apps KDE | `~/.local/share/color-schemes/quickshell.colors` | a shell já põe as cores no `kdeglobals` |
+
+O kitty e o alacritty trocam na hora; os outros, ao reabrir o app. O escuro/claro
+também vai pro `gsettings` (`color-scheme` e `gtk-theme`), que navegadores e apps
+GTK seguem. As 16 cores do terminal vêm da paleta (as paletas trazem as delas);
+com o wallpaper, são vermelho, verde, amarelo, azul etc. puxados um pouco pro tom
+do tema. Os modelos ficam em `theme/AppTemplates.js`.
+
 ---
 
 ## 7. Comandos de IPC (pra atalhos)
@@ -522,7 +611,7 @@ shell que está rodando: `qs ipc show`.
 |---|---|---|
 | `launcher` | `toggle` / `open` / `close` | abre/fecha o launcher (seção Todos) |
 | | `toggleSection <seção>` | abre numa seção; se já está aberto **nela**, fecha (é o que as teclas das abas chamam) |
-| | `openSection <seção>` | só abre numa seção. Seções: `all`, `apps`, `clipboard`, `notifications`, `hardware`, `settings`, `media` |
+| | `openSection <seção>` | só abre numa seção. Seções: `all`, `apps`, `clipboard`, `emoji`, `notifications`, `hardware`, `settings`, `media` |
 | `clipboard` | `remove <id>` | apaga um item do histórico (o id vem do `list`) |
 | | `clear` | apaga **todo** o histórico (`cliphist wipe`, sem volta) |
 | | `list` | `id` e prévia de cada item, do mais novo pro mais velho |
@@ -568,12 +657,13 @@ shell que está rodando: `qs ipc show`.
 | | `up` / `down` | perfil seguinte / anterior (para nas pontas) |
 | | `get` | perfil atual (e se o desempenho está sendo reduzido) |
 | `brightness` | `set <0-100>` | brilho de todos os monitores |
-| | `up` / `down` | ±10% (pra teclas de brilho) |
+| | `up` / `down` | ±10% em todos, com OSD (pras teclas de brilho) |
 | | `get` | brilho de cada monitor |
 | `nightlight` | `setMode on` / `off` / `auto` | ligada / desligada / automática (por horário) |
 | | `toggle` | acende se apagada, apaga se acesa (pra um atalho) |
 | | `setTemperature <2500-6000>` | temperatura, em K |
 | | `get` | modo, se está ativa, temperatura e horário |
+| `appthemes` | `apply` | regrava agora os arquivos de cor dos outros apps |
 
 ---
 

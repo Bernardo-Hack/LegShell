@@ -492,7 +492,8 @@ ColumnLayout {
             // The palette's colors in the current mode (dark/light)
             property var colors: ({})
             FileView {
-                path: Quickshell.shellPath(`theme/palettes/${pal.row?.name ?? ""}.json`)
+                // (no name yet while the row is being created: read nothing)
+                path: pal.row?.name ? Quickshell.shellPath(`theme/palettes/${pal.row.name}.json`) : ""
                 onLoaded: {
                     try {
                         pal.colors = JSON.parse(text())[ColorScheme.settings.mode] ?? {};

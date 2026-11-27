@@ -26,6 +26,7 @@ Singleton {
         id: marker
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/qs-locked"
         blockLoading: true
+        printErrors: false   // not existing = not locked: nothing to warn about
     }
 
     property bool locked: marker.text().trim() === "locked"

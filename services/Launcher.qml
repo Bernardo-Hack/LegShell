@@ -25,6 +25,7 @@ Singleton {
     readonly property list<Provider> providers: [
         AppsProvider {},
         ClipboardProvider {},
+        EmojiProvider {},
         NotificationsProvider {},
         HardwareProvider {},
         SettingsProvider {},

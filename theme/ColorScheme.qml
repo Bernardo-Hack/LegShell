@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import Qt.labs.folderlistmodel
+import qs.config
 
 // Where the theme colors come from. Theme.qml only reads `colors` from here.
 //
@@ -253,7 +254,15 @@ Singleton {
     readonly property var baseColors: settings.source === "wallpaper" && wallpaperReady
         ? wallpaperColors : paletteColors
 
-    readonly property var colors: Object.assign({}, fallback, baseColors, settings.overrides)
+    readonly property var colors: Preferences.greeter
+        // Login screen: the colors your session synced (config/Preferences.qml)
+        ? Object.assign({}, fallback, Preferences.appearance?.colors ?? {})
+        : Object.assign({}, fallback, baseColors, settings.overrides)
+
+    // The wallpaper image to show (the login screen gets a copy of yours)
+    readonly property string wallpaperPath: Preferences.greeter
+        ? (Preferences.appearance?.wallpaper ? `${Preferences.greeterDir}/${Preferences.appearance.wallpaper}` : "")
+        : settings.wallpaper
 
     // ===== Actions (used by the IPC below) =====
     function validColor(value: string): bool {

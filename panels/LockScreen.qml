@@ -18,6 +18,7 @@ Scope {
             color: "transparent"
             LockContent {
                 anchors.fill: parent
+                auth: Lock
             }
         }
     }
@@ -41,6 +42,7 @@ Scope {
 
             LockContent {
                 anchors.fill: parent
+                auth: Lock
                 preview: true
             }
         }

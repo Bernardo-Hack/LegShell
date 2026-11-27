@@ -79,15 +79,25 @@ Singleton {
     // The sleep gives the launcher time to close and focus to return to the window.
     function paste(id: string) {
         if (!valid(id)) return;
-        const lua = `
-            local w = hl.get_active_window()
-            local c = string.lower(w and w.class or "")
-            local terms = { "kitty", "alacritty", "foot", "wezterm", "ghostty", "konsole", "terminal" }
-            local isTerm = false
-            for _, t in ipairs(terms) do if string.find(c, t, 1, true) then isTerm = true end end
-            hl.dispatch(hl.dsp.send_shortcut({ mods = isTerm and "CTRL SHIFT" or "CTRL", key = "V" }))`;
-        Quickshell.execDetached([...ownScope, "sh", "-c", 'cliphist decode "$1" | wl-copy && sleep 0.3 && hyprctl eval "$2"', "sh", id, lua]);
+        Quickshell.execDetached([...ownScope, "sh", "-c", 'cliphist decode "$1" | wl-copy && sleep 0.3 && hyprctl eval "$2"', "sh", id, pasteLua]);
     }
+
+    // Any text (e.g. an emoji): copy it, or copy it and paste it into the window
+    function copyText(text: string) {
+        Quickshell.execDetached([...ownScope, "wl-copy", "--", text]);
+    }
+    function pasteText(text: string) {
+        Quickshell.execDetached([...ownScope, "sh", "-c", 'wl-copy -- "$1" && sleep 0.3 && hyprctl eval "$2"', "sh", text, pasteLua]);
+    }
+
+    // Lua for Hyprland: Ctrl+V on the focused window (Ctrl+Shift+V in terminals)
+    readonly property string pasteLua: `
+        local w = hl.get_active_window()
+        local c = string.lower(w and w.class or "")
+        local terms = { "kitty", "alacritty", "foot", "wezterm", "ghostty", "konsole", "terminal" }
+        local isTerm = false
+        for _, t in ipairs(terms) do if string.find(c, t, 1, true) then isTerm = true end end
+        hl.dispatch(hl.dsp.send_shortcut({ mods = isTerm and "CTRL SHIFT" or "CTRL", key = "V" }))`
 
     function remove(id: string) {
         if (!valid(id)) return;

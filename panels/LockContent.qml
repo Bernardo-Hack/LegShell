@@ -7,21 +7,27 @@ import qs.theme
 import qs.components
 import qs.services
 
-// What the lock screen shows (on every monitor): the blurred wallpaper, the time
-// and date, the user and the password field. Used by the real lock
-// (WlSessionLockSurface) and by the preview window — see panels/LockScreen.qml.
+// What the lock screen AND the login screen show (on every monitor): the blurred
+// wallpaper, the time and date, the user and the password field.
+//   lock:  panels/LockScreen.qml, auth = Lock      (services/Lock.qml)
+//   login: greeter.qml,           auth = Greeter   (services/Greeter.qml), greeter = true
+// "auth" is the logic behind it; both have the same properties and functions
+// (password, error, checking, unlocking, fadeDuration, user, submit(), closePreview()).
 Item {
     id: root
 
+    required property var auth
     property bool preview: false
+    // Login screen: the user can be changed, plus session picker and power buttons
+    property bool greeter: false
 
     // Fades in over the desktop when it appears, and out (revealing it) when the
     // password is accepted. Needs Hyprland's misc.session_lock_xray = true, so
     // the desktop is still drawn under the lock screen.
     property bool revealed: false
     Component.onCompleted: revealed = true
-    opacity: revealed && !Lock.unlocking ? 1 : 0
-    Behavior on opacity { Anim { duration: Lock.fadeDuration } }
+    opacity: revealed && !auth.unlocking ? 1 : 0
+    Behavior on opacity { Anim { duration: root.auth.fadeDuration } }
 
     // ===== Background: the wallpaper, blurred and darkened =====
     Rectangle {
@@ -31,7 +37,7 @@ Item {
     Image {
         id: wallpaper
         anchors.fill: parent
-        source: ColorScheme.settings.wallpaper ? "file://" + ColorScheme.settings.wallpaper : ""
+        source: ColorScheme.wallpaperPath ? "file://" + ColorScheme.wallpaperPath : ""
         sourceSize: Qt.size(width / 2, height / 2)   // it gets blurred anyway: half size is plenty
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
@@ -58,8 +64,8 @@ Item {
         spacing: Theme.spacing.md
 
         // Grows in a little on the way in, and keeps growing as it fades out
-        scale: !root.revealed ? 0.97 : Lock.unlocking ? 1.04 : 1
-        Behavior on scale { Anim { duration: Lock.fadeDuration } }
+        scale: !root.revealed ? 0.97 : root.auth.unlocking ? 1.04 : 1
+        Behavior on scale { Anim { duration: root.auth.fadeDuration } }
 
         BarText {
             Layout.alignment: Qt.AlignHCenter
@@ -90,15 +96,37 @@ Item {
 
             BarText {
                 anchors.centerIn: parent
-                text: (Lock.user.charAt(0) || "?").toUpperCase()
+                text: (root.auth.user.charAt(0) || "?").toUpperCase()
                 font.pixelSize: 32
                 color: Theme.colors.primaryText
             }
         }
-        BarText {
+
+        // User name. On the login screen it can be edited (click or Shift+Tab)
+        TextInput {
+            id: userField
             Layout.alignment: Qt.AlignHCenter
-            text: Lock.user
+            Layout.minimumWidth: 120
+            horizontalAlignment: TextInput.AlignHCenter
+            readOnly: !root.greeter
+            activeFocusOnPress: root.greeter
+            text: root.auth.user
+            onTextEdited: root.auth.user = text.trim()
             color: "white"
+            font.family: Theme.font.family
+            font.pixelSize: Theme.font.size.normal
+            font.bold: true
+            KeyNavigation.tab: field
+            Keys.onReturnPressed: field.forceActiveFocus()
+            Keys.onEnterPressed: field.forceActiveFocus()
+
+            // Underline while editing
+            Rectangle {
+                anchors { left: parent.left; right: parent.right; top: parent.bottom; topMargin: 2 }
+                height: 1
+                color: Qt.alpha("white", 0.6)
+                visible: userField.activeFocus
+            }
         }
 
         // Password
@@ -109,7 +137,7 @@ Item {
             radius: Theme.radius.pill(height)
             color: Qt.alpha(Theme.colors.surface, 0.85)
             border.width: 1
-            border.color: Lock.error ? Theme.colors.error
+            border.color: root.auth.error ? Theme.colors.error
                         : field.activeFocus ? Qt.alpha(Theme.colors.primary, 0.8)
                         : Qt.alpha(Theme.colors.outline, 0.5)
             Behavior on border.color { ColorAnim {} }
@@ -119,7 +147,7 @@ Item {
                 spacing: Theme.spacing.md
 
                 Icon {
-                    name: Lock.checking ? "lock-keyhole" : "lock"
+                    name: root.auth.checking ? "lock-keyhole" : "lock"
                     color: Theme.colors.surfaceVariantText
                 }
 
@@ -129,20 +157,21 @@ Item {
                     focus: true
                     echoMode: TextInput.Password
                     passwordCharacter: "●"
-                    enabled: !Lock.checking
+                    enabled: !root.auth.checking
                     color: Theme.colors.surfaceText
                     font.family: Theme.font.family
                     font.pixelSize: Theme.font.size.large
                     clip: true
+                    KeyNavigation.backtab: root.greeter ? userField : null
 
                     // Every monitor's field shows (and edits) the same password
-                    text: Lock.password
-                    onTextEdited: Lock.password = text
+                    text: root.auth.password
+                    onTextEdited: root.auth.password = text
 
                     BarText {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: field.text === ""
-                        text: Lock.checking ? I18n.t("Verificando…") : I18n.t("Senha")
+                        text: root.auth.checking ? I18n.t("Verificando…") : I18n.t("Senha")
                         bold: false
                         font.pixelSize: Theme.font.size.large
                         color: Theme.colors.outline
@@ -150,11 +179,11 @@ Item {
 
                     Keys.onPressed: event => {
                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                            Lock.submit();
+                            root.auth.submit();
                         } else if (event.key === Qt.Key_Escape) {
-                            // Preview: Esc closes it. Locked: Esc only clears the field.
-                            if (root.preview) Lock.closePreview();
-                            else Lock.password = "";
+                            // Preview: Esc closes it. Otherwise Esc only clears the field.
+                            if (root.preview) root.auth.closePreview();
+                            else root.auth.password = "";
                         } else {
                             return;
                         }
@@ -165,8 +194,8 @@ Item {
                 // Same as Enter
                 IconButton {
                     icon: "arrow-right"
-                    visible: Lock.password !== "" && !Lock.checking
-                    onClicked: Lock.submit()
+                    visible: root.auth.password !== "" && !root.auth.checking
+                    onClicked: root.auth.submit()
                 }
             }
         }
@@ -175,7 +204,7 @@ Item {
         BarText {
             Layout.alignment: Qt.AlignHCenter
             Layout.minimumHeight: implicitHeight
-            text: Lock.error ? Lock.error
+            text: root.auth.error ? root.auth.error
                 : KeyboardLocks.capsLock ? I18n.t("Caps Lock ativado")
                 : root.preview ? I18n.t("Pré-visualização: a senha é verificada, mas nada fica bloqueado. Esc fecha.")
                 : " "
@@ -184,7 +213,78 @@ Item {
             Layout.fillWidth: true
             bold: false
             font.pixelSize: Theme.font.size.small
-            color: Lock.error ? Theme.colors.error : Qt.alpha("white", 0.7)
+            color: root.auth.error ? Theme.colors.error : Qt.alpha("white", 0.7)
+        }
+
+        // Login screen: which session to start (click = next one)
+        Rectangle {
+            Layout.alignment: Qt.AlignHCenter
+            visible: root.greeter && root.auth.sessions.length > 0
+            implicitWidth: sessionRow.implicitWidth + Theme.spacing.lg * 2
+            implicitHeight: 32
+            radius: Theme.radius.pill(height)
+            color: sessionMouse.containsMouse ? Qt.alpha("white", 0.15) : Qt.alpha("white", 0.08)
+            Behavior on color { ColorAnim {} }
+
+            RowLayout {
+                id: sessionRow
+                anchors.centerIn: parent
+                spacing: Theme.spacing.sm
+                Icon { name: "monitor"; size: 14; color: Qt.alpha("white", 0.8) }
+                BarText {
+                    text: root.greeter ? (root.auth.session?.name ?? "") : ""
+                    bold: false
+                    font.pixelSize: Theme.font.size.small
+                    color: Qt.alpha("white", 0.8)
+                }
+                Icon {
+                    visible: root.greeter && root.auth.sessions.length > 1
+                    name: "chevrons-up-down"
+                    size: 14
+                    color: Qt.alpha("white", 0.6)
+                }
+            }
+
+            MouseArea {
+                id: sessionMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.auth.nextSession(1)
+            }
+        }
+    }
+
+    // ===== Login screen: power buttons (bottom right) =====
+    RowLayout {
+        visible: root.greeter
+        anchors { right: parent.right; bottom: parent.bottom; margins: Theme.spacing.xl * 2 }
+        spacing: Theme.spacing.md
+
+        Repeater {
+            model: [
+                { icon: "rotate-ccw", action: "reboot", label: I18n.t("Reiniciar") },
+                { icon: "power", action: "poweroff", label: I18n.t("Desligar") }
+            ]
+
+            Rectangle {
+                required property var modelData
+                implicitWidth: 44
+                implicitHeight: 44
+                radius: Theme.radius.pill(height)
+                color: powerMouse.containsMouse ? Qt.alpha("white", 0.18) : Qt.alpha("white", 0.08)
+                Behavior on color { ColorAnim {} }
+
+                Icon { anchors.centerIn: parent; name: parent.modelData.icon; color: "white" }
+
+                MouseArea {
+                    id: powerMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.auth.power(parent.modelData.action)
+                }
+            }
         }
     }
 }

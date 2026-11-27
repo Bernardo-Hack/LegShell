@@ -57,6 +57,19 @@ Singleton {
 
         // --- Apps / Clipboard / Notifications ---
         "Imagem": "Image",
+
+        // Emojis
+        "⏎ colar   ⇧⏎ copiar": "⏎ paste   ⇧⏎ copy",
+        "Pessoas": "People",
+        "Animais": "Animals",
+        "Natureza": "Nature",
+        "Comida": "Food",
+        "Atividades": "Activities",
+        "Viagem e lugares": "Travel & places",
+        "Objetos": "Objects",
+        "Símbolos": "Symbols",
+        "Bandeiras": "Flags",
+
         "Nenhuma notificação": "No notifications",
         "Notificação": "Notification",
         "Não perturbe ativado: só notificações críticas aparecem.": "Do not disturb is on: only critical notifications show up.",
@@ -225,6 +238,10 @@ Singleton {
         "Nada tocando": "Nothing playing",
         "O visualizador precisa do cava: sudo pacman -S cava": "The visualizer needs cava: sudo pacman -S cava",
 
+        // --- Polkit (admin password prompt) ---
+        "Autenticação necessária": "Authentication required",
+        "Autenticar": "Authenticate",
+
         // --- Lock screen ---
         "Senha": "Password",
         "Verificando…": "Checking…",
@@ -232,6 +249,7 @@ Singleton {
         "Senha correta": "Correct password",
         "Muitas tentativas. Espere um pouco.": "Too many attempts. Wait a little.",
         "Erro ao verificar a senha": "Couldn't check the password",
+        "Erro no login: %1": "Login error: %1",
         "Pré-visualização do bloqueio": "Lock screen preview",
         "Pré-visualização: a senha é verificada, mas nada fica bloqueado. Esc fecha.": "Preview: the password is checked, but nothing is locked. Esc closes.",
 

@@ -371,9 +371,17 @@ Scope {
                                             visible: row.iconSource !== ""
                                             source: row.iconSource
                                         }
+                                        // A character instead of an icon (emojis)
+                                        Text {
+                                            anchors.centerIn: parent
+                                            visible: text !== ""
+                                            text: row.modelData.glyph ?? ""
+                                            font.family: "Noto Color Emoji"
+                                            font.pixelSize: 22
+                                        }
                                         Icon {
                                             anchors.centerIn: parent
-                                            visible: row.iconSource === ""
+                                            visible: row.iconSource === "" && !row.modelData.glyph
                                             name: row.modelData.icon ?? ""
                                             size: 20
                                             color: Theme.colors.primary
