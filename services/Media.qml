@@ -53,6 +53,20 @@ Singleton {
         stateRequested("paused", p);
         p.pause();
     }
+    // Jumps "seconds" forward (negative = back) in the song.
+    // Players update their position with a delay: steps that come close
+    // together (scrolling) add up from the last target, not from the old position.
+    property real seekTarget: 0
+    Timer { id: seekSettle; interval: 600 }
+    function seek(seconds: real, p) {
+        p = p ?? player;
+        if (!p?.canSeek || !p.positionSupported) return;
+        const from = seekSettle.running ? seekTarget : p.position;
+        seekTarget = Math.max(0, Math.min(p.length || Infinity, from + seconds));
+        p.position = seekTarget;
+        seekSettle.restart();
+    }
+
     function next() { if (player?.canGoNext) player.next(); }
     function previous() { if (player?.canGoPrevious) player.previous(); }
 

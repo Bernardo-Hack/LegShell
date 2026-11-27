@@ -274,7 +274,7 @@ Checklist rápido:
 | Workspaces | vai pro workspace | | rolar = próximo/anterior |
 | Janela ativa | | | título comprido rola com o mouse em cima |
 | Data · ícone do launcher · relógio (centro) | o ícone abre/fecha o launcher | | |
-| Mídia | play/pause | próxima | capa da música ao lado do nome; clique do meio = anterior; some sem player aberto |
+| Mídia | play/pause | próxima | capa da música ao lado do nome; clique do meio = anterior; rolar = avança (cima) / volta (baixo) 5 s; `Shift`+rolar = próxima / anterior; some sem player aberto |
 | Bandeja | abre o app | menu do app | clique do meio = ação secundária; rolar = repassa pro app |
 | Sino | abre a seção Notificações | liga/desliga o Não perturbe | número = notificações no histórico |
 | Rede | abre o `nmtui` no kitty | | vermelho = sem conexão |

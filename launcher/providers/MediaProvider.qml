@@ -60,9 +60,7 @@ Provider {
 
     // ←/→: 10 seconds back/forward
     function adjust(item, step: int) {
-        const p = item.player;
-        if (p.canSeek && p.positionSupported)
-            p.position = Math.max(0, Math.min(p.length || Infinity, p.position + step * 10));
+        Media.seek(step * 10, item.player);
     }
 
     // ⇧↑/⇧↓: previous/next track
