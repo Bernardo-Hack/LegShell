@@ -6,6 +6,23 @@ agente de senha (polkit) e as cores dos outros apps, feitos em
 
 Testado com: **CachyOS/Arch**, **Hyprland 0.57.2 (config em Lua)**, **Quickshell 0.3.2**.
 
+### Prints
+
+| | |
+|---|---|
+| ![Launcher: Apps](docs/screenshots/launcher-apps.webp) | ![Launcher: Emojis](docs/screenshots/launcher-emoji.webp) |
+| **Launcher**: abas no topo, lista à esquerda, prévia à direita (`Super+D`) | **Emojis** (`Super+.`) |
+| ![Launcher: Hardware](docs/screenshots/launcher-hardware.webp) | ![Launcher: Configurações](docs/screenshots/launcher-settings.webp) |
+| **Hardware**: áudio, brilho, rede, Bluetooth, energia (`Super+X`) | **Configurações**: aparência, tema, wallpaper, idioma (`Super+Z`) |
+| ![Launcher: Mídia](docs/screenshots/launcher-media.webp) | ![Trocar de janela](docs/screenshots/switcher.webp) |
+| **Mídia**, com o visualizador (`Super+A`) | **Trocar de janela** em volta do cursor (`Super+Tab`) |
+| ![Menu de sessão](docs/screenshots/session.webp) | ![OSD de volume](docs/screenshots/osd.webp) |
+| **Menu de sessão** (`Super+Alt+C`) | **OSD** de volume, com o dispositivo |
+| ![Tela de bloqueio](docs/screenshots/lock.webp) | ![Tela de login](docs/screenshots/greeter.webp) |
+| **Tela de bloqueio** (`Super+L`) | **Tela de login** (greetd): sessão e botões de energia |
+
+(Os prints ficam em `docs/screenshots/`.)
+
 ---
 
 ## 1. Pacotes
