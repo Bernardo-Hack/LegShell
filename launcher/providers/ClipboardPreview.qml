@@ -71,7 +71,7 @@ Item {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.preferredHeight: visible ? clipImage.sourceSize.height : 0
+            Layout.preferredHeight: visible ? clipImage.implicitHeight : 0
             visible: root.current?.isImage ?? false
 
             Image {
@@ -80,11 +80,15 @@ Item {
                 source: root.imagePath
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
-                // sourceSize (left unset) = the file's original size.
-                // Never bigger than that: small images show at real size, without blur;
-                // big images are scaled down to fit (fillMode keeps the aspect ratio).
-                width: Math.min(parent.width, sourceSize.width)
-                height: Math.min(parent.height, sourceSize.height)
+                // Decoded at most 1200×900 (aspect ratio kept): the preview is
+                // smaller than that anyway, and a 4K screenshot at full size
+                // would take ~33 MB of memory. Smaller images load at their size.
+                sourceSize: Qt.size(1200, 900)
+                // implicitWidth/Height = the decoded size. Never shown bigger than
+                // that: small images show at real size, without blur; big ones are
+                // scaled down to fit (fillMode keeps the aspect ratio).
+                width: Math.min(parent.width, implicitWidth)
+                height: Math.min(parent.height, implicitHeight)
             }
         }
 

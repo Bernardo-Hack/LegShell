@@ -75,10 +75,13 @@ Scope {
                 source: root.source                  // first image: no fade
 
                 // After a fade, "current" takes over the new image. Once it has
-                // finished loading it, hide "next" (it's identical, so no visual change).
+                // finished loading it, hide "next" (it's identical, so no visual change)
+                // and empty it: otherwise every monitor keeps the picture decoded TWICE.
                 onStatusChanged: {
-                    if (status === Image.Ready && `${next.source}` === `${source}`)
+                    if (status === Image.Ready && `${next.source}` === `${source}`) {
                         next.opacity = 0;
+                        next.source = "";
+                    }
                 }
             }
 
