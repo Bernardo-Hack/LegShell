@@ -52,6 +52,8 @@ Scope {
                     onClicked: Launcher.toggle()
                 }
 
+                SystemStats {}
+
                 Workspaces {
                     screen: window.screen
                 }
@@ -77,8 +79,6 @@ Scope {
                 spacing: Theme.spacing.md
 
                 MediaPlayer {}
-
-                SystemStats {}
 
                 Tray {}
 
