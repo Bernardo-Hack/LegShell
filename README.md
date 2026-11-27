@@ -361,11 +361,11 @@ Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
 | **Aparência** | **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50% | — (`Shift+←/→`: cantos ±2 px, transparência ±5%) |
 | **Tema** | fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro), estilo do matugen (só com Wallpaper), e a lista das paletas com amostras de cor | opções: próxima (`Shift+←/→` também); paleta: passa a usar ela |
 | **Wallpaper** | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura | usa a imagem (se as cores vêm do wallpaper, acompanham) |
-| **Fonte** | a fonte do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam | usa a fonte |
+| **Fonte** | o **tamanho** do texto (slider de 10 a 16 px + Pequeno / Padrão (12) / Grande: a barra, as linhas e abas do launcher e os botões crescem junto) e a **fonte** do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam | usa a fonte (`Shift+←/→` no tamanho: ±1 px) |
 | **Idioma** | Português (Brasil) / English: a interface inteira troca na hora | usa o idioma |
 
 Ficam salvas em `~/.local/state/quickshell/by-shell/<hash>/preferences.json`
-(idioma, cantos, transparência, fonte, pasta de wallpapers) e `theme.json` (cores e wallpaper).
+(idioma, cantos, transparência, fonte e tamanho, pasta de wallpapers) e `theme.json` (cores e wallpaper).
 
 **Animações:** usam a **mesma curva de velocidade das janelas do Hyprland**. O
 tema lê `~/.config/hypr/config/animations.lua`, pega a curva bezier da animação
@@ -498,7 +498,7 @@ already exists"*.
 A mesma tela do bloqueio, servindo de tela de login. Tem também o usuário
 (editável: clique nele ou `Shift+Tab`), a sessão a iniciar (clique pra trocar;
 ela lembra a última) e os botões de reiniciar e desligar. Ela fica com a sua
-aparência: cores, wallpaper, cantos, fonte e idioma são copiados sozinhos pra
+aparência: cores, wallpaper, cantos, fonte, tamanho do texto e idioma são copiados sozinhos pra
 `/var/lib/qs-greeter`, porque o usuário `greeter` não lê a sua home. (Uma fonte
 instalada só na sua home, em `~/.local/share/fonts`, não chega lá: a tela de
 login usa a padrão.)
@@ -662,6 +662,7 @@ shell que está rodando: `qs ipc show`.
 | | `setTransparency <0-70>` | transparência da barra e dos painéis, em % |
 | | `setFont "<nome>"` / `resetFont` | fonte da barra e dos painéis / volta ao padrão (`Noto Sans Mono`) |
 | | `listFonts` | fontes oferecidas (o `*` é a em uso) |
+| | `setFontSize <10-16>` | tamanho do texto, em px (o pequeno e o grande acompanham, ±2) |
 | | `setWallpaperDir <pasta>` | pasta que a página Wallpaper lista |
 | | `get` | preferências atuais |
 | `volume` | `set <0-100>` | volume da saída em uso |

@@ -40,7 +40,7 @@ Singleton {
     // Anything the login screen shows → sync (once things settle)
     readonly property string signature: JSON.stringify([ColorScheme.colors, ColorScheme.settings.mode,
         ColorScheme.wallpaperPath, Preferences.language, Preferences.radius, Preferences.opacity,
-        Preferences.fontFamily])
+        Preferences.fontFamily, Preferences.fontSize])
     onSignatureChanged: if (ready) syncLater.restart()
 
     Timer {
@@ -68,6 +68,7 @@ Singleton {
             radius: Preferences.radius,
             opacity: Preferences.opacity,
             font: Preferences.fontFamily,
+            fontSize: Preferences.fontSize,
             mode: ColorScheme.settings.mode,
             colors: ColorScheme.colors,
             wallpaper: wall ? `wallpaper.${ext}` : ""

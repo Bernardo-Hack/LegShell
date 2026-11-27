@@ -61,9 +61,9 @@ PagedProvider {
                 key: "settings:font",
                 kind: "font",
                 title: I18n.t("Fonte"),
-                subtitle: Preferences.fontFamily,
+                subtitle: `${Preferences.fontFamily} · ${I18n.t("%1 px", Preferences.fontSize)}`,
                 icon: "type",
-                words: "fonte font letra tipografia typography texto text"
+                words: "fonte font letra tipografia typography texto text tamanho size"
             },
             {
                 key: "settings:language",
@@ -173,6 +173,9 @@ PagedProvider {
         });
         return [
             { key: "note:font", type: "note", title: I18n.t("Vale para a barra e os painéis. Os ícones não mudam.") },
+            { key: "label:fontsize", type: "label", title: I18n.t("Tamanho") },
+            { key: "fontsize", type: "fontsize" },
+            { key: "label:font", type: "label", title: I18n.t("Fonte") },
             row(Preferences.defaultFont),
             { key: "label:fonts", type: "label", title: I18n.t("%1 fontes instaladas", fonts.length) },
             ...fonts.map(row)
@@ -219,6 +222,7 @@ PagedProvider {
         if (!row) return;
         if (row.type === "choice") stepChoice(row, step);
         else if (row.type === "radius") Preferences.setRadius(Preferences.radius + step * 2);
+        else if (row.type === "fontsize") Preferences.setFontSize(Preferences.fontSize + step);
         // ⇧→ = MORE transparent (the slider shows transparency, not opacity)
         else if (row.type === "opacity") Preferences.setOpacity(Preferences.opacity - step * 0.05);
     }

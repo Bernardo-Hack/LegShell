@@ -35,6 +35,9 @@ RowLayout {
         source: root.iconSource
         visible: root.iconSource !== ""
         implicitSize: 16
+        // never squeezed by the layout (see the icon in panels/AppLauncher.qml)
+        Layout.minimumWidth: 16
+        Layout.minimumHeight: 16
     }
 
     // "Window" that clips the title when it is wider than maxWidth.

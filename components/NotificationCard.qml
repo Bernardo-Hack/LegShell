@@ -189,7 +189,7 @@ Rectangle {
                         required property NotificationAction modelData
 
                         implicitWidth: label.implicitWidth + Theme.spacing.lg * 2
-                        implicitHeight: 26
+                        implicitHeight: Theme.font.size.small + 16
                         radius: Theme.radius.pill(height)
                         color: actionMouse.containsMouse ? Theme.colors.hover : Theme.colors.surfaceVariant
                         Behavior on color { ColorAnim { duration: Theme.anim.fast } }

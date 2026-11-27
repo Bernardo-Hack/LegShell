@@ -153,7 +153,7 @@ Scope {
                         // Above the selection; below it when there's no room above
                         y: parent.y > 30 ? -height - 6 : parent.height + 6
                         implicitWidth: sizeText.implicitWidth + Theme.spacing.md * 2
-                        implicitHeight: 22
+                        implicitHeight: Theme.font.size.small + 12
                         radius: Theme.radius.pill(height)
                         color: Theme.colors.panel
 

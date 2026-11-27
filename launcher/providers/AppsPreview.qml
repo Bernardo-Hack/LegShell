@@ -20,6 +20,9 @@ ColumnLayout {
         visible: (entry?.iconSource ?? "") !== ""
         source: entry?.iconSource ?? ""
         implicitSize: 72
+        // never squeezed by the layout (see the icon in panels/AppLauncher.qml)
+        Layout.minimumWidth: 72
+        Layout.minimumHeight: 72
     }
 
     BarText {

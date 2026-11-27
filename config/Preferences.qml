@@ -72,6 +72,17 @@ Singleton {
             .sort((a, b) => a.localeCompare(b));
     }
 
+    // Text size: the "normal" size in px (Theme.font.size.normal); small and
+    // large follow it (±2). The bar, the launcher's rows and tabs grow with it.
+    readonly property int fontSize: appearance?.fontSize ?? adapter.fontSize
+    readonly property int defaultFontSize: 12
+    readonly property int minFontSize: 10
+    readonly property int maxFontSize: 16
+
+    function setFontSize(px: real) {
+        adapter.fontSize = Math.round(Math.max(minFontSize, Math.min(maxFontSize, px)));
+    }
+
     // "" or the default = back to the default
     function setFont(name: string): bool {
         if (!name || name === defaultFont) { adapter.fontFamily = ""; return true; }
@@ -114,11 +125,12 @@ Singleton {
             property string wallpaperDir: "/usr/share/wallpapers"
             property real opacity: 1
             property string fontFamily: ""   // "" = defaultFont
+            property int fontSize: 12
         }
     }
 
     // qs ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setFont "Open Sans"
-    //                         | resetFont | listFonts | setWallpaperDir ~/Imagens | get
+    //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens | get
     IpcHandler {
         target: "preferences"
 
@@ -152,11 +164,17 @@ Singleton {
             return "ok";
         }
         function resetFont(): void { root.setFont(""); }
+        // The "normal" text size, in px (small/large follow it)
+        function setFontSize(px: int): string {
+            if (px < root.minFontSize || px > root.maxFontSize) return `font size must be ${root.minFontSize}–${root.maxFontSize} px`;
+            root.setFontSize(px);
+            return "ok";
+        }
         function listFonts(): string {
             return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
         }
         function get(): string {
-            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily}, wallpaperDir: ${root.wallpaperDir}`;
+            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}`;
         }
     }
 }

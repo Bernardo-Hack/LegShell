@@ -85,6 +85,7 @@ ColumnLayout {
                         palette: paletteRow,
                         wallpaper: wallpaperRow,
                         font: fontRow,
+                        fontsize: fontSizeRow,
                         radius: radiusRow,
                         opacity: opacityRow,
                         temperature: temperatureRow,
@@ -591,6 +592,46 @@ ColumnLayout {
                     name: "circle-check"
                     size: 16
                     color: Theme.colors.primary
+                }
+            }
+        }
+    }
+
+    // --- fontsize: text size slider + presets ---
+    Component {
+        id: fontSizeRow
+        PageRow {
+            id: sizeItem
+            provider: root.provider
+            body: sizeBody
+
+            ColumnLayout {
+                id: sizeBody
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                spacing: Theme.spacing.sm
+
+                LevelControl {
+                    canMute: false
+                    value: (Preferences.fontSize - Preferences.minFontSize) / (Preferences.maxFontSize - Preferences.minFontSize)
+                    valueText: I18n.t("%1 px", Preferences.fontSize)
+                    onMoved: v => Preferences.setFontSize(Preferences.minFontSize + v * (Preferences.maxFontSize - Preferences.minFontSize))
+                }
+
+                RowLayout {
+                    spacing: Theme.spacing.xs
+                    Repeater {
+                        model: [
+                            { px: 11, label: I18n.t("Pequeno") },
+                            { px: 12, label: I18n.t("Padrão") },
+                            { px: 14, label: I18n.t("Grande") }
+                        ]
+                        PillButton {
+                            required property var modelData
+                            text: modelData.label
+                            accent: Preferences.fontSize === modelData.px ? Theme.colors.primary : Theme.colors.surfaceVariantText
+                            onClicked: Preferences.setFontSize(modelData.px)
+                        }
+                    }
                 }
             }
         }

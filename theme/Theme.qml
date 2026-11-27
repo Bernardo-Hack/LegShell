@@ -51,9 +51,10 @@ Singleton {
             readonly property int bold: Font.Bold
         }
         readonly property QtObject size: QtObject {
-            readonly property int small: 10
-            readonly property int normal: 12
-            readonly property int large: 14
+            // Configurações → Fonte → Tamanho (Preferences.fontSize, default 12)
+            readonly property int normal: Preferences.fontSize
+            readonly property int small: normal - 2
+            readonly property int large: normal + 2
             readonly property int icon: 16   // EVEN, same as bar.itemHeight (24): (24-16)/2 = exactly 4px on each side
         }
     }
@@ -150,9 +151,11 @@ Singleton {
 
     // Bar
     readonly property QtObject bar: QtObject {
-        readonly property int height: 30
+        readonly property int height: itemHeight + 6
         readonly property int radius: Preferences.radius   // bottom corners of the bar
         readonly property int padding: 8        // distance from the screen edges
-        readonly property int itemHeight: 24    // height of capsules and buttons
+        // Height of capsules and buttons: 24, more when the text is bigger (always
+        // even, so the 16px icons sit exactly in the middle)
+        readonly property int itemHeight: Math.max(24, 2 * Math.ceil((root.font.size.normal + 12) / 2))
     }
 }

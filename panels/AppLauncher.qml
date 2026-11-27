@@ -67,8 +67,11 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             color: "transparent"
 
-            readonly property int rowHeight: 44
-            readonly property int headerHeight: 28
+            // Grow with the text size (44 / 28 at the default 12px)
+            readonly property int rowHeight: 20 + Theme.font.size.normal * 2
+            readonly property int headerHeight: 18 + Theme.font.size.small
+            // > 1 with text bigger than the default: the launcher grows with it
+            readonly property real textScale: Math.max(1, Theme.font.size.normal / 12)
 
             // Recalculated on every keystroke, every filter change, and when the
             // sections' data changes (e.g. a new copy in the clipboard).
@@ -185,8 +188,8 @@ Scope {
                 // The height follows the content: the taller of the list and the
                 // preview, between minContent and maxContent (above that they scroll).
                 // Always centered on the screen (it grows/shrinks evenly up and down).
-                readonly property int minContent: 360   // below this, busier pages (Network, Audio...) get cramped
-                readonly property int maxContent: 440
+                readonly property int minContent: 360 * window.textScale   // below this, busier pages (Network, Audio...) get cramped
+                readonly property int maxContent: 440 * window.textScale
                 // + 2 × the preview's Layout.margins (it has a margin all around)
                 readonly property real wantedContent: Math.max(list.contentHeight,
                     (preview.item?.implicitHeight ?? 0) + Theme.spacing.sm * 2)
@@ -195,7 +198,7 @@ Scope {
                 readonly property real chrome: mainColumn.implicitHeight - resultsRow.Layout.preferredHeight + Theme.spacing.md * 2
 
                 anchors.centerIn: parent
-                width: 1040   // room for 7 tabs + the key hints
+                width: Math.round(1040 * window.textScale)   // room for the tabs + the key hints
                 height: chrome + content
                 Behavior on height { Anim { duration: Theme.anim.fast } }
                 radius: Theme.radius.lg
@@ -241,7 +244,7 @@ Scope {
                                 readonly property bool active: Launcher.filter === index
 
                                 implicitWidth: tabRow.implicitWidth + Theme.spacing.md * 2
-                                implicitHeight: 26
+                                implicitHeight: Theme.font.size.small + 16
                                 radius: Theme.radius.pill(height)
                                 color: active ? Qt.alpha(Theme.colors.primary, 0.2)
                                      : tabMouse.containsMouse ? Theme.colors.surfaceVariant
@@ -362,12 +365,19 @@ Scope {
                                     anchors { fill: parent; leftMargin: Theme.spacing.md; rightMargin: Theme.spacing.md }
                                     spacing: Theme.spacing.md
 
+                                    // Fixed 28×28: the layout must never squeeze it. A squeezed
+                                    // icon gets drawn at 1-2 px, and SVGs with filters (e.g.
+                                    // Btrfs Assistant's) then make Qt warn "requested buffer
+                                    // size is too big".
                                     Item {
                                         implicitWidth: 28
                                         implicitHeight: 28
+                                        Layout.minimumWidth: 28
+                                        Layout.minimumHeight: 28
 
                                         IconImage {
-                                            anchors.fill: parent
+                                            anchors.centerIn: parent
+                                            implicitSize: 28
                                             visible: row.iconSource !== ""
                                             source: row.iconSource
                                         }

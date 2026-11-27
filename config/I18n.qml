@@ -75,6 +75,9 @@ Singleton {
         "Vale para a barra e os painéis. Os ícones não mudam.": "Applies to the bar and panels. Icons don't change.",
         "%1 fontes instaladas": "%1 installed fonts",
         "padrão": "default",
+        "Tamanho": "Size",
+        "Pequeno": "Small",
+        "Grande": "Large",
 
         "Nenhuma notificação": "No notifications",
         "Notificação": "Notification",
