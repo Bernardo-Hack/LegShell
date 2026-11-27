@@ -41,8 +41,12 @@ Scope {
             readonly property int count: Windows.windows.length
             readonly property int itemSize: 72
             readonly property int labelWidth: 120
-            // Big enough that the icons (plus their labels) don't touch
-            readonly property real radius: Math.max(130, count * (labelWidth + Theme.spacing.sm) / (2 * Math.PI))
+            readonly property int hubWidth: 240
+            // Big enough that the icons (plus their labels) don't touch each other,
+            // and that the labels stay clear of the hub in the middle — measured at
+            // 30° from the horizontal, the tightest spot when the hub grows to 3 lines
+            readonly property real radius: Math.max((hubWidth / 2 + labelWidth / 2 + Theme.spacing.xl) / Math.cos(Math.PI / 6),
+                                                    count * (labelWidth + Theme.spacing.sm) / (2 * Math.PI))
             // Room the circle needs around its center (icon + label below it)
             readonly property real reach: radius + itemSize / 2 + 40
 
@@ -101,7 +105,7 @@ Scope {
 
                     x: window.cx - width / 2
                     y: window.cy - height / 2
-                    width: Math.min(260, window.radius * 1.4)
+                    width: window.hubWidth
                     height: hubText.implicitHeight + Theme.spacing.lg * 2
                     radius: Math.min(Theme.radius.lg * 2, height / 2)
                     color: Theme.colors.panel
