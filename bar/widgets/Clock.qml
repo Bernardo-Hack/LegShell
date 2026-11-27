@@ -8,17 +8,6 @@ RowLayout {
     spacing: Theme.spacing.sm
 
     Capsule {
-        Icon {
-            name: "calendar"
-            color: Theme.colors.primary
-        }
-
-        BarText {
-            text: Qt.formatDateTime(Time.date, "yyyy-MM-dd")
-        }
-    }
-
-    Capsule {
         BarText {
             text: Qt.formatDateTime(Time.date, "hh:mm:ss")
         }

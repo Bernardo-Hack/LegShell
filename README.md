@@ -270,7 +270,7 @@ Checklist rápido:
 
 | Item | Clique | Clique direito | Outros |
 |---|---|---|---|
-| Ícone do launcher (início) | abre/fecha o launcher | | |
+| CPU / GPU / RAM (início) | | | fica vermelho quando passa do limite |
 | Workspaces | vai pro workspace | | rolar = próximo/anterior |
 | Janela ativa | | | título comprido rola com o mouse em cima |
 | Mídia | play/pause | próxima | clique do meio = anterior; some sem player aberto |

@@ -45,13 +45,6 @@ Scope {
                 }
                 spacing: Theme.spacing.md
 
-                // Launcher
-                IconButton {
-                    icon: "layout-grid"
-                    iconColor: Theme.colors.secondary
-                    onClicked: Launcher.toggle()
-                }
-
                 SystemStats {}
 
                 Workspaces {
@@ -65,6 +58,15 @@ Scope {
             RowLayout {
                 anchors.centerIn: parent
                 spacing: Theme.spacing.md
+
+                Date {}
+
+                // Launcher
+                IconButton {
+                    icon: "layout-grid"
+                    iconColor: Theme.colors.secondary
+                    onClicked: Launcher.toggle()
+                }
 
                 Clock {}
             }
