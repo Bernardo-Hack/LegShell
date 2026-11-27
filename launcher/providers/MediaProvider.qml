@@ -8,7 +8,7 @@ import qs.services
 // "Mídia" section: the open media players (Spotify, Firefox, mpv... anything
 // that speaks MPRIS) on the left, and what's playing on the right (cover,
 // progress, controls — MediaPreview.qml).
-//   ⏎ play/pause   ⇧⏎ next track   ⇧←/⇧→ back/forward 10 s   ⇧↑/⇧↓ previous/next track
+//   ⏎ play/pause   ⇧⏎ next track   ←/→ back/forward 10 s   ⇧↑/⇧↓ previous/next track
 // Enter keeps the launcher open, so you can keep controlling it.
 Provider {
     id: root
@@ -19,7 +19,7 @@ Provider {
     shortcut: "Super+A"
     maxInAll: 2
     allNeedsQuery: true
-    hint: I18n.t("⏎ tocar/pausar   ⇧←→ 10 s   ⇧↑↓ faixa")
+    hint: I18n.t("⏎ tocar/pausar   ←→ 10 s   ⇧↑↓ faixa")
     preview: Component { MediaPreview {} }
 
     function search(text: string): var {
@@ -58,7 +58,7 @@ Provider {
         return true;   // keep the launcher open
     }
 
-    // ⇧←/⇧→: 10 seconds back/forward
+    // ←/→: 10 seconds back/forward
     function adjust(item, step: int) {
         const p = item.player;
         if (p.canSeek && p.positionSupported)

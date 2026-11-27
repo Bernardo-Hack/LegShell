@@ -60,10 +60,52 @@ Singleton {
         open = false;
     }
 
-    // ←/→: moves to the neighboring section (All → Apps → Clipboard → All...)
+    // ⇧←/⇧→: moves to the neighboring section (All → Apps → Clipboard → All...)
     function cycleFilter(step: int) {
         const total = providers.length + 1; // +1 because of "All"
         filter = (filter + step + total) % total;
+    }
+
+    // ===== The cursor =====
+    // There's ONE cursor. It's on the list (left), or — in sections with pages
+    // (Hardware, Configurações) — on a control of the selected item's page (right):
+    //   list → page: → or ⏎ (or the mouse over the page)
+    //   page → list: ← (on a control that doesn't adjust), esc, or the mouse over the list
+    // Picking another item, typing or switching tabs puts it back on the list.
+    property bool inPage: false
+    onFilterChanged: inPage = false
+
+    // The item has a page with controls to walk through
+    function hasPage(item): bool {
+        return !!item && !item.header && providers[item.providerIndex].hasPage(item);
+    }
+    function enterPage(item): bool {
+        if (!hasPage(item)) return false;
+        providers[item.providerIndex].enterPage(item);
+        inPage = true;
+        return true;
+    }
+    function leavePage() {
+        inPage = false;
+    }
+
+    // The section's keys act on the item itself when the cursor is on the list,
+    // and on the page's control when it's on the page — never on a control the
+    // cursor isn't on (e.g. ⌦ on a Hardware category doesn't forget a Wi-Fi network).
+    function actsOn(item): bool {
+        return !!item && !item.header && hasPage(item) === inPage;
+    }
+
+    // Mouse: only REAL movement moves the cursor. When the content changes
+    // under a still pointer (switched tab, typed, a page grew), Qt also reports
+    // a "move" to whatever ended up under it — but the position in the window
+    // is the same, so this returns false.
+    property var lastMouse: null
+    function pointerMoved(item: Item, x: real, y: real): bool {
+        const p = item.mapToItem(null, x, y);
+        const last = lastMouse;
+        lastMouse = p;
+        return last !== null && (p.x !== last.x || p.y !== last.y);
     }
 
     // ===== Results =====
@@ -88,18 +130,24 @@ Singleton {
         return list;
     }
 
+    // ⏎ on an item with a page (cursor on the list) = go into the page
     function activate(item, alt: bool) {
         if (!item || item.header) return;
+        if (!inPage && enterPage(item)) return;
         const keepOpen = providers[item.providerIndex].activate(item, alt) === true;
         if (!keepOpen) close();
     }
 
     function adjust(item, step: int) {
-        if (item && !item.header) providers[item.providerIndex].adjust(item, step);
+        if (actsOn(item)) providers[item.providerIndex].adjust(item, step);
+    }
+    // Only on the page: does ←/→ adjust the control the cursor is on?
+    function canAdjust(item): bool {
+        return inPage && actsOn(item) && providers[item.providerIndex].canAdjust(item);
     }
 
     function navigate(item, step: int) {
-        if (item && !item.header) providers[item.providerIndex].navigate(item, step);
+        if (actsOn(item)) providers[item.providerIndex].navigate(item, step);
     }
 
     // Shift+Delete in the current section (the launcher asks for it twice first)
@@ -115,7 +163,7 @@ Singleton {
     }
 
     function remove(item): bool {
-        if (!item || item.header) return false;
+        if (!actsOn(item)) return false;
         return providers[item.providerIndex].remove(item);
     }
 
@@ -126,6 +174,8 @@ Singleton {
     onOpenChanged: {
         // Re-reads the clipboard history on every open (cliphist.service records it)
         if (open) Clipboard.refresh();
+        inPage = false;
+        lastMouse = null;
 
         const submap = open ? "qs-launcher" : "reset";
         Quickshell.execDetached(["hyprctl", "eval", `hl.dispatch(hl.dsp.submap("${submap}"))`]);

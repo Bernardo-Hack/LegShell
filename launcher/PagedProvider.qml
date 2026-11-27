@@ -1,13 +1,16 @@
 import QtQuick
 import qs.config
+import qs.services
 
 // Base for "paged" sections (Hardware, Configurações):
 //   left list  = categories (what search() returns, each with a "kind")
 //   preview    = the category's PAGE: a list of rows (rows(kind)), drawn by PagePreview
 //
-// Keys inside the page:
-//   ⇧↑/⇧↓   pick a control (focusRow)        ⇧←/⇧→   adjust it (adjustRow)
-//   ⏎ / ⇧⏎   use it (useRow)                  ⌦        forget/delete it (forgetRow)
+// The launcher's cursor goes INTO the page with → or ⏎ (Launcher.inPage), and
+// back to the list with ← or esc. Keys inside the page:
+//   ↑/↓     pick a control (focusRow)        ←/→   adjust it (adjustRow; on a
+//   ⏎ / ⇧⏎   use it (useRow)                        control that doesn't adjust,
+//   ⌦        forget/delete it (forgetRow)          ← goes back to the list)
 //
 // A subclass fills in: search(), rows(kind) and useRow / adjustRow / forgetRow.
 // Row objects: { key, type, ...anything the page/actions need }. See PagePreview
@@ -15,7 +18,9 @@ import qs.config
 Provider {
     id: root
 
-    hint: I18n.t("⇧↑↓ controle   ⇧←→ ajustar   ⏎ usar")
+    // On the list / inside the page (the launcher's footer shows one or the other)
+    hint: I18n.t("→ entrar na página")
+    readonly property string pageHint: I18n.t("↑↓ controle   ←→ ajustar   ⏎ usar   esc voltar")
     preview: Component { PagePreview {} }
 
     // Rows of a category's page.
@@ -27,7 +32,7 @@ Provider {
     }
 
     // ===== Focus inside the page =====
-    // Index (in rows()) of the control that ⇧←→ / ⏎ act on. -1 = none.
+    // Index (in rows()) of the control that ←→ / ⏎ act on (while the cursor is in the page). -1 = none.
     property int focusRow: -1
 
     // Called by the page when the category changes: focus its first control.
@@ -35,7 +40,30 @@ Provider {
         focusRow = rows(kind).findIndex(r => focusable(r));
     }
 
-    // ⇧↑/⇧↓
+    // Row types ←/→ change (the others: ← goes back to the list)
+    function adjustable(row): bool {
+        return ["choice", "radius", "fontsize", "opacity", "audio", "brightness", "temperature", "time"].includes(row?.type);
+    }
+
+    // ===== Launcher hooks for the cursor =====
+    function hasPage(item): bool {
+        return rows(item.kind).some(r => focusable(r));
+    }
+    // Going in: stays on the control it was on (if it's still there), else the first one
+    function enterPage(item) {
+        const row = rows(item.kind)[focusRow];
+        if (!row || !focusable(row)) resetFocus(item.kind);
+    }
+    function canAdjust(item): bool {
+        return adjustable(focusedRow(item));
+    }
+    // Mouse over / click on a control: the cursor goes there
+    function focusAt(index: int) {
+        focusRow = index;
+        Launcher.inPage = true;
+    }
+
+    // ↑/↓ inside the page
     function navigate(item, step: int) {
         const list = rows(item.kind);
         const n = list.length;
@@ -58,7 +86,7 @@ Provider {
     function useRow(row, alt: bool): bool { return true; }
 
     // "choice" rows ({ kind, current, options: [{ value, label }] }): the page's
-    // buttons call setChoice; ⏎ / ⇧←→ go to the next / previous option (stepChoice).
+    // buttons call setChoice; ⏎ / ←→ go to the next / previous option (stepChoice).
     function setChoice(kind: string, value: string) {}
     function stepChoice(row, step: int) {
         const values = row.options.map(o => o.value);

@@ -33,7 +33,7 @@ Scope {
     property Component preview: null
 
     // Key hint for this section (shown in the footer).
-    // An item can bring its own with "hint" (e.g. a slider: "⇧←→ adjust").
+    // An item can bring its own with "hint" (e.g. a slider: "←→ adjust").
     property string hint: "⏎ open"
 
     // Returns the list of items matching the search. Each item is an object:
@@ -46,12 +46,18 @@ Scope {
     // anything else (or nothing) closes it.
     function activate(item, alt: bool) { return false; }
 
-    // Shift+←/→ on the selected item (step = -1 or +1): sliders and such.
+    // ←/→ on the selected item (step = -1 or +1), e.g. Mídia: ±10 s.
     function adjust(item, step: int) {}
 
-    // Shift+↑/↓ (step = -1 or +1): move between controls INSIDE the preview
-    // (sections whose preview has several controls, like Settings).
+    // ⇧↑/⇧↓ on the selected item (step = -1 or +1), e.g. Mídia: previous/next track.
     function navigate(item, step: int) {}
+
+    // Sections whose items have a PAGE of controls the cursor walks into
+    // (see PagedProvider). With a page, ↑/↓ inside it call navigate(), ←/→ call
+    // adjust() when canAdjust() says so, and ⏎ / ⌦ act on the page's control.
+    function hasPage(item): bool { return false; }
+    function enterPage(item) {}
+    function canAdjust(item): bool { return false; }
 
     // Delete: removes the selected item. Returns false if the section doesn't allow it.
     function remove(item): bool { return false; }

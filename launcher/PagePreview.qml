@@ -10,8 +10,9 @@ import qs.services
 // Page of a "paged" section (Hardware, Configurações): every control of the
 // selected category (the rows come from the provider's rows(), see PagedProvider).
 //
-// The focused control (⇧↑/⇧↓) gets a highlight; ⇧←→ and ⏎ act on it.
-// With the mouse: click a row to focus it, drag the sliders, use the buttons.
+// When the launcher's cursor is in the page (→ / ⏎ from the list), the control
+// it's on gets the highlight; ↑↓ move it, ←→ and ⏎ act on it.
+// With the mouse: move over a row to put the cursor there, drag the sliders, use the buttons.
 ColumnLayout {
     id: root
 
@@ -104,7 +105,7 @@ ColumnLayout {
             }
         }
 
-        // Keep the focused control on screen when moving with ⇧↑/⇧↓
+        // Keep the focused control on screen when moving with ↑/↓
         Connections {
             target: root.provider
             function onFocusRowChanged() {
@@ -406,7 +407,7 @@ ColumnLayout {
                             border.width: selected ? 1 : 0
                             border.color: Theme.colors.primary
                             onClicked: {
-                                root.provider.focusRow = choice.rowIndex;
+                                root.provider.focusAt(choice.rowIndex);
                                 root.provider.setChoice(choice.row.kind, modelData.value);
                             }
                         }
@@ -471,7 +472,7 @@ ColumnLayout {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                root.provider.focusRow = tiles.rowIndex;
+                                root.provider.focusAt(tiles.rowIndex);
                                 root.provider.setChoice(tiles.row.kind, tile.modelData.value);
                             }
                         }

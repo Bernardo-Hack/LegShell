@@ -12,10 +12,12 @@ import qs.config
 
 // Spotlight-style launcher.
 //   typing = searches every section     tab keys (binds.lua): Super+Space All, Super+D Apps, Super+V Clipboard...
-//   ←/→ = switch section   ↑/↓ = navigate   Enter = action   Shift+Enter = alternate action
+//   Shift+←/→ = switch section   ↑/↓ = move the cursor   Enter = action   Shift+Enter = alternate action
 //   Delete = delete the item   Shift+Delete twice = delete everything in the section
-//   Shift+↑/↓ = move between controls inside the preview   Shift+←/→ = adjust it (volume, brightness...)
-//   Esc = clears the search (or closes, if it's already empty)
+//   ONE cursor (Launcher.inPage): in sections with pages (Hardware, Configurações)
+//   → / Enter take it into the page, where ↑/↓ pick a control and ←/→ adjust it;
+//   ← (on a control that doesn't adjust) / Esc bring it back to the list.
+//   Esc = back to the list / clears the search / closes
 Scope {
     id: root
 
@@ -102,6 +104,12 @@ Scope {
                 }
             }
 
+            // ↑/↓: through the list, or through the page's controls when the cursor is there
+            function moveCursor(step: int) {
+                if (Launcher.inPage) Launcher.navigate(current, step);
+                else move(step);
+            }
+
             // Selects index i and remembers WHICH item it is (by key), so the
             // selection can follow it when the list is recalculated.
             property string selectedKey: ""
@@ -113,8 +121,6 @@ Scope {
                 onTriggered: window.removeAllArmed = false
             }
 
-            // Last mouse position in the window (null = no real movement seen yet)
-            property var lastMouse: null
             // true while the selection is "the top of the list" (just opened / switched
             // tab / typed, and not moved since): data refreshes keep it at the top
             // instead of following the old first item down (e.g. new clipboard entries).
@@ -122,8 +128,10 @@ Scope {
             property string lastQuery: ""
 
             function select(i: int) {
+                const key = results[i]?.key ?? "";
+                if (key !== selectedKey) Launcher.leavePage();   // another item: the cursor is on the list
                 list.currentIndex = i;
-                selectedKey = results[i]?.key ?? "";
+                selectedKey = key;
             }
 
             // The list changed:
@@ -135,6 +143,7 @@ Scope {
                 const query = `${Launcher.filter}|${search.text}`;
                 if (query !== lastQuery) {
                     lastQuery = query;
+                    Launcher.leavePage();
                     // Deferred too: if it ran now, the ListView would then apply the
                     // new model and shift currentIndex to "keep" the old item.
                     Qt.callLater(() => {
@@ -318,7 +327,10 @@ Scope {
                                 objectProp: "key"
                             }
 
+                            // The cursor. Hidden while it's in the page (only ONE shows).
                             highlight: Rectangle {
+                                opacity: Launcher.inPage ? 0 : 1
+                                Behavior on opacity { Anim { duration: Theme.anim.fast } }
                                 radius: Theme.radius.md
                                 color: Theme.colors.surfaceVariant
                                 border.width: 1
@@ -405,6 +417,8 @@ Scope {
                                         BarText {
                                             Layout.fillWidth: true
                                             text: row.modelData.title ?? ""
+                                            // The item whose page has the cursor: its name in the accent color
+                                            color: Launcher.inPage && row.ListView.isCurrentItem ? Theme.colors.primary : Theme.colors.surfaceText
                                             textFormat: Text.PlainText
                                             elide: Text.ElideRight
                                             maximumLineCount: 1
@@ -422,24 +436,24 @@ Scope {
                                 }
 
                                 MouseArea {
+                                    id: rowMouse
                                     anchors.fill: parent
                                     enabled: !row.isHeader
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    // Only follows the mouse when it REALLY moves. When the list changes
-                                    // under a still cursor (switched tab, typed), Qt also sends a
-                                    // "position changed" to the row that ended up under it — but the
-                                    // cursor's position in the window is the same, so it's ignored.
+                                    // Only follows the mouse when it REALLY moves (see Launcher.pointerMoved)
                                     onPositionChanged: mouse => {
-                                        const p = mapToItem(null, mouse.x, mouse.y);
-                                        const last = window.lastMouse;
-                                        window.lastMouse = p;
-                                        if (last !== null && (p.x !== last.x || p.y !== last.y)) {
+                                        if (Launcher.pointerMoved(rowMouse, mouse.x, mouse.y)) {
                                             window.select(row.index);
+                                            Launcher.leavePage();
                                             window.atTop = false;
                                         }
                                     }
-                                    onClicked: mouse => Launcher.activate(row.modelData, mouse.modifiers & Qt.ShiftModifier)
+                                    onClicked: mouse => {
+                                        window.select(row.index);
+                                        Launcher.leavePage();
+                                        Launcher.activate(row.modelData, mouse.modifiers & Qt.ShiftModifier);
+                                    }
                                 }
                             }
 
@@ -502,7 +516,9 @@ Scope {
                             elide: Text.ElideRight
                             text: window.removeAllArmed
                                 ? I18n.t("⇧⌦ de novo para apagar TUDO desta seção (esc cancela)")
-                                : I18n.t("←→ seções") + "   " + (window.current?.hint ?? window.currentProvider?.hint ?? "") + "   " + I18n.t("esc sair")
+                                : Launcher.inPage
+                                ? I18n.t("⇧←→ seções") + "   " + (window.currentProvider?.pageHint ?? "")
+                                : I18n.t("⇧←→ seções") + "   " + (window.current?.hint ?? window.currentProvider?.hint ?? "") + "   " + I18n.t("esc sair")
                             color: window.removeAllArmed ? Theme.colors.error : Theme.colors.outline
                             bold: false
                             font.pixelSize: Theme.font.size.small
@@ -549,19 +565,28 @@ Scope {
                                 Keys.onPressed: event => {
                                     const ctrl = event.modifiers & Qt.ControlModifier;
                                     const shift = event.modifiers & Qt.ShiftModifier;
+                                    const horizontal = event.key === Qt.Key_Left || event.key === Qt.Key_Right;
+                                    const step = event.key === Qt.Key_Right || event.key === Qt.Key_Down ? 1 : -1;
 
                                     if (event.key === Qt.Key_Escape && window.removeAllArmed) {
                                         window.removeAllArmed = false;   // cancels "delete everything"
                                     } else if (event.key === Qt.Key_Escape) {
-                                        if (search.text !== "") search.text = "";
+                                        if (Launcher.inPage) Launcher.leavePage();
+                                        else if (search.text !== "") search.text = "";
                                         else Launcher.close();
-                                    } else if (!shift && !ctrl && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
-                                        // ←/→ switch sections (the text cursor still moves with Home/End and the mouse)
-                                        Launcher.cycleFilter(event.key === Qt.Key_Right ? 1 : -1);
-                                    } else if (shift && !ctrl && (event.key === Qt.Key_Left || event.key === Qt.Key_Right)) {
-                                        Launcher.adjust(window.current, event.key === Qt.Key_Right ? 1 : -1);
-                                    } else if (shift && !ctrl && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
-                                        Launcher.navigate(window.current, event.key === Qt.Key_Down ? 1 : -1);
+                                    } else if (shift && !ctrl && horizontal) {
+                                        // ⇧←/⇧→ switch sections (the text cursor still moves with Home/End and the mouse)
+                                        Launcher.cycleFilter(step);
+                                    } else if (!shift && !ctrl && horizontal) {
+                                        if (Launcher.inPage) {
+                                            // In the page: adjust the control; on one that doesn't adjust, ← = back to the list
+                                            if (Launcher.canAdjust(window.current)) Launcher.adjust(window.current, step);
+                                            else if (step < 0) Launcher.leavePage();
+                                        } else if (step < 0 || !Launcher.enterPage(window.current)) {
+                                            Launcher.adjust(window.current, step);   // items without a page (Mídia: ±10 s)
+                                        }
+                                    } else if (shift && !ctrl && !Launcher.inPage && (event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
+                                        Launcher.navigate(window.current, step);   // Mídia: previous/next track
                                     } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                                         Launcher.activate(window.current, shift);
                                     } else if (shift && event.key === Qt.Key_Delete) {
@@ -580,9 +605,9 @@ Scope {
                                         // text, Delete still deletes the letter after it.)
                                         Launcher.remove(window.current);
                                     } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || (ctrl && event.key === Qt.Key_J)) {
-                                        window.move(1);
+                                        window.moveCursor(1);
                                     } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && event.key === Qt.Key_K)) {
-                                        window.move(-1);
+                                        window.moveCursor(-1);
                                     } else {
                                         return; // regular key: the TextInput types it
                                     }

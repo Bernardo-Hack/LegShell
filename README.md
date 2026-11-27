@@ -273,8 +273,8 @@ Checklist rápido:
 | CPU / GPU / RAM (início) | | | fica vermelho quando passa do limite |
 | Workspaces | vai pro workspace | | rolar = próximo/anterior |
 | Janela ativa | | | título comprido rola com o mouse em cima |
-| Mídia | play/pause | próxima | clique do meio = anterior; some sem player aberto |
-| CPU / GPU / RAM | | | fica vermelho quando passa do limite |
+| Data · ícone do launcher · relógio (centro) | o ícone abre/fecha o launcher | | |
+| Mídia | play/pause | próxima | capa da música ao lado do nome; clique do meio = anterior; some sem player aberto |
 | Bandeja | abre o app | menu do app | clique do meio = ação secundária; rolar = repassa pro app |
 | Sino | abre a seção Notificações | liga/desliga o Não perturbe | número = notificações no histórico |
 | Rede | abre o `nmtui` no kitty | | vermelho = sem conexão |
@@ -288,14 +288,14 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 | Tecla | Faz |
 |---|---|
 | `Super+Space` / `D` / `V` / `.` / `N` / `X` / `Z` / `A` | Todos / Apps / Clipboard / Emojis / Notificações / Hardware / Configurações / Mídia — a tecla está escrita em cada aba (no topo). Já na aba, fecha |
-| `←` / `→` | seção anterior/próxima |
-| `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | navega na lista |
+| `Shift+←` / `Shift+→` | seção (aba) anterior/próxima |
+| `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | move o cursor (na lista, ou na página — veja abaixo) |
 | `Enter` | ação do item (tabela abaixo) |
 | `Shift+Enter` | ação alternativa (tabela abaixo) |
-| `Shift+↑/↓`, `Shift+←/→` | nas seções Hardware e Configurações: escolhe e ajusta os controles da página (veja abaixo) |
+| `→` / `←` | nas seções Hardware e Configurações: entra na página da categoria / volta para a lista (veja abaixo) |
 | `Delete` | apaga o item (clipboard), dispensa (notificação) ou esquece (rede Wi-Fi / Bluetooth). Com o cursor no meio do texto digitado, apaga a letra à frente |
 | `Shift+Delete` **duas vezes** (em até 3 s) | apaga **tudo** da seção: todo o histórico do clipboard / todas as notificações. Na 1ª vez o rodapé avisa em vermelho; `Esc` cancela |
-| `Esc` | limpa a busca; com a busca vazia, fecha |
+| `Esc` | com o cursor na página, volta para a lista; senão limpa a busca; com a busca vazia, fecha |
 | `Super+Space` | fecha |
 
 | Seção | `Enter` | `Shift+Enter` |
@@ -305,10 +305,15 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 | Emojis | **cola** o emoji na janela de antes | só copia |
 | Notificações | abre (ação padrão do app) e dispensa | (igual ao Enter) |
 | Mídia | tocar/pausar; **o launcher continua aberto** | próxima faixa |
-| Hardware / Configurações | usa o controle selecionado na página (abaixo); **o launcher continua aberto** | Hardware, áudio: muda/desmuta; Configurações, opções: volta uma |
+| Hardware / Configurações | na lista: entra na página; na página: usa o controle do cursor (abaixo); **o launcher continua aberto** | Hardware, áudio: muda/desmuta; Configurações, opções: volta uma |
 
 Na seção Clipboard, o botão **Limpar histórico** (no rodapé da prévia) apaga tudo;
 como não tem volta, ele pede um segundo clique em até 3 segundos.
+
+Existe **um cursor só**: ele está na lista **ou** num controle da página, nunca
+nos dois (o item da lista cuja página tem o cursor fica com o nome colorido).
+O mouse move o mesmo cursor: passar por cima de um item ou de um controle leva o
+cursor até ele.
 
 O mouse também funciona: clicar num item = `Enter`, `Shift`+clique = `Shift+Enter`,
 clicar fora fecha. Na seção Notificações, a prévia tem os botões **Não perturbe**
@@ -323,10 +328,11 @@ com todos os controles dela. No **All** a seção só aparece quando você digit
 
 | Tecla | Faz |
 |---|---|
-| `↑` / `↓` | escolhe a categoria |
-| `Shift+↑` / `Shift+↓` | escolhe o controle dentro da página (fica destacado) |
-| `Shift+←` / `Shift+→` | ajusta o controle (volume ±5%, brilho ±10%) |
-| `Enter` | usa o controle; **o launcher continua aberto** |
+| `↑` / `↓` | na lista: escolhe a categoria; na página: escolhe o controle (fica destacado) |
+| `→` ou `Enter` | entra na página da categoria (o cursor vai para o controle) |
+| `←` / `→` (na página) | ajusta o controle (volume ±5%, brilho ±10%); num controle que não ajusta, `←` volta para a lista |
+| `Esc` (na página) | volta para a lista |
+| `Enter` (na página) | usa o controle; **o launcher continua aberto** |
 | `Shift+Enter` | dispositivo de áudio: muda/desmuta |
 | `Delete` | esquece a rede Wi-Fi / o dispositivo Bluetooth |
 
@@ -336,15 +342,15 @@ com todos os controles dela. No **All** a seção só aparece quando você digit
 | **Brilho** | um slider por monitor + botões 0/25/50/75/100%; **luz noturna**: modo, temperatura e horário | luz noturna: Desligada → Ligada → Automática |
 | **Rede** | download/upload ao vivo, gráfico de 60 s, IP, velocidade do link; conexões | Cabo: abre o `nmtui`. Wi-Fi (se houver placa): liga/desliga, conecta/desconecta; rede nova protegida abre o `nmtui-connect` pra digitar a senha |
 | **Bluetooth** | ligar/desligar, procurar, dispositivos pareados (e os novos, durante a busca) | liga/desliga; conecta/desconecta; novo = pareia (e marca como confiável) |
-| **Energia** | perfil de energia (Economia / Equilibrado / Desempenho, do `power-profiles-daemon`), avisos quando o desempenho é reduzido (temperatura) ou um app segura um perfil; em notebook, a bateria (%, carregando, tempo restante) | próximo perfil (`Shift+←/→` também) |
+| **Energia** | perfil de energia (Economia / Equilibrado / Desempenho, do `power-profiles-daemon`), avisos quando o desempenho é reduzido (temperatura) ou um app segura um perfil; em notebook, a bateria (%, carregando, tempo restante) | próximo perfil (`←/→` também) |
 
 Tudo também funciona com o mouse: clicar numa linha a seleciona, os sliders
 arrastam (ou rolam com a roda), e há botões de lixeira pra esquecer.
 
 **Luz noturna** (via `hyprsunset`): deixa a tela mais quente. **Ligada** = sempre;
 **Automática** = só no horário (padrão 18:30 → 06:30, pode passar da meia-noite;
-`Shift+←/→` ou `−`/`+` mudam de 15 em 15 min). A temperatura vai de 2500 K (bem
-quente) a 6000 K (quase normal), `Shift+←/→` muda 250 K. Fica salva em
+`←/→` ou `−`/`+` mudam de 15 em 15 min). A temperatura vai de 2500 K (bem
+quente) a 6000 K (quase normal), `←/→` muda 250 K. Fica salva em
 `~/.local/state/quickshell/by-shell/<hash>/nightlight.json`.
 
 A busca de dispositivos Bluetooth e de redes Wi-Fi só roda **enquanto o launcher
@@ -358,10 +364,10 @@ Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
 
 | Página | O que tem | `Enter` no controle |
 |---|---|---|
-| **Aparência** | **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50% | — (`Shift+←/→`: cantos ±2 px, transparência ±5%) |
-| **Tema** | fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro), estilo do matugen (só com Wallpaper), e a lista das paletas com amostras de cor | opções: próxima (`Shift+←/→` também); paleta: passa a usar ela |
+| **Aparência** | **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50% | — (`←/→`: cantos ±2 px, transparência ±5%) |
+| **Tema** | fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro), estilo do matugen (só com Wallpaper), e a lista das paletas com amostras de cor | opções: próxima (`←/→` também); paleta: passa a usar ela |
 | **Wallpaper** | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura | usa a imagem (se as cores vêm do wallpaper, acompanham) |
-| **Fonte** | o **tamanho** do texto (slider de 10 a 16 px + Pequeno / Padrão (12) / Grande: a barra, as linhas e abas do launcher e os botões crescem junto) e a **fonte** do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam | usa a fonte (`Shift+←/→` no tamanho: ±1 px) |
+| **Fonte** | o **tamanho** do texto (slider de 10 a 16 px + Pequeno / Padrão (12) / Grande: a barra, as linhas e abas do launcher e os botões crescem junto) e a **fonte** do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam | usa a fonte (`←/→` no tamanho: ±1 px) |
 | **Idioma** | Português (Brasil) / English: a interface inteira troca na hora | usa o idioma |
 
 Ficam salvas em `~/.local/state/quickshell/by-shell/<hash>/preferences.json`
@@ -397,7 +403,7 @@ de aba ou fechou o launcher, o cava para.
 | Tecla | Faz |
 |---|---|
 | `Enter` / `Shift+Enter` | tocar-pausar / próxima faixa |
-| `Shift+←` / `Shift+→` | volta / avança 10 s |
+| `←` / `→` | volta / avança 10 s |
 | `Shift+↑` / `Shift+↓` | faixa anterior / próxima |
 
 ### Menu de sessão (botão de energia ou `Super+Alt+C`)
