@@ -24,9 +24,45 @@ Capsule {
     // Reactive list: when a workspace is created/destroyed/changes monitor,
     // this is recalculated automatically and the Repeater updates.
     // id > 0 drops the special workspaces (scratchpad has a negative id).
+    // Matched by monitor NAME, falling back to what Hyprland last reported:
+    // at login the shell can learn about the workspaces before the monitors
+    // exist, which leaves ws.monitor empty (and the bar empty) — see below.
     readonly property var workspaces: Hyprland.workspaces.values
-        .filter(ws => ws.id > 0 && ws.monitor === root.monitor)
+        .filter(ws => ws.id > 0 && monitorName(ws) === root.monitor?.name)
         .sort((a, b) => a.id - b.id)
+
+    function monitorName(ws): string {
+        return ws.monitor?.name ?? ws.lastIpcObject?.monitor ?? "";
+    }
+
+    // Self-heal: if a workspace has no monitor (that startup race), or the
+    // monitors change, ask Hyprland for the lists again. Each bar does it, but
+    // it's two small requests, only in those moments.
+    readonly property bool missingMonitor: Hyprland.workspaces.values.some(ws => ws.id > 0 && !ws.monitor)
+    onMissingMonitorChanged: if (missingMonitor) refreshLater.restart()
+    Component.onCompleted: if (missingMonitor) refreshLater.restart()
+
+    Timer {
+        id: refreshLater
+        interval: 500
+        onTriggered: {
+            Hyprland.refreshMonitors();
+            Hyprland.refreshWorkspaces();
+            // Still missing (Hyprland not done starting up): try again, a few times
+            if (root.missingMonitor && ++tries < 10) restart();
+        }
+        property int tries: 0
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (["monitoradded", "monitoraddedv2", "monitorremoved", "configreloaded"].includes(event.name)) {
+                refreshLater.tries = 0;
+                refreshLater.restart();
+            }
+        }
+    }
 
     spacing: Theme.spacing.sm
 
