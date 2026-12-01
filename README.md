@@ -259,7 +259,7 @@ systemctl --user status quickshell   # deve estar "active (running)"
 qs log                  # erros e avisos (WARN/ERROR)
 journalctl --user -u quickshell -b   # histórico do serviço (crashes, reinícios)
 qs ipc show             # deve listar: launcher, notifications, session
-notify-send "Teste" "Olá"   # deve aparecer um popup no canto inferior esquerdo
+notify-send "Teste" "Olá"   # deve aparecer um popup no canto inferior esquerdo (o padrão)
 systemctl --user status cliphist   # deve estar "active (running)"
 cliphist list           # depois de copiar algo, deve listar o histórico
 ```
@@ -375,6 +375,7 @@ Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
 | Página | O que tem | `Enter` no controle |
 |---|---|---|
 | **Aparência** | **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50% | — (`←/→`: cantos ±2 px, transparência ±5%) |
+| **Posição** | onde ficam os painéis, cada um num select (`⏎` abre a lista): **barra** em cima ou embaixo (embaixo, o menu da bandeja abre para cima); **notificações** em um dos cantos ou no centro da borda de cima/de baixo (entram pelo lado mais perto); **indicador de volume/brilho** (OSD) em cima, no meio ou embaixo | — (`←/→`: opção anterior/próxima) |
 | **Tema** | fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro), estilo do matugen (só com Wallpaper), e a lista das paletas com amostras de cor | opções: próxima (`←/→` também); paleta: passa a usar ela |
 | **Wallpaper** | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura | usa a imagem (se as cores vêm do wallpaper, acompanham) |
 | **Fonte** | o **tamanho** do texto (slider de 10 a 16 px + Pequeno / Padrão (12) / Grande: a barra, as linhas e abas do launcher e os botões crescem junto) e a **fonte** do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam | usa a fonte (`←/→` no tamanho: ±1 px) |
@@ -392,6 +393,15 @@ equivalente exato e são ignoradas; sem o arquivo, vale uma curva de reserva. O
 log diz qual está em uso (`journalctl --user -u quickshell | grep "animation curve"`).
 Pra código novo: `Anim` / `ColorAnim` (em `components/`) no lugar de
 `NumberAnimation` / `ColorAnimation`.
+
+**Abrir e fechar painéis** (launcher, menu de sessão, alternador de janelas,
+OSD, polkit, menus): todos **abrem** igual, pelo `components/PanelEnter.qml`
+(aparecem crescendo de 97% enquanto esmaecem). Os valores ficam em `Theme.anim`
+(`theme/Theme.qml`): `enterScale` e `enter` (duração); os menus usam `fast`. Pra
+**fechar**, a janela simplesmente some e o **Hyprland** faz o fade da camada (com
+o blur junto), com a velocidade da `global` do `animations.lua` (3 = 300 ms). A
+shell lê essa velocidade em `Theme.anim.exit`, usada onde ela mesma precisa
+desenhar a saída: uma notificação que sai enquanto outras continuam na tela.
 
 **Traduções:** o texto em português é a própria chave (`I18n.t("Desligada")`), e
 o inglês fica em `config/I18n.qml`. Um texto que faltar no dicionário só aparece
@@ -430,7 +440,8 @@ Escolher a mesma ação de novo (ou `Esc`) cancela.
 
 ### Notificações
 
-- **Popups** aparecem no canto inferior esquerdo do monitor com foco e somem em
+- **Popups** aparecem no canto inferior esquerdo do monitor com foco (outro lugar:
+  Configurações → Posição) e somem em
   ~5s (ou no tempo que o app pedir). Com o **mouse em cima**, o tempo pausa.
 - **Clicar** no popup executa a ação padrão do app (ex.: abrir a conversa). Os
   botões de ação do app aparecem embaixo do texto.
@@ -440,7 +451,8 @@ Escolher a mesma ação de novo (ou `Esc`) cancela.
 
 ### OSD
 
-Aparece embaixo, no centro da tela com foco, quando o **volume**, o **mudo do
+Aparece embaixo, no centro da tela com foco (ou em cima / no meio: Configurações →
+Posição), quando o **volume**, o **mudo do
 microfone**, o **Caps Lock** ou o **Num Lock** mudam, e com a **mídia**: tocar
 (▶ Tocando), pausar (⏸ Pausado), parar (⏹ Parado) e troca de música (o nome da
 música, com o artista em cima). O volume mostra também o nome do dispositivo.
@@ -686,6 +698,7 @@ shell que está rodando: `qs ipc show`.
 | | `listFonts` | fontes oferecidas (o `*` é a em uso) |
 | | `setFontSize <10-16>` | tamanho do texto, em px (o pequeno e o grande acompanham, ±2) |
 | | `setWallpaperDir <pasta>` | pasta que a página Wallpaper lista |
+| | `setPosition <painel> <lugar>` | `bar` top/bottom · `notifications` top-left, top-center, top-right, bottom-left, bottom-center, bottom-right · `osd` top/center/bottom |
 | | `get` | preferências atuais |
 | `volume` | `set <0-100>` | volume da saída em uso |
 | | `up` / `down` | ±5% (pras teclas de volume) |

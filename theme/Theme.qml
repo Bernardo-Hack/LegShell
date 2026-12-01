@@ -95,6 +95,16 @@ Singleton {
         readonly property int normal: 200
         readonly property int slow: 350
 
+        // Panels opening (components/PanelEnter.qml): fade in while growing from
+        // enterScale to full size, in enter ms.
+        readonly property real enterScale: 0.97
+        readonly property int enter: normal
+        // Panels closing: the window just goes away and Hyprland's layer animation
+        // fades it out. This is how long that takes ("global" speed × 100 ms), for
+        // the few exits drawn by the shell itself (a notification card while
+        // others stay on screen).
+        readonly property int exit: root.motion.duration ?? 300
+
         // Cubic Bézier, in QML's format: [x1, y1, x2, y2, 1, 1]
         readonly property var curve: root.motion.curve
         readonly property string curveName: root.motion.name
@@ -111,7 +121,7 @@ Singleton {
         (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/config/animations.lua"
 
     // Used when the file or the curve can't be found (a gentle ease-out)
-    readonly property var fallbackMotion: ({ name: "fallback", curve: [0.25, 1, 0.5, 1, 1, 1] })
+    readonly property var fallbackMotion: ({ name: "fallback", curve: [0.25, 1, 0.5, 1, 1, 1], duration: 300 })
     property var motion: fallbackMotion
 
     FileView {
@@ -121,7 +131,7 @@ Singleton {
         onFileChanged: reload()
         onLoaded: {
             root.motion = root.parseMotion(text());
-            console.info(`Theme: animation curve "${root.motion.name}" [${root.motion.curve.slice(0, 4).join(", ")}]`);
+            console.info(`Theme: animation curve "${root.motion.name}" [${root.motion.curve.slice(0, 4).join(", ")}], ${root.motion.duration} ms`);
         }
         onLoadFailed: root.motion = root.fallbackMotion
     }
@@ -144,7 +154,11 @@ Singleton {
         const global = text.match(/leaf\s*=\s*"global"[^\n]*?bezier\s*=\s*"([^"]+)"/)
             ?? text.match(/^\s*animation\s*=\s*global\s*,\s*\d+\s*,\s*[\d.]+\s*,\s*([\w.-]+)/m);
         const name = global?.[1] ?? "";
-        if (curves[name]) return { name, curve: curves[name] };
+        // Its speed: Hyprland counts in 100 ms steps (speed = 3 → 300 ms)
+        const speed = text.match(/leaf\s*=\s*"global"[^\n]*?speed\s*=\s*([\d.]+)/)
+            ?? text.match(/^\s*animation\s*=\s*global\s*,\s*\d+\s*,\s*([\d.]+)/m);
+        const duration = speed ? Math.round(+speed[1] * 100) : 300;
+        if (curves[name]) return { name, curve: curves[name], duration };
         console.warn(`Theme: bezier curve "${name}" not found in ${hyprAnimationsFile}; using the fallback`);
         return fallbackMotion;
     }

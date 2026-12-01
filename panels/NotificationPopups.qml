@@ -4,12 +4,13 @@ import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
+import qs.config
 import qs.theme
 import qs.components
 import qs.services
 
-// Notification popups in the bottom-left corner (like in Noctalia),
-// on the focused monitor. Newest on top.
+// Notification popups on the focused monitor, in a corner or at the middle of
+// the top/bottom edge (Preferences.notificationPosition). Newest on top.
 Scope {
     // qs ipc call notifications toggleDnd | clear
     IpcHandler {
@@ -26,12 +27,19 @@ Scope {
         screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
         visible: Notifications.popups.length > 0
 
+        // "bottom-left" → ["bottom", "left"]; "center" = no side anchor (layer-shell centers it)
+        readonly property var place: Preferences.notificationPosition.split("-")
+
         anchors {
-            bottom: true
-            left: true
+            top: place[0] === "top"
+            bottom: place[0] === "bottom"
+            left: place[1] === "left"
+            right: place[1] === "right"
         }
         margins {
             left: 20
+            right: 20
+            top: 8
             bottom: 8
         }
 
@@ -40,7 +48,9 @@ Scope {
         implicitWidth: 360
         implicitHeight: column.implicitHeight
 
-        exclusionMode: ExclusionMode.Ignore // doesn't push windows away
+        // Stays clear of the bar (when they share an edge), and doesn't push windows away
+        exclusionMode: ExclusionMode.Normal
+        exclusiveZone: 0
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "qs-notifications"
         color: "transparent"
@@ -62,6 +72,8 @@ Scope {
                     required property var modelData
                     notification: modelData
                     popup: true
+                    // Comes in from the nearest side: left/right, or the top/bottom edge when centered
+                    slideFrom: window.place[1] === "center" ? window.place[0] : window.place[1]
                     Layout.fillWidth: true
                 }
             }

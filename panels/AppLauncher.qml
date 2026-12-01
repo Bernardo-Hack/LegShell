@@ -177,12 +177,11 @@ Scope {
 
             // ===== Background: clicking outside closes =====
             Rectangle {
+                id: dim
                 anchors.fill: parent
                 // 0.15: below the Hyprland blur rule's ignore_alpha (0.20), so the
                 // screen behind the launcher dims but doesn't blur.
                 color: Qt.alpha("black", 0.15)
-                opacity: 0
-                Anim on opacity { to: 1; duration: Theme.anim.normal }
 
                 MouseArea {
                     anchors.fill: parent
@@ -216,13 +215,7 @@ Scope {
                 border.color: Qt.alpha(Theme.colors.outline, 0.5)
                 clip: true
 
-                opacity: 0
-                scale: 0.97
-                ParallelAnimation {
-                    running: true
-                    Anim { target: panel; property: "opacity"; to: 1; duration: Theme.anim.normal }
-                    Anim { target: panel; property: "scale"; to: 1; duration: Theme.anim.normal }
-                }
+                PanelEnter { target: panel; backdrop: dim; running: true }
 
                 MouseArea { anchors.fill: parent } // clicking inside doesn't close
 

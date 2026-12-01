@@ -7,7 +7,8 @@ import qs.theme
 
 // "Configurações" section: the shell's OWN settings (not the computer's —
 // that's the Hardware section).
-//   Aparência  rounded corners (and, later, transparency)
+//   Aparência  rounded corners and transparency
+//   Posição    where the bar, the notifications and the OSD sit
 //   Tema       color source (palette / wallpaper), dark / light, matugen style, palette list
 //   Wallpaper  pick an image from Preferences.wallpaperDir
 //   Fonte      font of the bar and panels
@@ -37,6 +38,15 @@ PagedProvider {
                     + " · " + I18n.t("Transparência") + " " + Math.round((1 - Preferences.opacity) * 100) + "%",
                 icon: "square-round-corner",
                 words: "cantos arredondados raio radius corners transparencia"
+            },
+            {
+                key: "settings:position",
+                kind: "position",
+                title: I18n.t("Posição"),
+                subtitle: I18n.t("Barra") + " " + positionLabel("bar", Preferences.barPosition).toLowerCase()
+                    + " · " + I18n.t("Notificações") + " " + positionLabel("notifications", Preferences.notificationPosition).toLowerCase(),
+                icon: "layout-dashboard",
+                words: "posicao lugar painel paineis barra bar notificacoes notifications osd volume canto topo base cima baixo position panels"
             },
             {
                 key: "settings:theme",
@@ -84,6 +94,7 @@ PagedProvider {
     function rows(kind: string): var {
         switch (kind) {
         case "appearance": return appearanceRows();
+        case "position": return positionRows();
         case "theme": return themeRows();
         case "wallpaper": return wallpaperRows();
         case "font": return fontRows();
@@ -100,6 +111,36 @@ PagedProvider {
             { key: "label:transparency", type: "label", title: I18n.t("Transparência") },
             { key: "opacity", type: "opacity" }
         ];
+    }
+
+    // --- Posição ---
+    // A "select" per panel (one line each; ⏎ opens the list)
+    function positionRows(): var {
+        const select = (panel, icon, title, current) => ({
+            key: "position:" + panel, type: "choice", style: "select", kind: "position:" + panel,
+            icon, title, current,
+            options: Preferences.positionOptions[panel].map(v => ({ value: v, label: positionLabel(panel, v) }))
+        });
+        return [
+            select("bar", Preferences.barPosition === "bottom" ? "panel-bottom" : "panel-top", I18n.t("Barra"), Preferences.barPosition),
+            select("notifications", "bell", I18n.t("Notificações"), Preferences.notificationPosition),
+            select("osd", "volume-2", I18n.t("Indicador de volume/brilho"), Preferences.osdPosition)
+        ];
+    }
+
+    // "bottom-left" → "Embaixo à esquerda"; the OSD's "center" is the middle of the screen
+    function positionLabel(panel: string, value: string): string {
+        return ({
+            "top": I18n.t("Em cima"),
+            "bottom": I18n.t("Embaixo"),
+            "center": I18n.t("No meio da tela"),
+            "top-left": I18n.t("Em cima à esquerda"),
+            "top-center": I18n.t("Em cima no centro"),
+            "top-right": I18n.t("Em cima à direita"),
+            "bottom-left": I18n.t("Embaixo à esquerda"),
+            "bottom-center": I18n.t("Embaixo no centro"),
+            "bottom-right": I18n.t("Embaixo à direita")
+        })[value] ?? value;
     }
 
     // --- Tema ---
@@ -229,7 +270,8 @@ PagedProvider {
 
     // Moves a "choice" row to the previous/next option (wrapping around).
     function setChoice(kind: string, value: string) {
-        ColorScheme.settings[kind] = value;   // kind = "source" | "mode" | "scheme"
+        if (kind.startsWith("position:")) Preferences.setPosition(kind.slice(9), value);
+        else ColorScheme.settings[kind] = value;   // kind = "source" | "mode" | "scheme"
     }
 
     // Read the wallpaper folder when the launcher opens (it may have changed).

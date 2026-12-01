@@ -3,22 +3,28 @@ import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
+import qs.config
 import qs.theme
 import qs.components
 import qs.services
 
-// The OSD "pill", at the bottom center of the focused screen.
+// The OSD "pill", centered on the focused screen: at the top, middle or bottom
+// (Preferences.osdPosition).
 Scope {
     PanelWindow {
         id: window
 
         screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
 
-        // Stays visible during the fade-out (otherwise it would vanish at once).
-        visible: Osd.visible || card.opacity > 0
+        // Exit like the launcher's: the window just goes away and Hyprland's
+        // layer animation fades it out (blur included).
+        visible: Osd.visible
+        onVisibleChanged: if (visible) enter.restart()
 
-        // Only "bottom": without left/right, layer-shell centers it horizontally.
-        anchors.bottom: true
+        // Only "top"/"bottom" (or nothing): layer-shell centers it on the free axes.
+        anchors.top: Preferences.osdPosition === "top"
+        anchors.bottom: Preferences.osdPosition === "bottom"
+        margins.top: 96
         margins.bottom: 96
 
         implicitWidth: card.width
@@ -49,12 +55,7 @@ Scope {
             border.width: 1
             border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
-            // Same entrance/exit as the launcher: fades while growing from / shrinking
-            // to 97%, with the shell's curve.
-            opacity: Osd.visible ? 1 : 0
-            scale: Osd.visible ? 1 : 0.97
-            Behavior on opacity { Anim {} }
-            Behavior on scale { Anim {} }
+            PanelEnter { id: enter; target: card }
 
             ColumnLayout {
                 id: content

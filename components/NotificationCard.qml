@@ -15,6 +15,8 @@ Rectangle {
 
     required property Notification notification
     property bool popup: false
+    // Popup: the side it slides in from / out to: "left" | "right" | "top" | "bottom"
+    property string slideFrom: "left"
 
     readonly property bool critical: notification.urgency === NotificationUrgency.Critical
     readonly property int timeout: popup ? Notifications.timeoutFor(notification) : 0
@@ -38,32 +40,41 @@ Rectangle {
     // ===== Enter and exit =====
     // "transform" moves the drawing without fighting the layout (which owns the real x).
     transform: Translate { id: shift }
+    readonly property bool slidesSideways: slideFrom === "left" || slideFrom === "right"
+    // Just past the card's own size, on the slideFrom side
+    readonly property real slideOffset: (slideFrom === "left" || slideFrom === "top" ? -1 : 1)
+        * ((slidesSideways ? width : height) + 24)
 
     Component.onCompleted: if (popup) enterAnim.start()
 
     ParallelAnimation {
         id: enterAnim
-        Anim { target: shift; property: "x"; from: -root.width - 24; to: 0; duration: Theme.anim.slow }
+        Anim { target: shift; property: root.slidesSideways ? "x" : "y"; from: root.slideOffset; to: 0; duration: Theme.anim.slow }
         Anim { target: root; property: "opacity"; from: 0; to: 1; duration: Theme.anim.slow }
     }
 
     // dismiss = true  → deletes it for good (also removed from the history)
     // dismiss = false → only hides the popup (stays in the history)
+    // Exit like the launcher's: the LAST popup on screen just goes away, so its
+    // window closes and Hyprland's layer animation fades it out (blur included).
+    // With others still showing, the window stays: this card fades out by itself,
+    // with Hyprland's timing and curve (Theme.anim.exit).
     function close(dismiss: bool) {
         if (closing) return;
         closing = true;
         exitAnim.dismiss = dismiss;
-        exitAnim.start();
+        if (popup && Notifications.popups.length <= 1) exitAnim.finish();
+        else exitAnim.start();
     }
 
     ParallelAnimation {
         id: exitAnim
         property bool dismiss: false
 
-        Anim { target: shift; property: "x"; to: root.popup ? -root.width - 24 : 0; duration: Theme.anim.normal }
-        Anim { target: root; property: "opacity"; to: 0; duration: Theme.anim.normal }
+        Anim { target: root; property: "opacity"; to: 0; duration: root.popup ? Theme.anim.exit : Theme.anim.normal }
 
-        onFinished: {
+        onFinished: finish()
+        function finish() {
             if (dismiss) root.notification.dismiss();
             else Notifications.hidePopup(root.notification.id);
         }

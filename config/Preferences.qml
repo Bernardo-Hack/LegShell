@@ -105,6 +105,26 @@ Singleton {
         return true;
     }
 
+    // Where the panels sit on screen (Configurações → Posição):
+    //   bar            "top" | "bottom"
+    //   notifications  "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right"
+    //   osd            "top" | "center" | "bottom"
+    readonly property var positionOptions: ({
+        bar: ["top", "bottom"],
+        notifications: ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"],
+        osd: ["top", "center", "bottom"]
+    })
+    readonly property string barPosition: adapter.barPosition
+    readonly property string notificationPosition: adapter.notificationPosition
+    readonly property string osdPosition: adapter.osdPosition
+
+    function setPosition(panel: string, value: string): bool {
+        const prop = ({ bar: "barPosition", notifications: "notificationPosition", osd: "osdPosition" })[panel];
+        if (!prop || !positionOptions[panel].includes(value)) return false;
+        adapter[prop] = value;
+        return true;
+    }
+
     function setLanguage(code: string) {
         if (I18n.languages.some(l => l.code === code)) adapter.language = code;
     }
@@ -143,11 +163,15 @@ Singleton {
             property int idleLock: 10        // minutes, 0 = never
             property int idleScreenOff: 15
             property int idleSuspend: 0
+            property string barPosition: "top"
+            property string notificationPosition: "bottom-left"
+            property string osdPosition: "bottom"
         }
     }
 
     // qs ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setFont "Open Sans"
-    //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens | get
+    //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens
+    //                         | setPosition notifications top-right | get
     IpcHandler {
         target: "preferences"
 
@@ -187,11 +211,17 @@ Singleton {
             root.setFontSize(px);
             return "ok";
         }
+        // Panel: bar | notifications | osd (the valid places are in the error)
+        function setPosition(panel: string, value: string): string {
+            if (!root.positionOptions[panel]) return `unknown panel "${panel}". Valid: ${Object.keys(root.positionOptions).join(", ")}`;
+            if (!root.setPosition(panel, value)) return `invalid position for ${panel}. Valid: ${root.positionOptions[panel].join(", ")}`;
+            return "ok";
+        }
         function listFonts(): string {
             return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
         }
         function get(): string {
-            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}`;
+            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.notificationPosition}, osd: ${root.osdPosition}`;
         }
     }
 }

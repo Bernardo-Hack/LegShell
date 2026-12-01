@@ -17,8 +17,9 @@ Scope {
 
         screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
 
-        // Stays up during the fade-out
-        visible: Polkit.active || card.opacity > 0
+        // Exit like the launcher's: the window just goes away and Hyprland's
+        // layer animation fades it out.
+        visible: Polkit.active
 
         anchors {
             top: true
@@ -32,14 +33,19 @@ Scope {
         WlrLayershell.keyboardFocus: Polkit.active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
         color: "transparent"
 
-        onVisibleChanged: if (visible) field.forceActiveFocus()
+        onVisibleChanged: {
+            if (!visible) return;
+            enter.restart();
+            field.forceActiveFocus();
+        }
+
+        PanelEnter { id: enter; target: card; backdrop: dim }
 
         // Dim (a click outside does nothing: the request has to be answered)
         Rectangle {
+            id: dim
             anchors.fill: parent
             color: Qt.alpha("black", 0.45)
-            opacity: Polkit.active ? 1 : 0
-            Behavior on opacity { Anim {} }
             MouseArea { anchors.fill: parent }
         }
 
@@ -53,11 +59,6 @@ Scope {
             border.width: 1
             border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
-            // Same entrance/exit as the launcher
-            opacity: Polkit.active ? 1 : 0
-            scale: Polkit.active ? 1 : 0.97
-            Behavior on opacity { Anim {} }
-            Behavior on scale { Anim {} }
 
             ColumnLayout {
                 id: content

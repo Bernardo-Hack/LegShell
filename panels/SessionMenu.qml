@@ -110,8 +110,6 @@ Scope {
                 id: backdrop
                 anchors.fill: parent
                 color: Qt.alpha("black", 0.45)
-                opacity: 0
-                Anim on opacity { to: 1; duration: Theme.anim.normal }
 
                 MouseArea {
                     anchors.fill: parent
@@ -156,14 +154,7 @@ Scope {
                 border.width: 1
                 border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
-                // Enter: appears growing a tiny bit
-                opacity: 0
-                scale: 0.90
-                ParallelAnimation {
-                    running: true
-                    Anim { target: panel; property: "opacity"; to: 1; duration: Theme.anim.normal }
-                    Anim { target: panel; property: "scale"; to: 1; duration: Theme.anim.normal }
-                }
+                PanelEnter { target: panel; backdrop: backdrop; running: true }
 
                 // A click INSIDE the panel must not close the menu (the backdrop is underneath).
                 MouseArea { anchors.fill: parent }

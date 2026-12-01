@@ -131,18 +131,29 @@ PopupWindow {
     // The entries shown now (a JS list either way)
     readonly property var entries: items ?? [opener0, opener1, opener2, opener3][stack.length].children.values
 
-    anchor.item: anchorItem
-    // A few px below the item
-    anchor.rect: Qt.rect(0, 0, anchorItem?.width ?? 0, (anchorItem?.height ?? 0) + Theme.spacing.sm)
-    anchor.edges: Edges.Bottom
-    anchor.gravity: Edges.Bottom
+    // true = opens ABOVE the item (e.g. the tray when the bar is at the bottom).
+    // Assumes the item's window sits on the screen's bottom edge.
+    property bool upward: false
 
-    // Tallest the list of entries may get: from where the menu starts down to
-    // the bottom of the screen (minus a margin and the card's own extras)
+    anchor.item: anchorItem
+    // A few px below (or above) the item
+    anchor.rect: Qt.rect(0, upward ? -Theme.spacing.sm : 0, anchorItem?.width ?? 0, (anchorItem?.height ?? 0) + Theme.spacing.sm)
+    anchor.edges: upward ? Edges.Top : Edges.Bottom
+    anchor.gravity: upward ? Edges.Top : Edges.Bottom
+
+    // Tallest the list of entries may get: from where the menu starts to the
+    // screen's far edge (minus a margin and the card's own extras)
     readonly property real maxListHeight: {
         const screenHeight = screen?.height ?? 1080;
-        const top = anchorItem ? anchorItem.mapToItem(null, 0, anchorItem.height).y : 0;
-        return Math.max(120, screenHeight - top - Theme.spacing.sm - Theme.spacing.lg * 2 - 60);
+        let room;
+        if (upward) {
+            // From the item's top up to the screen's top
+            const below = anchorItem ? (anchorItem.Window.window?.height ?? 0) - anchorItem.mapToItem(null, 0, 0).y : 0;
+            room = screenHeight - below;
+        } else {
+            room = screenHeight - (anchorItem ? anchorItem.mapToItem(null, 0, anchorItem.height).y : 0);
+        }
+        return Math.max(120, room - Theme.spacing.sm - Theme.spacing.lg * 2 - 60);
     }
 
     visible: false
@@ -159,7 +170,10 @@ PopupWindow {
         onCleared: if (root.visible) root.close()
     }
     onVisibleChanged: {
-        if (visible) Qt.callLater(() => grab.active = root.visible);
+        if (visible) {
+            enter.restart();
+            Qt.callLater(() => grab.active = root.visible);
+        }
         else grab.active = false;
     }
 
@@ -175,12 +189,10 @@ PopupWindow {
         border.width: 1
         border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
-        // Same entrance as the panels: fade + grow a little
-        opacity: root.visible ? 1 : 0
-        scale: root.visible ? 1 : 0.97
-        transformOrigin: Item.Top
-        Behavior on opacity { Anim { duration: Theme.anim.fast } }
-        Behavior on scale { Anim { duration: Theme.anim.fast } }
+        // Opens like the panels (a bit faster: it's a menu), growing from the
+        // side next to its item
+        transformOrigin: root.upward ? Item.Bottom : Item.Top
+        PanelEnter { id: enter; target: card; duration: Theme.anim.fast }
 
         // Keys (the focus grab gives this window the keyboard)
         Item {

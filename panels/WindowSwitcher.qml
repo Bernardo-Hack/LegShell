@@ -61,11 +61,9 @@ Scope {
 
             // Dims the screen so the circle (and its labels) read over any background
             Rectangle {
+                id: dim
                 anchors.fill: parent
                 color: Qt.alpha("black", 0.45)
-                opacity: 0
-                Component.onCompleted: opacity = 1
-                Behavior on opacity { Anim {} }
             }
 
             // ===== Mouse: the direction from the center picks the window =====
@@ -88,15 +86,11 @@ Scope {
                 }
             }
 
-            // ===== Everything in the circle (fades / grows in like the launcher) =====
+            // ===== Everything in the circle (opens like every panel) =====
             Item {
                 id: wheel
                 anchors.fill: parent
-                opacity: 0
-                scale: 0.97
-                Component.onCompleted: { opacity = 1; scale = 1; }
-                Behavior on opacity { Anim {} }
-                Behavior on scale { Anim {} }
+                PanelEnter { target: wheel; backdrop: dim; running: true }
 
                 // --- Hub in the middle: the selected window ---
                 Rectangle {

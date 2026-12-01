@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import QtQuick
+import qs.config
 import qs.theme
 import qs.components
 
@@ -15,9 +16,10 @@ Capsule {
     spacing: 0
 
     // The apps' menus (they come over D-Bus), in the shell's style. One for all
-    // the icons: it opens under the one that was right-clicked.
+    // the icons: it opens under (bar at the bottom: above) the one that was right-clicked.
     PopupMenu {
         id: popup
+        upward: Preferences.barPosition === "bottom"
     }
 
     Repeater {
