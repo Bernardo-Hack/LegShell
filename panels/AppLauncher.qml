@@ -568,7 +568,9 @@ Scope {
                                     const horizontal = event.key === Qt.Key_Left || event.key === Qt.Key_Right;
                                     const step = event.key === Qt.Key_Right || event.key === Qt.Key_Down ? 1 : -1;
 
-                                    if (event.key === Qt.Key_Escape && window.removeAllArmed) {
+                                    if (Launcher.menu?.visible && Launcher.menu.handleKey(event)) {
+                                        // a select's list is open: ↑↓ ⏎ esc are for it
+                                    } else if (event.key === Qt.Key_Escape && window.removeAllArmed) {
                                         window.removeAllArmed = false;   // cancels "delete everything"
                                     } else if (event.key === Qt.Key_Escape) {
                                         if (Launcher.inPage) Launcher.leavePage();

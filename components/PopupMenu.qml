@@ -5,12 +5,19 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 
-// A menu in the shell's style (panel color, corners, font), for menus that come
-// from apps — the tray icons' menus (over D-Bus) — instead of Qt's plain native menu.
+// A menu in the shell's style (panel color, corners, font). Shows either:
+//   - a menu that comes from an app (a QsMenuHandle: the tray icons' menus, over
+//     D-Bus) — instead of Qt's plain native menu;
+//   - or a plain list of options of our own (a "select", e.g. in the launcher).
 //
-//   PopupMenu { id: popup }
+//   PopupMenu { id: popup; onChosen: entry => ... }
 //   ...
 //   popup.toggle(item.menu, someItem)   // opens under someItem (or closes it)
+//   popup.toggle([{ text: "5 min", value: 5, checked: true }, ...], someItem)
+//
+// A plain option: { text, value?, iconName? (Lucide), enabled? (default true),
+// isSeparator?, buttonType? (QsMenuButtonType), checked? }. Choosing it emits
+// chosen(entry); an app's entry is triggered (the app reacts) and chosen too.
 //
 // What an entry can have: icon, check box / radio, separator, disabled, submenu.
 // Submenus open IN PLACE, with a "‹ back" row on top (no menus spilling sideways).
@@ -19,9 +26,13 @@ import qs.theme
 PopupWindow {
     id: root
 
-    // The menu shown (a QsMenuHandle: SystemTrayItem.menu) and what it hangs under
+    // What's shown: an app's menu (QsMenuHandle: SystemTrayItem.menu) OR a plain
+    // list (items). And what it hangs under.
     property QsMenuHandle menu: null
+    property var items: null
     property Item anchorItem: null
+
+    signal chosen(var entry)
 
     // Open submenus, innermost last (QsMenuEntry objects). Empty = the menu itself.
     property var stack: []
@@ -33,11 +44,15 @@ PopupWindow {
     // opened it: it shouldn't reopen it right away)
     property real closedAt: 0
 
-    function open(handle, item) {
-        menu = handle;
+    // source = a QsMenuHandle or a list of plain options
+    function open(source, item) {
+        const plain = Array.isArray(source);
+        menu = plain ? null : source;
+        items = plain ? source : null;
         anchorItem = item;
         stack = [];
-        cursor = -1;
+        // A plain list starts on its checked option (the current value)
+        cursor = plain ? source.findIndex(e => e.checked) : -1;
         visible = true;
     }
     function close() {
@@ -45,9 +60,10 @@ PopupWindow {
         visible = false;
         closedAt = Date.now();
     }
-    function toggle(handle, item) {
-        if (visible && menu === handle) close();
-        else if (!(Date.now() - closedAt < 250 && menu === handle)) open(handle, item);
+    // Same anchor = the same button clicked again
+    function toggle(source, item) {
+        if (visible && anchorItem === item) close();
+        else if (!(Date.now() - closedAt < 250 && anchorItem === item)) open(source, item);
     }
 
     function enter(entry) {
@@ -62,9 +78,10 @@ PopupWindow {
     }
     // Click / ⏎ on an entry
     function use(entry) {
-        if (!entry || entry.isSeparator || !entry.enabled) return;
+        if (!entry || entry.isSeparator || entry.enabled === false) return;
         if (entry.hasChildren) return enter(entry);
-        entry.triggered();
+        if (typeof entry.triggered === "function") entry.triggered();
+        chosen(entry);
         close();
     }
 
@@ -73,14 +90,29 @@ PopupWindow {
         return (text ?? "").replace(/__/g, "\u0000").replace(/_/g, "").replace(/\u0000/g, "_");
     }
 
+    // Keys: esc closes, ↑/↓ (Tab) move, ← back, → into a submenu, ⏎ use.
+    // Returns true if the key was for the menu. Called by the menu's own window
+    // when it has the keyboard, and by whoever has it otherwise (the launcher).
+    function handleKey(event): bool {
+        const list = entries;
+        if (event.key === Qt.Key_Escape) close();
+        else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab) moveCursor(1);
+        else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) moveCursor(-1);
+        else if (event.key === Qt.Key_Left) back();
+        else if (event.key === Qt.Key_Right) { if (list[cursor]?.hasChildren) enter(list[cursor]); }
+        else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) use(list[cursor]);
+        else return false;
+        return true;
+    }
+
     // ↑/↓: next usable entry (skips separators and disabled ones)
     function moveCursor(step: int) {
-        const list = entries.values;
+        const list = entries;
         const n = list.length;
         let i = cursor;
         for (let tries = 0; tries < n; tries++) {
             i = (i + step + n) % n;
-            if (!list[i].isSeparator && list[i].enabled) {
+            if (!list[i].isSeparator && list[i].enabled !== false) {
                 cursor = i;
                 return;
             }
@@ -96,7 +128,8 @@ PopupWindow {
     QsMenuOpener { id: opener1; menu: root.stack[0] ?? null }
     QsMenuOpener { id: opener2; menu: root.stack[1] ?? null }
     QsMenuOpener { id: opener3; menu: root.stack[2] ?? null }
-    readonly property var entries: [opener0, opener1, opener2, opener3][stack.length].children
+    // The entries shown now (a JS list either way)
+    readonly property var entries: items ?? [opener0, opener1, opener2, opener3][stack.length].children.values
 
     anchor.item: anchorItem
     // A few px below the item
@@ -153,17 +186,7 @@ PopupWindow {
         Item {
             anchors.fill: parent
             focus: true
-            Keys.onPressed: event => {
-                const list = root.entries.values;
-                if (event.key === Qt.Key_Escape) root.close();
-                else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab) root.moveCursor(1);
-                else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab) root.moveCursor(-1);
-                else if (event.key === Qt.Key_Left) root.back();
-                else if (event.key === Qt.Key_Right && list[root.cursor]?.hasChildren) root.enter(list[root.cursor]);
-                else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) root.use(list[root.cursor]);
-                else return;
-                event.accepted = true;
-            }
+            Keys.onPressed: event => event.accepted = root.handleKey(event)
         }
 
         ColumnLayout {
@@ -213,16 +236,17 @@ PopupWindow {
                         delegate: Item {
                             id: entryItem
 
-                            required property QsMenuEntry modelData
+                            required property var modelData   // QsMenuEntry or a plain option
+                            readonly property bool isSeparator: modelData.isSeparator === true
                             required property int index
 
                             Layout.fillWidth: true
-                            implicitWidth: modelData.isSeparator ? 0 : row.implicitWidth
-                            implicitHeight: modelData.isSeparator ? Theme.spacing.sm + 1 : row.implicitHeight
+                            implicitWidth: entryItem.isSeparator ? 0 : row.implicitWidth
+                            implicitHeight: entryItem.isSeparator ? Theme.spacing.sm + 1 : row.implicitHeight
 
                             // --- Separator ---
                             Rectangle {
-                                visible: entryItem.modelData.isSeparator
+                                visible: entryItem.isSeparator
                                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.spacing.sm }
                                 height: 1
                                 color: Qt.alpha(Theme.colors.outline, 0.3)
@@ -231,10 +255,12 @@ PopupWindow {
                             // --- Entry ---
                             MenuRow {
                                 id: row
-                                visible: !entryItem.modelData.isSeparator
+                                visible: !entryItem.isSeparator
                                 anchors { left: parent.left; right: parent.right }
                                 entry: entryItem.modelData
-                                text: root.label(entryItem.modelData.text)
+                                icon: entryItem.modelData.iconName ?? ""
+                                // App menus mark access keys with "_"; our own texts are plain
+                                text: root.items ? entryItem.modelData.text : root.label(entryItem.modelData.text)
                                 highlighted: root.cursor === entryItem.index
                                 onHoveredChanged: if (hovered && enabled) root.cursor = entryItem.index
                                 onClicked: root.use(entryItem.modelData)
@@ -303,7 +329,7 @@ PopupWindow {
             // Check box / radio button
             Icon {
                 visible: (menuRow.entry?.buttonType ?? QsMenuButtonType.None) !== QsMenuButtonType.None
-                readonly property bool checked: menuRow.entry?.checkState === Qt.Checked
+                readonly property bool checked: menuRow.entry?.checkState === Qt.Checked || menuRow.entry?.checked === true
                 name: menuRow.entry?.buttonType === QsMenuButtonType.RadioButton
                     ? (checked ? "circle-dot" : "circle")
                     : (checked ? "square-check" : "square")
@@ -313,8 +339,8 @@ PopupWindow {
 
             // The app's own icon, or a Lucide one
             IconImage {
-                visible: (menuRow.entry?.icon ?? "") !== ""
-                source: menuRow.entry?.icon ?? ""
+                visible: (menuRow.entry?.icon ?? "") !== "" && !root.items
+                source: root.items ? "" : (menuRow.entry?.icon ?? "")
                 implicitSize: 16
             }
             Icon {

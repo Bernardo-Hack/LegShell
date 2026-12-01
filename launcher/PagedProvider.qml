@@ -9,7 +9,7 @@ import qs.services
 // The launcher's cursor goes INTO the page with → or ⏎ (Launcher.inPage), and
 // back to the list with ← or esc. Keys inside the page:
 //   ↑/↓     pick a control (focusRow)        ←/→   adjust it (adjustRow; on a
-//   ⏎ / ⇧⏎   use it (useRow)                        control that doesn't adjust,
+//   ⏎ / ⇧⏎   use it (useRow; on a select: open its list)                        control that doesn't adjust,
 //   ⌦        forget/delete it (forgetRow)          ← goes back to the list)
 //
 // A subclass fills in: search(), rows(kind) and useRow / adjustRow / forgetRow.
@@ -95,8 +95,19 @@ Provider {
     function adjustRow(row, step: int) {}
     function forgetRow(row): bool { return false; }
 
+    // ⏎ on a "select" (a choice with style "select"): opens its list. The page
+    // draws it, so this asks the page (by the row's key).
+    signal selectRequested(string key)
+
     // ===== Launcher hooks (act on the focused control) =====
-    function activate(item, alt: bool) { return useRow(focusedRow(item), alt); }
+    function activate(item, alt: bool) {
+        const row = focusedRow(item);
+        if (row?.type === "choice" && row.style === "select") {
+            selectRequested(row.key);
+            return true;
+        }
+        return useRow(row, alt);
+    }
     function adjust(item, step: int) { adjustRow(focusedRow(item), step); }
     function remove(item): bool { return forgetRow(focusedRow(item)); }
 }

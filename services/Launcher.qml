@@ -131,6 +131,10 @@ Singleton {
     }
 
     // ⏎ on an item with a page (cursor on the list) = go into the page
+    // A menu (components/PopupMenu, e.g. a page's select) open over the
+    // launcher: while it's open, the launcher's keys go to it.
+    property var menu: null
+
     function activate(item, alt: bool) {
         if (!item || item.header) return;
         if (!inPage && enterPage(item)) return;
