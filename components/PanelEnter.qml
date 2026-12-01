@@ -11,8 +11,8 @@ import qs.theme
 //   Window that only exists while open (LazyLoader) — plays when created:
 //       PanelEnter { target: panel; backdrop: dim; running: true }
 //   Window that stays and is shown/hidden — play it on each show:
-//       PanelEnter { id: enter; target: card }
-//       onVisibleChanged: if (visible) enter.restart()
+//       PanelEnter { id: opening; target: card }
+//       onVisibleChanged: if (visible) opening.restart()
 ParallelAnimation {
     id: root
 

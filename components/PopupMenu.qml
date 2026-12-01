@@ -171,7 +171,7 @@ PopupWindow {
     }
     onVisibleChanged: {
         if (visible) {
-            enter.restart();
+            opening.restart();
             Qt.callLater(() => grab.active = root.visible);
         }
         else grab.active = false;
@@ -192,7 +192,7 @@ PopupWindow {
         // Opens like the panels (a bit faster: it's a menu), growing from the
         // side next to its item
         transformOrigin: root.upward ? Item.Bottom : Item.Top
-        PanelEnter { id: enter; target: card; duration: Theme.anim.fast }
+        PanelEnter { id: opening; target: card; duration: Theme.anim.fast }
 
         // Keys (the focus grab gives this window the keyboard)
         Item {

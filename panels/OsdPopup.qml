@@ -19,7 +19,7 @@ Scope {
         // Exit like the launcher's: the window just goes away and Hyprland's
         // layer animation fades it out (blur included).
         visible: Osd.visible
-        onVisibleChanged: if (visible) enter.restart()
+        onVisibleChanged: if (visible) opening.restart()
 
         // Only "top"/"bottom" (or nothing): layer-shell centers it on the free axes.
         anchors.top: Preferences.osdPosition === "top"
@@ -55,7 +55,7 @@ Scope {
             border.width: 1
             border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
-            PanelEnter { id: enter; target: card }
+            PanelEnter { id: opening; target: card }
 
             ColumnLayout {
                 id: content

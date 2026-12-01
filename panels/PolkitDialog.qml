@@ -35,11 +35,11 @@ Scope {
 
         onVisibleChanged: {
             if (!visible) return;
-            enter.restart();
+            opening.restart();
             field.forceActiveFocus();
         }
 
-        PanelEnter { id: enter; target: card; backdrop: dim }
+        PanelEnter { id: opening; target: card; backdrop: dim }
 
         // Dim (a click outside does nothing: the request has to be answered)
         Rectangle {
