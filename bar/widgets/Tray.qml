@@ -14,6 +14,12 @@ Capsule {
     padding: Theme.spacing.xs
     spacing: 0
 
+    // The apps' menus (they come over D-Bus), in the shell's style. One for all
+    // the icons: it opens under the one that was right-clicked.
+    PopupMenu {
+        id: popup
+    }
+
     Repeater {
         model: SystemTray.items.values
 
@@ -34,15 +40,6 @@ Capsule {
                 implicitSize: 16
             }
 
-            // Opens the app's menu (which comes over D-Bus) anchored to this icon.
-            QsMenuAnchor {
-                id: menu
-                menu: trayItem.modelData.menu
-                anchor.item: trayItem
-                anchor.edges: Edges.Bottom
-                anchor.gravity: Edges.Bottom
-            }
-
             MouseArea {
                 id: mouseArea
                 anchors.fill: parent
@@ -55,7 +52,7 @@ Capsule {
                     if (mouse.button === Qt.MiddleButton)
                         item.secondaryActivate();
                     else if (mouse.button === Qt.RightButton || item.onlyMenu)
-                        item.hasMenu && menu.open();
+                        item.hasMenu && popup.toggle(item.menu, trayItem);
                     else
                         item.activate();
                 }
