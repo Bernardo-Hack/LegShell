@@ -57,7 +57,7 @@ launcher; o pacote já instala a regra de udev que libera o `/dev/i2c-*`),
 `systemctl enable --now bluetooth`), `matugen` (cores geradas a partir do wallpaper; sem ele, só as paletas
 manuais funcionam — veja "Tema e cores" na seção 6), `libnotify` (`notify-send`,
 pra testar notificações), `python` + `npm` (só pra atualizar o Lucide; veja a seção 9),
-`greetd` + `rsync` (tela de login, seção 6), `adw-gtk3` + `qt6ct` (os apps GTK/Qt
+`greetd` + `rsync` (tela de login, seção 6), `hypridle` (bloquear / desligar as telas / suspender sem uso, seção 3.1), `adw-gtk3` + `qt6ct` (os apps GTK/Qt
 seguirem as cores do tema, seção 6).
 
 ---
@@ -125,6 +125,15 @@ entram no histórico: eles oferecem a imagem também como um "texto" falso
 ```sh
 cp ~/.config/quickshell/systemd/cliphist-images.service ~/.config/systemd/user/
 systemctl --user enable --now cliphist-images.service
+```
+
+**Sem uso (bloquear, desligar as telas, suspender)**: quem conta o tempo é o
+`hypridle` (serviço que vem no pacote). A shell **escreve** o config dele
+(`~/.config/hypr/hypridle.conf`, a partir dos tempos em Hardware → Energia) e o
+reinicia quando eles mudam. Não edite esse arquivo à mão: é sobrescrito.
+
+```sh
+systemctl --user enable --now hypridle.service
 ```
 
 > **Detalhe do systemd**: tudo que a shell inicia fica no grupo de processos
@@ -276,6 +285,7 @@ Checklist rápido:
 | Data · ícone do launcher · relógio (centro) | o ícone abre/fecha o launcher | | |
 | Mídia | play/pause | próxima | capa da música ao lado do nome; clique do meio = anterior; rolar = avança (cima) / volta (baixo) 5 s; `Shift`+rolar = próxima / anterior; some sem player aberto |
 | Bandeja | abre o app | menu do app, no estilo do shell (submenus abrem no lugar, com "‹" pra voltar; ↑↓ ⏎ → ← esc; listas longas rolam) | clique do meio = ação secundária; rolar = repassa pro app |
+| Café | desliga o "Manter acordado" | | só aparece enquanto ele está ligado (o PC não bloqueia, não apaga as telas nem suspende sozinho) |
 | Sino | abre a seção Notificações | liga/desliga o Não perturbe | número = notificações no histórico |
 | Rede | abre o `nmtui` no kitty | | vermelho = sem conexão |
 | Volume | mudo | abre o `pavucontrol` | rolar = ±5% |
@@ -342,7 +352,7 @@ com todos os controles dela. No **All** a seção só aparece quando você digit
 | **Brilho** | um slider por monitor + botões 0/25/50/75/100%; **luz noturna**: modo, temperatura e horário | luz noturna: Desligada → Ligada → Automática |
 | **Rede** | download/upload ao vivo, gráfico de 60 s, IP, velocidade do link; conexões | Cabo: abre o `nmtui`. Wi-Fi (se houver placa): liga/desliga, conecta/desconecta; rede nova protegida abre o `nmtui-connect` pra digitar a senha |
 | **Bluetooth** | ligar/desligar, procurar, dispositivos pareados (e os novos, durante a busca) | liga/desliga; conecta/desconecta; novo = pareia (e marca como confiável) |
-| **Energia** | perfil de energia (Economia / Equilibrado / Desempenho, do `power-profiles-daemon`), avisos quando o desempenho é reduzido (temperatura) ou um app segura um perfil; em notebook, a bateria (%, carregando, tempo restante) | próximo perfil (`←/→` também) |
+| **Energia** | perfil de energia (Economia / Equilibrado / Desempenho, do `power-profiles-daemon`), avisos quando o desempenho é reduzido (temperatura) ou um app segura um perfil; em notebook, a bateria (%, carregando, tempo restante); **Sem uso**: bloquear após / desligar as telas após / suspender após (Nunca ou minutos) e **Manter acordado** (ignora esses tempos até desligar ou reiniciar a shell; não fica salvo) | próximo perfil / próxima opção (`←/→` também) |
 
 Tudo também funciona com o mouse: clicar numa linha a seleciona, os sliders
 arrastam (ou rolam com a roda), e há botões de lixeira pra esquecer.
@@ -479,7 +489,13 @@ opção, a transição esmaece pra preto.
 `qs ipc call lock preview` abre a mesma tela numa janela comum, **sem bloquear**:
 a senha é conferida de verdade (dá "Senha correta" no OSD) e `Esc` fecha.
 
-O menu de sessão (Bloquear, Suspender) usa a mesma tela. Se a shell recarregar
+O menu de sessão (Bloquear, Suspender) usa a mesma tela, e o **bloqueio por
+falta de uso** também (Hardware → Energia → Sem uso; padrão: bloqueia em 10 min e
+apaga as telas em 15 min). Esse passa pelo `hypridle`: `loginctl lock-session` →
+o `lock_cmd` dele → `qs ipc call lock lock`; então qualquer programa que bloqueie
+"pelo systemd" também abre esta tela. Antes de suspender, ele espera a tela de
+bloqueio aparecer (`inhibit_sleep = 3`). Vídeo tocando no navegador (e outros apps
+que pedem "não apagar a tela") seguram o bloqueio e o desligamento das telas. Se a shell recarregar
 ou reiniciar com a tela bloqueada, ela volta bloqueada (o arquivo
 `$XDG_RUNTIME_DIR/qs-locked` existe enquanto está bloqueada).
 
@@ -685,6 +701,9 @@ shell que está rodando: `qs ipc show`.
 | `powerprofile` | `set power-saver` / `balanced` / `performance` | perfil de energia |
 | | `up` / `down` | perfil seguinte / anterior (para nas pontas) |
 | | `get` | perfil atual (e se o desempenho está sendo reduzido) |
+| `idle` | `setLock <min>` / `setScreenOff <min>` / `setSuspend <min>` | tempo sem uso até bloquear / apagar as telas / suspender (`0` = nunca) |
+| | `toggleKeepAwake` | liga/desliga o "Manter acordado" |
+| | `get` | os tempos e se está mantendo acordado |
 | `brightness` | `set <0-100>` | brilho de todos os monitores |
 | | `up` / `down` | ±10% em todos, com OSD (pras teclas de brilho) |
 | | `get` | brilho de cada monitor |

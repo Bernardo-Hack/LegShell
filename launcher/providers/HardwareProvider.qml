@@ -81,7 +81,7 @@ PagedProvider {
                 subtitle: [profileLabel(Power.profile),
                            Power.hasBattery ? Math.round(Power.battery.percentage * 100) + "%" : ""].filter(t => t).join(" · "),
                 icon: profileIcon(Power.profile),
-                words: "perfil desempenho economia equilibrado bateria power profile performance battery"
+                words: "perfil desempenho economia equilibrado bateria inatividade bloquear suspender tela manter acordado power profile performance battery idle lock suspend screen keep awake caffeine"
             }
         ];
 
@@ -318,11 +318,34 @@ PagedProvider {
             list.push({ key: "label:battery", type: "label", title: I18n.t("Bateria") });
             list.push({ key: "note:battery", type: "note", title: parts.join(" · ") });
         }
+
+        // Inactivity (services/Idle.qml → hypridle)
+        const idleChoice = (name, icon, title, current, options) => ({
+            key: "choice:idle:" + name, type: "choice", style: "select", kind: "idle:" + name, icon: icon, title: title,
+            current: String(current),
+            options: options.map(m => ({ value: String(m), label: Idle.label(m) }))
+        });
+        list.push({ key: "label:idle", type: "label", title: I18n.t("Sem uso") });
+        list.push(idleChoice("lock", "lock", I18n.t("Bloquear após"), Idle.lockMinutes, Idle.lockOptions));
+        list.push(idleChoice("screenOff", "monitor-off", I18n.t("Desligar as telas após"), Idle.screenOffMinutes, Idle.screenOffOptions));
+        list.push(idleChoice("suspend", "moon", I18n.t("Suspender após"), Idle.suspendMinutes, Idle.suspendOptions));
+        list.push({
+            key: "choice:keepAwake", type: "choice", kind: "keepAwake", icon: "coffee",
+            title: I18n.t("Manter acordado"),
+            current: Idle.keepAwake ? "on" : "off",
+            options: [{ value: "off", label: I18n.t("Desligado") }, { value: "on", label: I18n.t("Ligado") }]
+        });
+        list.push({
+            key: "note:idle", type: "note",
+            title: I18n.t("Manter acordado ignora os tempos acima até você desligar (ou reiniciar o shell).")
+        });
         return list;
     }
 
     function setChoice(kind: string, value: string) {
         if (kind === "powerProfile") Power.set(value);
+        else if (kind === "keepAwake") Idle.keepAwake = value === "on";
+        else if (kind.startsWith("idle:")) Idle.set(kind.slice(5), parseInt(value));
     }
 
     // ===== Actions on a row (keyboard and mouse use the same ones) =====
@@ -434,4 +457,6 @@ PagedProvider {
     // after the launcher is opened.
     readonly property bool nightLightActive: NightLight.active
     readonly property string powerProfile: Power.profile
+    // And Idle: writes hypridle's config and registers `qs ipc call idle ...`
+    readonly property bool keepAwake: Idle.keepAwake
 }

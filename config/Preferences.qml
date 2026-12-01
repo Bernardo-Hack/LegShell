@@ -91,6 +91,20 @@ Singleton {
         return true;
     }
 
+    // Inactivity (services/Idle.qml turns these into hypridle's config):
+    // minutes without input until the session locks / the screens turn off /
+    // the PC suspends. 0 = never.
+    readonly property int idleLock: adapter.idleLock
+    readonly property int idleScreenOff: adapter.idleScreenOff
+    readonly property int idleSuspend: adapter.idleSuspend
+
+    function setIdle(name: string, minutes: int): bool {
+        const prop = ({ lock: "idleLock", screenOff: "idleScreenOff", suspend: "idleSuspend" })[name];
+        if (!prop || minutes < 0 || minutes > 24 * 60) return false;
+        adapter[prop] = Math.round(minutes);
+        return true;
+    }
+
     function setLanguage(code: string) {
         if (I18n.languages.some(l => l.code === code)) adapter.language = code;
     }
@@ -126,6 +140,9 @@ Singleton {
             property real opacity: 1
             property string fontFamily: ""   // "" = defaultFont
             property int fontSize: 12
+            property int idleLock: 10        // minutes, 0 = never
+            property int idleScreenOff: 15
+            property int idleSuspend: 0
         }
     }
 

@@ -90,6 +90,8 @@ Scope {
                     padding: Theme.spacing.xs
                     spacing: 0
 
+                    KeepAwake {}
+
                     NotificationBell {}
 
                     NetworkIndicator {}
