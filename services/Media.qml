@@ -9,10 +9,50 @@ import QtQuick
 Singleton {
     id: root
 
-    readonly property var players: Mpris.players.values
+    // The current player first (the launcher's list follows this order)
+    readonly property var players: {
+        const all = Mpris.players.values;
+        return player ? [player, ...all.filter(p => p !== player)] : all;
+    }
 
-    // Preference: one that is playing; otherwise, the first in the list.
-    readonly property MprisPlayer player: players.find(p => p.isPlaying) ?? players[0] ?? null
+    // The last player that STARTED playing. Pausing it keeps it current, so a
+    // paused Spotify isn't swapped for a Firefox tab that's been idle for ages.
+    // (Becomes null by itself when that player closes.)
+    property MprisPlayer lastPlayer: null
+    onLastPlayerChanged: if (lastPlayer) persist.lastName = lastPlayer.dbusName
+
+    // Survives config reloads (the players don't change state then)
+    PersistentProperties {
+        id: persist
+        reloadableId: "media"
+        property string lastName: ""
+    }
+
+    Instantiator {
+        model: Mpris.players
+        Connections {
+            required property MprisPlayer modelData
+            target: modelData
+            // Already playing when the shell starts / the player shows up
+            // (or it was the last one before a reload)
+            Component.onCompleted: {
+                if (modelData.isPlaying ? !root.lastPlayer?.isPlaying
+                                        : !root.lastPlayer && modelData.dbusName === persist.lastName)
+                    root.lastPlayer = modelData;
+            }
+            function onPlaybackStateChanged() {
+                if (modelData.isPlaying) root.lastPlayer = modelData;
+            }
+        }
+    }
+
+    // Preference: the last one that started, if it's playing; else any one that's
+    // playing; else the last one that played; else the first in the list.
+    readonly property MprisPlayer player: {
+        const all = Mpris.players.values;
+        const last = all.includes(lastPlayer) ? lastPlayer : null;
+        return (last?.isPlaying ? last : null) ?? all.find(p => p.isPlaying) ?? last ?? all[0] ?? null;
+    }
 
     readonly property bool hasPlayer: player !== null
     readonly property bool isPlaying: player?.isPlaying ?? false
