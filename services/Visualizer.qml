@@ -25,16 +25,12 @@ Singleton {
 
     property bool installed: false
 
-    Process {
-        running: true
-        command: ["sh", "-c", "command -v cava"]
-        onExited: code => root.installed = code === 0
-    }
-
-    // Checked again when someone starts watching (installed after the shell started)
+    // Checked at startup, and again when someone starts watching (installed
+    // after the shell started)
     onViewersChanged: if (!installed && viewers > 0) checker.running = true
     Process {
         id: checker
+        running: true
         command: ["sh", "-c", "command -v cava"]
         onExited: code => root.installed = code === 0
     }

@@ -23,23 +23,8 @@ Singleton {
 
     readonly property alias settings: adapter
 
-    // When we last wrote the file: its change notice right after is our own
-    // write, and re-reading it then can undo a change made in between (two
-    // ± clicks in a row) — same guard as Preferences
-    property real lastWrite: 0
-
-    FileView {
+    JsonStore {
         path: Quickshell.statePath("autotheme.json")
-        blockLoading: true
-        watchChanges: true
-        onFileChanged: if (Date.now() - root.lastWrite > 1000) reload()
-        onAdapterUpdated: {
-            root.lastWrite = Date.now();
-            writeAdapter();
-        }
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) writeAdapter();
-        }
 
         JsonAdapter {
             id: adapter

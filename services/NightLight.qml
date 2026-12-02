@@ -24,15 +24,10 @@ Singleton {
     // ===== Settings (persistent) =====
     readonly property alias settings: adapter
 
-    FileView {
+    // (JsonStore: saved on every change, without re-reading our own write —
+    // quick ± clicks on the times used to undo each other)
+    JsonStore {
         path: Quickshell.statePath("nightlight.json")
-        blockLoading: true
-        watchChanges: true
-        onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) writeAdapter();
-        }
 
         JsonAdapter {
             id: adapter

@@ -247,24 +247,11 @@ Singleton {
         adapter.radius = Math.round(Math.max(0, Math.min(maxRadius, px)));
     }
 
-    // Each change writes the file, and the file is watched (so editing it by hand
-    // works). Re-reading right after OUR OWN write could load a half-way state
-    // and undo the next changes, so changes within a moment of our last write
-    // are taken as ours. (Still: prefer ONE property per change — see positionProps.)
-    property real lastWrite: 0
-
-    FileView {
+    // Each change writes the file, and the file is watched (editing it by hand
+    // works); JsonStore ignores our own write's notice. (Still: prefer ONE
+    // property per change — see positionProps.)
+    JsonStore {
         path: Quickshell.statePath("preferences.json")
-        blockLoading: true
-        watchChanges: true
-        onFileChanged: if (Date.now() - root.lastWrite > 1000) reload()
-        onAdapterUpdated: {
-            root.lastWrite = Date.now();
-            writeAdapter();
-        }
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) writeAdapter();
-        }
 
         JsonAdapter {
             id: adapter

@@ -152,8 +152,8 @@ Rectangle {
                     color: Theme.colors.surfaceVariantText
                 }
                 BarText {
-                    // Time.date changes every second → "X min ago" updates by itself
-                    text: Notifications.ago(root.notification.id, Time.date)
+                    // Time.minute changes every minute → "X min ago" updates by itself
+                    text: Notifications.ago(root.notification.id, Time.minute)
                     bold: false
                     font.pixelSize: Theme.font.size.small
                     color: Theme.colors.outline

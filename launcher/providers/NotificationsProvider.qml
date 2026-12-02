@@ -24,8 +24,9 @@ Provider {
             .map(n => ({
                 key: "notif:" + n.id,
                 title: n.summary || n.appName || I18n.t("Notificação"),
-                // Time.date in the binding: "X min ago" updates by itself
-                subtitle: [n.appName, Notifications.ago(n.id, Time.date)].filter(t => t).join(" · "),
+                // Time.minute in the binding: "X min ago" updates by itself, once a
+                // minute (Time.date would recompute the launcher's whole list every second)
+                subtitle: [n.appName, Notifications.ago(n.id, Time.minute)].filter(t => t).join(" · "),
                 iconSource: Notifications.iconFor(n),
                 icon: "bell",
                 notif: n // the Notification object (QObject: the reference is preserved)

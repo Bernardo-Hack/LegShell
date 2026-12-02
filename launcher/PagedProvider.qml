@@ -129,12 +129,7 @@ Provider {
 
     // "choice" rows ({ kind, current, options: [{ value, label }] }): the page's
     // buttons call setChoice; ⏎ applies the option under the cursor (focusOption).
-    // stepChoice: the next / previous option (still used by some useRow).
     function setChoice(kind: string, value: string) {}
-    function stepChoice(row, step: int) {
-        const values = row.options.map(o => o.value);
-        setChoice(row.kind, values[(values.indexOf(row.current) + step + values.length) % values.length]);
-    }
     function adjustRow(row, step: int) {}
     function forgetRow(row): bool { return false; }
 

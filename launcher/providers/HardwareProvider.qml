@@ -353,12 +353,9 @@ PagedProvider {
     }
 
     // ===== Actions on a row (keyboard and mouse use the same ones) =====
+    // (choice rows never get here: PagedProvider applies the option cursor)
     function useRow(row, alt: bool): bool {
         if (!row) return true;
-        if (row.type === "choice") {
-            stepChoice(row, alt ? -1 : 1);
-            return true;
-        }
         switch (row.kind) {
         case "sink":
         case "source":
@@ -411,7 +408,6 @@ PagedProvider {
 
     function adjustRow(row, step: int) {
         if (!row) return;
-        if (row.type === "choice") return stepChoice(row, step);
         if (row.type === "audio") setNodeVolume(row.node, (row.node.audio?.volume ?? 0) + step * 0.05);
         else if (row.type === "brightness") Brightness.change(row.connector, step * 10);
         else if (row.type === "temperature") NightLight.changeTemperature(step);

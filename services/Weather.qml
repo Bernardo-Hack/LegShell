@@ -47,7 +47,12 @@ Singleton {
         loading = true;
         get(url, (data, problem) => {
             loading = false;
-            if (forWhat !== wantedFor) return;   // the city changed meanwhile
+            // The city / unit changed meanwhile: this answer is stale, ask for the
+            // new one (its own refresh was skipped while this one was loading)
+            if (forWhat !== wantedFor) {
+                refresh(true);
+                return;
+            }
             if (problem) {
                 error = problem;
                 return;

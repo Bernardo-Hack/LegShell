@@ -348,8 +348,7 @@ PagedProvider {
     }
 
     // The computer's clock (services/SystemTime.qml). Each change asks for the
-    // admin password; so ←/→ don't change these rows (only ⏎ / a click does)
-    readonly property var systemKinds: ["ntp", "timezone", "rtc"]
+    // admin password (choices only apply on ⏎ / a click, so walking over them is safe)
     // Region picked in the first select; its cities fill the second.
     // "" = the current time zone's region
     property string tzRegion: ""
@@ -363,7 +362,7 @@ PagedProvider {
 
     // "UTC−03:00", from the local time (= the computer's time zone)
     function utcOffset(): string {
-        const off = -new Date(Time.date).getTimezoneOffset();
+        const off = -new Date(Time.minute).getTimezoneOffset();
         const abs = Math.abs(off);
         const pad = n => String(n).padStart(2, "0");
         return `UTC${off < 0 ? "−" : "+"}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
@@ -381,7 +380,7 @@ PagedProvider {
         if (m) [y, mo, d, rest] = [+m[3], +m[2], +m[1], m[4]];
         else if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2}) (.+)$/))) [y, mo, d, rest] = [+m[1], +m[2], +m[3], m[4]];
         else {
-            const today = new Date(Time.date);
+            const today = new Date(Time.minute);
             [y, mo, d, rest] = [today.getFullYear(), today.getMonth() + 1, today.getDate(), t];
         }
         const hm = rest.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
@@ -419,7 +418,7 @@ PagedProvider {
             { key: "label:time", type: "label", title: I18n.t("Data e hora") },
             {
                 key: "note:time", type: "note",
-                title: `${Qt.formatDateTime(Time.date, "hh:mm")} · ${root.zoneLabel(st.timezone)} (${root.utcOffset()}) · ${status}`
+                title: `${Qt.formatDateTime(Time.minute, "hh:mm")} · ${root.zoneLabel(st.timezone)} (${root.utcOffset()}) · ${status}`
             },
             {
                 key: "choice:ntp", type: "choice", kind: "ntp", icon: "refresh-cw",
@@ -434,8 +433,8 @@ PagedProvider {
             ...(st.ntp || !st.loaded ? [] : [{
                 key: "input:settime", type: "input", kind: "settime", icon: "clock",
                 title: I18n.t("Ajustar"),
-                value: Qt.formatDateTime(Time.date, root.timeFormat),
-                placeholder: Qt.formatDateTime(Time.date, root.timeFormat),
+                value: Qt.formatDateTime(Time.minute, root.timeFormat),
+                placeholder: Qt.formatDateTime(Time.minute, root.timeFormat),
                 hint: I18n.t("⏎ editar · DD/MM/AAAA hh:mm, ou só hh:mm (hoje)")
             }]),
             {
@@ -471,12 +470,10 @@ PagedProvider {
     }
 
     // ===== Actions =====
+    // (choice rows never get here: PagedProvider applies the option cursor)
     function useRow(row, alt: bool): bool {
         if (!row) return true;
         switch (row.type) {
-        case "choice":
-            stepChoice(row, alt ? -1 : 1);
-            break;
         case "palette":
             ColorScheme.settings.palette = row.name;
             ColorScheme.settings.source = "palette";
@@ -502,20 +499,11 @@ PagedProvider {
 
     function adjustRow(row, step: int) {
         if (!row) return;
-        if (row.type === "choice" && systemKinds.includes(row.kind)) return;   // asks for a password: ⏎ only
-        if (row.type === "choice") stepChoice(row, step);
-        else if (row.type === "radius") Preferences.setRadius(Preferences.radius + step * 2);
+        if (row.type === "radius") Preferences.setRadius(Preferences.radius + step * 2);
         else if (row.type === "fontsize") Preferences.setFontSize(Preferences.fontSize + step);
         // ⇧→ = MORE transparent (the slider shows transparency, not opacity)
         else if (row.type === "opacity") Preferences.setOpacity(Preferences.opacity - step * 0.05);
         else if (row.type === "time") AutoTheme.changeTime(row.which, step);   // the automatic theme's hours
-    }
-
-    // Moves a "choice" row to the previous/next option (wrapping around).
-    // ←/→ skip "custom": landing on it would open the editor while just browsing
-    function stepChoice(row, step: int) {
-        const values = row.options.map(o => o.value).filter(v => v !== "custom" || v === row.current);
-        setChoice(row.kind, values[(values.indexOf(row.current) + step + values.length) % values.length]);
     }
 
     function setChoice(kind: string, value: string) {

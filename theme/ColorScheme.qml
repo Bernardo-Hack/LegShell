@@ -47,16 +47,12 @@ Singleton {
     // ===== Settings (persistent) =====
     readonly property alias settings: settingsAdapter
 
-    FileView {
+    // Read before the first frame (no color "flash"), saved on every change,
+    // re-read when edited by hand. (JsonStore ignores our own write's change
+    // notice: picking a palette sets palette AND source in a row, and
+    // re-reading in between used to undo the second.)
+    JsonStore {
         path: Quickshell.statePath("theme.json")
-        blockLoading: true          // read before the first frame: no color "flash"
-        watchChanges: true          // edited by hand → reload
-        onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()   // changed via IPC → save
-        // First run: the file doesn't exist yet → create it with the defaults.
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) writeAdapter();
-        }
 
         JsonAdapter {
             id: settingsAdapter

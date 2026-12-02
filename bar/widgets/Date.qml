@@ -20,7 +20,7 @@ RowLayout {
         }
 
         BarText {
-            text: Qt.formatDateTime(Time.date, "yyyy-MM-dd")
+            text: Qt.formatDateTime(Time.minute, "yyyy-MM-dd")
         }
 
         MouseArea {

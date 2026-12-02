@@ -17,6 +17,8 @@ Singleton {
     property string label: ""
     property real value: -1      // 0 to 1 = shows a bar; -1 = text only
     property bool highlight: false
+    // The volume bar's "muted" look (a flag, not the label: that's translated)
+    property bool muted: false
 
     function show(icon: string, label: string, value: real, highlight: bool, title: string) {
         if (!armed) return;
@@ -25,6 +27,7 @@ Singleton {
         root.label = label;
         root.value = value;
         root.highlight = highlight;
+        root.muted = false;   // (showVolume sets it after)
         visible = true;
         hideTimer.restart();
     }
@@ -51,6 +54,7 @@ Singleton {
         const p = Audio.percent;
         const icon = muted || p === 0 ? "volume-x" : p < 34 ? "volume" : p < 67 ? "volume-1" : "volume-2";
         show(icon, muted ? I18n.t("Mudo") : `${p}%`, Audio.volume, false, Audio.sinkName);
+        root.muted = muted;
     }
 
     // Connections: listens to another object's signals. Every property has a

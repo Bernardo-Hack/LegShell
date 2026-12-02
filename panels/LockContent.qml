@@ -69,7 +69,7 @@ Item {
 
         BarText {
             Layout.alignment: Qt.AlignHCenter
-            text: Qt.formatTime(Time.date, "HH:mm")
+            text: Qt.formatTime(Time.minute, "HH:mm")
             font.pixelSize: 96
             color: "white"
         }
@@ -78,7 +78,7 @@ Item {
             Layout.bottomMargin: Theme.spacing.xl * 2
             // "quarta-feira, 26 de novembro" / "Wednesday, November 26"
             text: {
-                const s = Qt.locale(I18n.locale).toString(Time.date, I18n.language === "en" ? "dddd, MMMM d" : "dddd, d 'de' MMMM");
+                const s = Qt.locale(I18n.locale).toString(Time.minute, I18n.language === "en" ? "dddd, MMMM d" : "dddd, d 'de' MMMM");
                 return s.charAt(0).toUpperCase() + s.slice(1);
             }
             bold: false

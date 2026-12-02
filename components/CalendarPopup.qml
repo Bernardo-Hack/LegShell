@@ -130,7 +130,7 @@ BarPopup {
                     id: day
                     required property var modelData
                     readonly property bool inMonth: modelData.getMonth() === root.month.getMonth()
-                    readonly property bool isToday: root.sameDay(modelData, new Date(Time.date))
+                    readonly property bool isToday: root.sameDay(modelData, new Date(Time.minute))
                     readonly property bool weekend: modelData.getDay() === 0 || modelData.getDay() === 6
 
                     Layout.preferredWidth: root.cell
@@ -156,7 +156,7 @@ BarPopup {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.spacing.xs
             text: {
-                const s = Time.date.toLocaleDateString(root.locale, Locale.LongFormat);
+                const s = Time.minute.toLocaleDateString(root.locale, Locale.LongFormat);
                 return s.charAt(0).toUpperCase() + s.slice(1);
             }
             bold: false

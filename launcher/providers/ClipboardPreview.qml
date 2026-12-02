@@ -19,7 +19,12 @@ Item {
     property string fullText: ""
     property string imagePath: ""
 
-    onCurrentChanged: load()
+    // Reloads only when it's ANOTHER item: the launcher recomputes its list
+    // (and hands over a fresh copy of the same item) on data changes — for a
+    // pinned item that meant reloading, blinking and a new process each time.
+    // (+ the preview text: after a wipe, cliphist may reuse an id)
+    readonly property string currentKey: entry ? `${entry.key}|${current?.text ?? ""}` : ""
+    onCurrentKeyChanged: load()
     Component.onCompleted: load()
 
     // "1 linha" / "3 linhas" (correct singular and plural)

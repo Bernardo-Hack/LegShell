@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.config
 
 // Clipboard history, stored by cliphist (~/.cache/cliphist/db).
 //
@@ -124,21 +125,9 @@ Singleton {
     // [{ id: "1733150000000", text: "preview", isImage, info, ext }]
     readonly property var pins: pinsAdapter.pins
     readonly property string pinsDir: Quickshell.statePath("pins")
-    property real pinsWritten: 0   // (our own write's change notice isn't re-read: see Preferences)
 
-    FileView {
+    JsonStore {
         path: Quickshell.statePath("clipboard-pins.json")
-        blockLoading: true
-        watchChanges: true
-        printErrors: false
-        onFileChanged: if (Date.now() - root.pinsWritten > 1000) reload()
-        onAdapterUpdated: {
-            root.pinsWritten = Date.now();
-            writeAdapter();
-        }
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) writeAdapter();
-        }
         JsonAdapter {
             id: pinsAdapter
             property var pins: []
@@ -149,7 +138,9 @@ Singleton {
 
     // A history entry → pinned (its content copied out of cliphist first)
     function pin(entry) {
-        if (!entry || !valid(entry.id)) return;
+        // One at a time: a second Ctrl+P while a big image is still being copied
+        // out would overwrite the first one's details (and never run)
+        if (!entry || !valid(entry.id) || pinner.running) return;
         const id = String(Date.now());
         const ext = entry.isImage
             ? (entry.info.split(" ").find(w => /^(png|jpe?g|gif|webp|bmp)$/.test(w)) ?? "png")

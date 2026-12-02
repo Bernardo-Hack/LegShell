@@ -43,14 +43,6 @@ Provider {
              : I18n.t("parado");
     }
 
-    // Seconds → "3:07" (or "1:02:03")
-    function formatTime(seconds: real): string {
-        const s = Math.max(0, Math.floor(seconds));
-        const pad = n => String(n).padStart(2, "0");
-        const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
-        return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
-    }
-
     // ===== Actions (keyboard; the page's buttons call the player directly) =====
     function activate(item, alt: bool) {
         const p = item.player;

@@ -20,13 +20,20 @@ ColumnLayout {
     property var info: null
     onPathChanged: {
         info = null;
-        if (path) stat.running = true;
+        // (a run still going for the previous file is stopped: starting a running
+        // Process does nothing, and its answer would land on this file)
+        stat.running = false;
+        if (!path) return;
+        stat.forPath = path;
+        stat.running = true;
     }
     Process {
         id: stat
-        command: ["stat", "--format", "%s %Y", root.path]
+        property string forPath: ""
+        command: ["stat", "--format", "%s %Y", forPath]
         stdout: StdioCollector {
             onStreamFinished: {
+                if (stat.forPath !== root.path) return;   // answer for another file
                 const [size, time] = text.trim().split(" ").map(Number);
                 if (!isNaN(size)) root.info = { size, time: new Date(time * 1000) };
             }

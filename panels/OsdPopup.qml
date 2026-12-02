@@ -102,7 +102,7 @@ Scope {
                             height: parent.height
                             radius: parent.radius
                             width: parent.width * Math.min(1, Math.max(0, Osd.value))
-                            color: Osd.label === "Mudo" ? Theme.colors.outline : Theme.colors.primary
+                            color: Osd.muted ? Theme.colors.outline : Theme.colors.primary
                             Behavior on width { Anim { duration: Theme.anim.fast } }
                         }
                     }

@@ -27,10 +27,12 @@ Singleton {
     // Arrival time of each notification (id → Date.now()), for "5 min ago".
     property var receivedAt: ({})
 
+    // `now` is only there so a binding calling this re-runs when the clock
+    // changes (pass Time.minute); the count itself uses the exact time
     function ago(id: int, now: date): string {
         const t = receivedAt[id];
         if (!t) return "";
-        const min = Math.floor((now - t) / 60000);
+        const min = Math.floor((Date.now() - t) / 60000);
         if (min < 1) return I18n.t("agora");
         if (min < 60) return I18n.t("%1 min", min);
         return I18n.t("%1 h", Math.floor(min / 60));
@@ -53,6 +55,13 @@ Singleton {
     // ===== Actions =====
     function hidePopup(id: int) {
         popupIds = popupIds.filter(p => p !== id);
+    }
+
+    // A notification closed (dismissed, expired, closed by the app): drop what we
+    // kept about it — these lists only grew before
+    function forget(id: int) {
+        if (popupIds.includes(id)) hidePopup(id);
+        delete receivedAt[id];
     }
 
     function clearAll() {
@@ -84,6 +93,8 @@ Singleton {
             // "tracked" = keep it in the history (otherwise it disappears right away).
             n.tracked = true;
             root.receivedAt[n.id] = Date.now();
+            const id = n.id;
+            n.closed.connect(() => root.forget(id));
 
             const critical = n.urgency === NotificationUrgency.Critical;
 

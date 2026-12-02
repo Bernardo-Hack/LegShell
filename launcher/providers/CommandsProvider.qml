@@ -24,20 +24,8 @@ Provider {
     hint: I18n.t("⏎ rodar   ⇧⏎ terminal ↔ fundo   ⌦ esquecer")
 
     // ===== History =====
-    property real written: 0
-    FileView {
+    JsonStore {
         path: Quickshell.statePath("commands.json")
-        blockLoading: true
-        watchChanges: true
-        printErrors: false
-        onFileChanged: if (Date.now() - root.written > 1000) reload()
-        onAdapterUpdated: {
-            root.written = Date.now();
-            writeAdapter();
-        }
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) writeAdapter();
-        }
         JsonAdapter {
             id: history
             property var recent: []   // newest first: ["htop", "!notify-send oi", ...]
