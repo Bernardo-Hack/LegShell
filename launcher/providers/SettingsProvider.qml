@@ -8,7 +8,8 @@ import qs.theme
 // "Configurações" section: the shell's OWN settings (not the computer's —
 // that's the Hardware section).
 //   Aparência  rounded corners and transparency
-//   Posição    where the bar, the notifications and the OSD sit
+//   Posição    where the bar, the notifications and the OSD sit (presets, or
+//              dragged anywhere: services/Placement.qml)
 //   Tema       color source (palette / wallpaper), dark / light, matugen style, palette list
 //   Wallpaper  pick an image from Preferences.wallpaperDir
 //   Fonte      font of the bar and panels
@@ -139,8 +140,15 @@ PagedProvider {
             "top-right": I18n.t("Em cima à direita"),
             "bottom-left": I18n.t("Embaixo à esquerda"),
             "bottom-center": I18n.t("Embaixo no centro"),
-            "bottom-right": I18n.t("Embaixo à direita")
+            "bottom-right": I18n.t("Embaixo à direita"),
+            "custom": customLabel(panel)
         })[value] ?? value;
+    }
+
+    // "Personalizado (812, 40)" once placed; "Personalizado…" before that
+    function customLabel(panel: string): string {
+        const c = Preferences.customPosition(panel);
+        return c ? I18n.t("Personalizado (%1, %2)", c.x, c.y) : I18n.t("Personalizado…");
     }
 
     // --- Tema ---
@@ -269,8 +277,16 @@ PagedProvider {
     }
 
     // Moves a "choice" row to the previous/next option (wrapping around).
+    // ←/→ skip "custom": landing on it would open the editor while just browsing
+    function stepChoice(row, step: int) {
+        const values = row.options.map(o => o.value).filter(v => v !== "custom" || v === row.current);
+        setChoice(row.kind, values[(values.indexOf(row.current) + step + values.length) % values.length]);
+    }
+
     function setChoice(kind: string, value: string) {
-        if (kind.startsWith("position:")) Preferences.setPosition(kind.slice(9), value);
+        // Picking "Personalizado" (again) opens the editor: drag it there
+        if (kind.startsWith("position:") && value === "custom") Placement.edit(kind.slice(9));
+        else if (kind.startsWith("position:")) Preferences.setPosition(kind.slice(9), value);
         else ColorScheme.settings[kind] = value;   // kind = "source" | "mode" | "scheme"
     }
 

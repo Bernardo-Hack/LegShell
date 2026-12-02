@@ -107,12 +107,14 @@ Singleton {
 
     // Where the panels sit on screen (Configurações → Posição):
     //   bar            "top" | "bottom"
-    //   notifications  "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right"
-    //   osd            "top" | "center" | "bottom"
+    //   notifications  "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "custom"
+    //   osd            "top" | "center" | "bottom" | "custom"
+    // "custom" = the panel's top-left corner at customPosition(panel), in px from
+    // the monitor's top-left (set by dragging it: panels/PlacementEditor.qml).
     readonly property var positionOptions: ({
         bar: ["top", "bottom"],
-        notifications: ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right"],
-        osd: ["top", "center", "bottom"]
+        notifications: ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right", "custom"],
+        osd: ["top", "center", "bottom", "custom"]
     })
     readonly property string barPosition: adapter.barPosition
     readonly property string notificationPosition: adapter.notificationPosition
@@ -121,7 +123,33 @@ Singleton {
     function setPosition(panel: string, value: string): bool {
         const prop = ({ bar: "barPosition", notifications: "notificationPosition", osd: "osdPosition" })[panel];
         if (!prop || !positionOptions[panel].includes(value)) return false;
+        if (value === "custom" && !customPosition(panel)) return false;   // never placed yet
         adapter[prop] = value;
+        return true;
+    }
+
+    // { x, y } of a panel's custom place, or null if it was never set
+    function customPosition(panel: string): var {
+        const p = ({ notifications: [adapter.notificationX, adapter.notificationY],
+                     osd: [adapter.osdX, adapter.osdY] })[panel];
+        return p && p[0] >= 0 && p[1] >= 0 ? { x: p[0], y: p[1] } : null;
+    }
+
+    // "bottom-left", or "custom (812, 40)"
+    function positionText(panel: string): string {
+        const value = panel === "osd" ? osdPosition : notificationPosition;
+        const c = customPosition(panel);
+        return value === "custom" && c ? `custom (${c.x}, ${c.y})` : value;
+    }
+
+    // Saves the custom place AND switches the panel to it
+    function setCustomPosition(panel: string, x: int, y: int): bool {
+        if (!["notifications", "osd"].includes(panel) || x < 0 || y < 0 || x > 16384 || y > 16384) return false;
+        // All three set here (not via setPosition, which checks the place exists)
+        const prefix = panel === "notifications" ? "notification" : "osd";
+        adapter[prefix + "X"] = Math.round(x);
+        adapter[prefix + "Y"] = Math.round(y);
+        adapter[panel === "notifications" ? "notificationPosition" : "osdPosition"] = "custom";
         return true;
     }
 
@@ -142,12 +170,21 @@ Singleton {
         adapter.radius = Math.round(Math.max(0, Math.min(maxRadius, px)));
     }
 
+    // Each change writes the file, and the file is watched (so editing it by hand
+    // works). Re-reading right after OUR OWN write could load a half-way state
+    // and undo the next changes — setCustomPosition sets three in a row and lost
+    // values that way — so changes within a moment of our last write are ours.
+    property real lastWrite: 0
+
     FileView {
         path: Quickshell.statePath("preferences.json")
         blockLoading: true
         watchChanges: true
-        onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
+        onFileChanged: if (Date.now() - root.lastWrite > 1000) reload()
+        onAdapterUpdated: {
+            root.lastWrite = Date.now();
+            writeAdapter();
+        }
         onLoadFailed: error => {
             if (error === FileViewError.FileNotFound) writeAdapter();
         }
@@ -166,12 +203,16 @@ Singleton {
             property string barPosition: "top"
             property string notificationPosition: "bottom-left"
             property string osdPosition: "bottom"
+            property int notificationX: -1   // custom place (-1 = never set)
+            property int notificationY: -1
+            property int osdX: -1
+            property int osdY: -1
         }
     }
 
     // qs ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setFont "Open Sans"
     //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens
-    //                         | setPosition notifications top-right | get
+    //                         | setPosition notifications top-right | setCustomPosition osd 800 120 | get
     IpcHandler {
         target: "preferences"
 
@@ -214,14 +255,21 @@ Singleton {
         // Panel: bar | notifications | osd (the valid places are in the error)
         function setPosition(panel: string, value: string): string {
             if (!root.positionOptions[panel]) return `unknown panel "${panel}". Valid: ${Object.keys(root.positionOptions).join(", ")}`;
+            if (value === "custom" && !root.customPosition(panel)) return `${panel} has no custom position yet (setCustomPosition, or drag it: qs ipc call placement edit ${panel})`;
             if (!root.setPosition(panel, value)) return `invalid position for ${panel}. Valid: ${root.positionOptions[panel].join(", ")}`;
+            return "ok";
+        }
+        // Top-left corner of the panel, in px from the monitor's top-left
+        function setCustomPosition(panel: string, x: int, y: int): string {
+            if (!["notifications", "osd"].includes(panel)) return `only notifications and osd have a custom position`;
+            if (!root.setCustomPosition(panel, x, y)) return `x and y must be 0–16384`;
             return "ok";
         }
         function listFonts(): string {
             return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
         }
         function get(): string {
-            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.notificationPosition}, osd: ${root.osdPosition}`;
+            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}`;
         }
     }
 }

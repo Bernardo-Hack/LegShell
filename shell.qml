@@ -24,4 +24,5 @@ ShellRoot {
     WindowSwitcher {}
     LockScreen {}
     PolkitDialog {}
+    PlacementEditor {}
 }

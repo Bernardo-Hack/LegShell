@@ -22,10 +22,14 @@ Scope {
         onVisibleChanged: if (visible) opening.restart()
 
         // Only "top"/"bottom" (or nothing): layer-shell centers it on the free axes.
-        anchors.top: Preferences.osdPosition === "top"
-        anchors.bottom: Preferences.osdPosition === "bottom"
-        margins.top: 96
+        // Custom: top-left corner at { x, y }, kept inside this monitor.
+        readonly property var custom: Preferences.osdPosition === "custom" ? Preferences.customPosition("osd") : null
+        anchors.top: Preferences.osdPosition === "top" || custom !== null
+        anchors.bottom: Preferences.osdPosition === "bottom" || (Preferences.osdPosition === "custom" && !custom)
+        anchors.left: custom !== null
+        margins.top: custom ? Math.max(0, Math.min(custom.y, (screen?.height ?? 0) - implicitHeight)) : 96
         margins.bottom: 96
+        margins.left: custom ? Math.max(0, Math.min(custom.x, (screen?.width ?? 0) - implicitWidth)) : 0
 
         implicitWidth: card.width
         implicitHeight: card.height

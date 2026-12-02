@@ -27,8 +27,15 @@ Scope {
         screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
         visible: Notifications.popups.length > 0
 
-        // "bottom-left" → ["bottom", "left"]; "center" = no side anchor (layer-shell centers it)
-        readonly property var place: Preferences.notificationPosition.split("-")
+        // Placed by hand (Configurações → Posição → Personalizado): { x, y } of the
+        // top-left corner, kept inside this monitor (it may be smaller, or the
+        // stack taller, than when it was placed). Otherwise a preset:
+        // "bottom-left" → ["bottom", "left"]; "center" = no side anchor (layer-shell centers it).
+        readonly property var custom: Preferences.notificationPosition === "custom"
+            ? Preferences.customPosition("notifications") : null
+        readonly property var place: custom ? ["top", "left"]
+            : Preferences.notificationPosition === "custom" ? ["bottom", "left"]   // no place saved: the default
+            : Preferences.notificationPosition.split("-")
 
         anchors {
             top: place[0] === "top"
@@ -37,9 +44,9 @@ Scope {
             right: place[1] === "right"
         }
         margins {
-            left: 20
+            left: custom ? Math.max(0, Math.min(custom.x, (screen?.width ?? 0) - implicitWidth)) : 20
             right: 20
-            top: 8
+            top: custom ? Math.max(0, Math.min(custom.y, (screen?.height ?? 0) - implicitHeight)) : 8
             bottom: 8
         }
 
@@ -48,8 +55,9 @@ Scope {
         implicitWidth: 360
         implicitHeight: column.implicitHeight
 
-        // Stays clear of the bar (when they share an edge), and doesn't push windows away
-        exclusionMode: ExclusionMode.Normal
+        // Stays clear of the bar (when they share an edge), and doesn't push windows
+        // away. Custom: the margins count from the screen's edge, bar or not.
+        exclusionMode: custom ? ExclusionMode.Ignore : ExclusionMode.Normal
         exclusiveZone: 0
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "qs-notifications"
@@ -73,7 +81,9 @@ Scope {
                     notification: modelData
                     popup: true
                     // Comes in from the nearest side: left/right, or the top/bottom edge when centered
-                    slideFrom: window.place[1] === "center" ? window.place[0] : window.place[1]
+                    slideFrom: window.custom
+                        ? (window.custom.x + window.implicitWidth / 2 < (window.screen?.width ?? 0) / 2 ? "left" : "right")
+                        : window.place[1] === "center" ? window.place[0] : window.place[1]
                     Layout.fillWidth: true
                 }
             }
