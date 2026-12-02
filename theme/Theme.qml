@@ -163,6 +163,19 @@ Singleton {
         return fallbackMotion;
     }
 
+    // Panel sizes and margins, shared with the placement editor (it draws
+    // stand-ins of these panels: they must match, or saved places drift)
+    readonly property QtObject panels: QtObject {
+        readonly property int notificationWidth: 360
+        readonly property int notificationMarginX: 20   // from the screen's side
+        readonly property int notificationMarginY: 8    // from the bar / the edge
+        readonly property int osdMargin: 96             // from the top / bottom edge
+        readonly property int osdHeight: 48             // the pill (without a title)
+        readonly property int osdBarWidth: 160          // the level bar
+        readonly property int osdLabelWidth: 44         // "50%"
+        readonly property int launcherTopOffset: 48     // "top": this far below the bar
+    }
+
     // Bar
     readonly property QtObject bar: QtObject {
         readonly property int height: itemHeight + 6

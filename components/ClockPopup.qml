@@ -5,6 +5,7 @@ import qs.config
 import qs.theme
 import qs.components
 import qs.services
+import "../config/TimeUtil.js" as TimeUtil
 
 // The bar clock's panel (above it, with the bar at the bottom), in three pages:
 //   Relógio     analog clock, the time, today's date, the UTC offset and the
@@ -86,13 +87,7 @@ BarPopup {
     readonly property var locale: Qt.locale(Preferences.language === "en" ? "en_US" : "pt_BR")
 
     // "UTC−03:00"
-    readonly property string utcOffset: {
-        if (!now) return "";
-        const off = -now.getTimezoneOffset();
-        const abs = Math.abs(off);
-        const pad = n => String(n).padStart(2, "0");
-        return `UTC${off < 0 ? "−" : "+"}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
-    }
+    readonly property string utcOffset: now ? TimeUtil.utcOffset(now) : ""
 
     ColumnLayout {
         spacing: Theme.spacing.md
@@ -276,7 +271,7 @@ BarPopup {
                         text: {
                             if (!root.now) return "";
                             const s = root.now.toLocaleDateString(root.locale, Locale.LongFormat);
-                            return s.charAt(0).toUpperCase() + s.slice(1);
+                            return TimeUtil.capitalize(s);
                         }
                         bold: false
                         font.pixelSize: Theme.font.size.small

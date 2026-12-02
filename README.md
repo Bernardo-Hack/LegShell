@@ -559,6 +559,26 @@ o blur junto), com a velocidade da `global` do `animations.lua` (3 = 300 ms). A
 shell lê essa velocidade em `Theme.anim.exit`, usada onde ela mesma precisa
 desenhar a saída: uma notificação que sai enquanto outras continuam na tela.
 
+**Peças para reaproveitar** (em código novo, use estas em vez de repetir):
+- `components/AnchoredPopup.qml`: cartão preso a um item (âncora, clique fora
+  fecha, animação de entrada, teclas). Em cima dela: `BarPopup` (painéis da
+  barra: calendário, relógio — o cartão anima de tamanho) e `PopupMenu` (menus).
+- `components/Capsule.qml` com `clickable: true` + `onClicked`: cápsula da barra
+  que muda de cor no hover.
+- `config/JsonStore.qml`: arquivo de estado/configuração em JSON (salva uma vez
+  por mudança, ignora a própria escrita, cria o arquivo na 1ª vez).
+- `config/TimeUtil.js`: `pad2`, `formatMinutes`, `stepMinutes`, `inRange`,
+  `utcOffset`, `duration`, `capitalize`.
+- `Time.date` (muda a cada segundo, só para o que mostra segundos), `Time.minute`
+  e `Time.minutes` (minutos desde a meia-noite) para hh:mm, datas, "há X min" e
+  horários — e para leituras periódicas, `Connections { target: Time }` em vez
+  de um `Timer` próprio.
+- `Screens.focused`: o monitor em foco. `Theme.panels`: tamanhos e margens dos
+  painéis que o editor de posição também usa.
+- Página do launcher: cada tipo de linha é um arquivo em `launcher/rows/`
+  (`RowHeader` = ícone + título, `LevelControl` = slider + %), registrado no
+  fim do `launcher/PagePreview.qml`.
+
 **Traduções:** o texto em português é a própria chave (`I18n.t("Desligada")`), e
 o inglês fica em `config/I18n.qml`. Um texto que faltar no dicionário só aparece
 em português. Idioma novo = uma entrada em `languages` + um dicionário igual ao `en`.

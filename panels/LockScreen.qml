@@ -27,7 +27,7 @@ Scope {
         active: Lock.preview
 
         PanelWindow {
-            screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+            screen: Screens.focused
             anchors {
                 top: true
                 bottom: true

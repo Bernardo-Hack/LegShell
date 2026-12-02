@@ -4,6 +4,7 @@ import QtQuick
 import qs.launcher
 import qs.services
 import qs.config
+import "../../config/TimeUtil.js" as TimeUtil
 
 // "Emojis" section (Super+.): search by name or keyword (in English, like the
 // data). Without a search, the ones you used last come first.
@@ -76,7 +77,7 @@ Provider {
         return {
             key: "emoji:" + e.index,
             glyph: e.emoji,
-            title: e.name.charAt(0).toUpperCase() + e.name.slice(1),
+            title: TimeUtil.capitalize(e.name),
             subtitle: I18n.t(categoryNames[e.category] ?? e.category),
             emoji: e
         };

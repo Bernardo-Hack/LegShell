@@ -24,7 +24,7 @@ Scope {
     PanelWindow {
         id: window
 
-        screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+        screen: Screens.focused
         visible: Notifications.popups.length > 0
 
         // Placed by hand (Configurações → Posição → Personalizado): { x, y } of the
@@ -44,15 +44,15 @@ Scope {
             right: place[1] === "right"
         }
         margins {
-            left: custom ? Math.max(0, Math.min(custom.x, (screen?.width ?? 0) - implicitWidth)) : 20
-            right: 20
-            top: custom ? Math.max(0, Math.min(custom.y, (screen?.height ?? 0) - implicitHeight)) : 8
-            bottom: 8
+            left: custom ? Math.max(0, Math.min(custom.x, (screen?.width ?? 0) - implicitWidth)) : Theme.panels.notificationMarginX
+            right: Theme.panels.notificationMarginX
+            top: custom ? Math.max(0, Math.min(custom.y, (screen?.height ?? 0) - implicitHeight)) : Theme.panels.notificationMarginY
+            bottom: Theme.panels.notificationMarginY
         }
 
         // The window is exactly the size of the cards: outside them, clicks
         // go straight through to the windows below.
-        implicitWidth: 360
+        implicitWidth: Theme.panels.notificationWidth
         implicitHeight: column.implicitHeight
 
         // Stays clear of the bar (when they share an edge), and doesn't push windows

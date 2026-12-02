@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
@@ -24,14 +23,14 @@ import qs.theme
 // Submenus open IN PLACE, with a "‹ back" row on top (no menus spilling sideways).
 // One cursor, like the launcher: the mouse or ↑/↓ move it, ⏎ uses the entry,
 // → / ← go into a submenu / back, esc (or a click outside) closes.
-PopupWindow {
+// (The anchor, the click-outside grab, the card and its animation: AnchoredPopup.)
+AnchoredPopup {
     id: root
 
     // What's shown: an app's menu (QsMenuHandle: SystemTrayItem.menu) OR a plain
-    // list (items). And what it hangs under.
+    // list (items). What it hangs under: anchorItem (AnchoredPopup).
     property QsMenuHandle menu: null
     property var items: null
-    property Item anchorItem: null
 
     signal chosen(var entry)
 
@@ -40,10 +39,6 @@ PopupWindow {
 
     // The cursor (index in the entries), -1 = none
     property int cursor: -1
-
-    // Just closed by a click outside? (that same click may land on the icon that
-    // opened it: it shouldn't reopen it right away)
-    property real closedAt: 0
 
     // source = a QsMenuHandle or a list of plain options
     function open(source, item) {
@@ -56,15 +51,12 @@ PopupWindow {
         cursor = plain ? source.findIndex(e => e.checked) : -1;
         visible = true;
     }
-    function close() {
-        stack = [];
-        visible = false;
-        closedAt = Date.now();
-    }
-    // Same anchor = the same button clicked again
+    onDismissed: stack = []
+    // Same anchor = the same button clicked again (just closed by a click
+    // outside that landed on it: don't reopen right away)
     function toggle(source, item) {
         if (visible && anchorItem === item) close();
-        else if (!(Date.now() - closedAt < 250 && anchorItem === item)) open(source, item);
+        else if (!(justClosed() && anchorItem === item)) open(source, item);
     }
 
     function enter(entry) {
@@ -132,15 +124,8 @@ PopupWindow {
     // The entries shown now (a JS list either way)
     readonly property var entries: items ?? [opener0, opener1, opener2, opener3][stack.length].children.values
 
-    // true = opens ABOVE the item (e.g. the tray when the bar is at the bottom).
-    // Assumes the item's window sits on the screen's bottom edge.
-    property bool upward: false
-
-    anchor.item: anchorItem
-    // A few px below (or above) the item
-    anchor.rect: Qt.rect(0, upward ? -Theme.spacing.sm : 0, anchorItem?.width ?? 0, (anchorItem?.height ?? 0) + Theme.spacing.sm)
-    anchor.edges: upward ? Edges.Top : Edges.Bottom
-    anchor.gravity: upward ? Edges.Top : Edges.Bottom
+    // upward (AnchoredPopup) = opens ABOVE the item (e.g. the tray when the bar
+    // is at the bottom). Assumes the item's window sits on the screen's bottom edge.
 
     // Tallest the list of entries may get: from where the menu starts to the
     // screen's far edge (minus a margin and the card's own extras)
@@ -157,157 +142,120 @@ PopupWindow {
         return Math.max(120, room - Theme.spacing.sm - Theme.spacing.lg * 2 - 60);
     }
 
-    visible: false
-    color: "transparent"
-    implicitWidth: card.implicitWidth
-    implicitHeight: card.implicitHeight
+    // The card fits the entries (200–360 wide); the window, the card
+    readonly property int padding: Theme.spacing.xs
+    cardWidth: Math.round(Math.min(360, Math.max(200, column.implicitWidth + padding * 2)))
+    cardHeight: column.implicitHeight + padding * 2
+    implicitWidth: cardWidth
+    implicitHeight: cardHeight
 
-    // A click anywhere outside the menu closes it. The grab only takes if the
-    // popup's surface already exists: turned on in the same step as "visible",
-    // Hyprland gets it with no window and it never activates. So: one turn later.
-    HyprlandFocusGrab {
-        id: grab
-        windows: [root]
-        onCleared: if (root.visible) root.close()
-    }
-    onVisibleChanged: {
-        if (visible) {
-            opening.restart();
-            Qt.callLater(() => grab.active = root.visible);
+    onKeyPressed: event => event.accepted = root.handleKey(event)
+
+    ColumnLayout {
+        id: column
+        anchors { fill: parent; margins: root.padding }
+        spacing: 0
+
+        // "‹ Parent" — only inside a submenu
+        MenuRow {
+            visible: root.stack.length > 0
+            highlighted: hovered
+            icon: "chevron-left"
+            text: root.label(root.stack[root.stack.length - 1]?.text ?? "")
+            bold: true
+            onClicked: root.back()
         }
-        else grab.active = false;
-    }
-
-    Rectangle {
-        id: card
-
-        readonly property int padding: Theme.spacing.xs
-
-        implicitWidth: Math.round(Math.min(360, Math.max(200, column.implicitWidth + padding * 2)))
-        implicitHeight: column.implicitHeight + padding * 2
-        radius: Theme.radius.lg
-        color: Theme.colors.panel
-        border.width: 1
-        border.color: Qt.alpha(Theme.colors.outline, 0.5)
-
-        // Opens like the panels (a bit faster: it's a menu), growing from the
-        // side next to its item
-        transformOrigin: root.upward ? Item.Bottom : Item.Top
-        PanelEnter { id: opening; target: card; duration: Theme.anim.fast }
-
-        // Keys (the focus grab gives this window the keyboard)
-        Item {
-            anchors.fill: parent
-            focus: true
-            Keys.onPressed: event => event.accepted = root.handleKey(event)
+        Rectangle {
+            visible: root.stack.length > 0
+            Layout.fillWidth: true
+            Layout.margins: Theme.spacing.xs
+            implicitHeight: 1
+            color: Qt.alpha(Theme.colors.outline, 0.3)
         }
 
-        ColumnLayout {
-            id: column
-            anchors { fill: parent; margins: card.padding }
-            spacing: 0
+        // The entries: scroll when they don't fit on the screen (e.g. a list
+        // of 72 packages). The card grows up to maxListHeight, then scrolls.
+        Flickable {
+            id: flick
 
-            // "‹ Parent" — only inside a submenu
-            MenuRow {
-                visible: root.stack.length > 0
-                highlighted: hovered
-                icon: "chevron-left"
-                text: root.label(root.stack[root.stack.length - 1]?.text ?? "")
-                bold: true
-                onClicked: root.back()
-            }
-            Rectangle {
-                visible: root.stack.length > 0
-                Layout.fillWidth: true
-                Layout.margins: Theme.spacing.xs
-                implicitHeight: 1
-                color: Qt.alpha(Theme.colors.outline, 0.3)
-            }
+            Layout.fillWidth: true
+            Layout.preferredHeight: Math.min(list.implicitHeight, root.maxListHeight)
+            implicitWidth: list.implicitWidth
+            contentHeight: list.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            interactive: contentHeight > height
 
-            // The entries: scroll when they don't fit on the screen (e.g. a list
-            // of 72 packages). The card grows up to maxListHeight, then scrolls.
-            Flickable {
-                id: flick
+            ColumnLayout {
+                id: list
+                width: flick.width
+                spacing: 0
 
-                Layout.fillWidth: true
-                Layout.preferredHeight: Math.min(list.implicitHeight, root.maxListHeight)
-                implicitWidth: list.implicitWidth
-                contentHeight: list.implicitHeight
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                interactive: contentHeight > height
+                Repeater {
+                    id: repeater
+                    model: root.entries
 
-                ColumnLayout {
-                    id: list
-                    width: flick.width
-                    spacing: 0
+                    delegate: Item {
+                        id: entryItem
 
-                    Repeater {
-                        id: repeater
-                        model: root.entries
+                        required property var modelData   // QsMenuEntry or a plain option
+                        readonly property bool isSeparator: modelData.isSeparator === true
+                        required property int index
 
-                        delegate: Item {
-                            id: entryItem
+                        Layout.fillWidth: true
+                        implicitWidth: entryItem.isSeparator ? 0 : row.implicitWidth
+                        implicitHeight: entryItem.isSeparator ? Theme.spacing.sm + 1 : row.implicitHeight
 
-                            required property var modelData   // QsMenuEntry or a plain option
-                            readonly property bool isSeparator: modelData.isSeparator === true
-                            required property int index
+                        // --- Separator ---
+                        Rectangle {
+                            visible: entryItem.isSeparator
+                            anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.spacing.sm }
+                            height: 1
+                            color: Qt.alpha(Theme.colors.outline, 0.3)
+                        }
 
-                            Layout.fillWidth: true
-                            implicitWidth: entryItem.isSeparator ? 0 : row.implicitWidth
-                            implicitHeight: entryItem.isSeparator ? Theme.spacing.sm + 1 : row.implicitHeight
-
-                            // --- Separator ---
-                            Rectangle {
-                                visible: entryItem.isSeparator
-                                anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: Theme.spacing.sm }
-                                height: 1
-                                color: Qt.alpha(Theme.colors.outline, 0.3)
-                            }
-
-                            // --- Entry ---
-                            MenuRow {
-                                id: row
-                                visible: !entryItem.isSeparator
-                                anchors { left: parent.left; right: parent.right }
-                                entry: entryItem.modelData
-                                icon: entryItem.modelData.iconName ?? ""
-                                // App menus mark access keys with "_"; our own texts are plain
-                                text: root.items ? entryItem.modelData.text : root.label(entryItem.modelData.text)
-                                highlighted: root.cursor === entryItem.index
-                                onHoveredChanged: if (hovered && enabled) root.cursor = entryItem.index
-                                onClicked: root.use(entryItem.modelData)
-                            }
+                        // --- Entry ---
+                        MenuRow {
+                            id: row
+                            visible: !entryItem.isSeparator
+                            anchors { left: parent.left; right: parent.right }
+                            entry: entryItem.modelData
+                            icon: entryItem.modelData.iconName ?? ""
+                            // App menus mark access keys with "_"; our own texts are plain
+                            text: root.items ? entryItem.modelData.text : root.label(entryItem.modelData.text)
+                            highlighted: root.cursor === entryItem.index
+                            onHoveredChanged: if (hovered && enabled) root.cursor = entryItem.index
+                            onClicked: root.use(entryItem.modelData)
                         }
                     }
                 }
+            }
 
-                // A thin bar on the right showing where we are (only when it scrolls)
-                Rectangle {
-                    visible: flick.interactive
-                    parent: flick
-                    anchors.right: parent.right
-                    width: 3
-                    radius: 1.5
-                    y: flick.visibleArea.yPosition * flick.height
-                    height: flick.visibleArea.heightRatio * flick.height
-                    color: Qt.alpha(Theme.colors.surfaceVariantText, 0.5)
-                }
+            // A thin bar on the right showing where we are (only when it scrolls)
+            Rectangle {
+                visible: flick.interactive
+                parent: flick
+                anchors.right: parent.right
+                width: 3
+                radius: 1.5
+                y: flick.visibleArea.yPosition * flick.height
+                height: flick.visibleArea.heightRatio * flick.height
+                color: Qt.alpha(Theme.colors.surfaceVariantText, 0.5)
+            }
 
-                // ↑/↓ past the edge: scroll so the cursor's entry stays in view
-                Connections {
-                    target: root
-                    function onCursorChanged() {
-                        const item = repeater.itemAt(root.cursor);
-                        if (!item) return;
-                        if (item.y < flick.contentY) flick.contentY = item.y;
-                        else if (item.y + item.height > flick.contentY + flick.height)
-                            flick.contentY = item.y + item.height - flick.height;
-                    }
-                    // Another (sub)menu: start at its top
-                    function onStackChanged() { flick.contentY = 0; }
-                    function onMenuChanged() { flick.contentY = 0; }
+            // ↑/↓ past the edge: scroll so the cursor's entry stays in view
+            Connections {
+                target: root
+                function onCursorChanged() {
+                    const item = repeater.itemAt(root.cursor);
+                    if (!item) return;
+                    if (item.y < flick.contentY) flick.contentY = item.y;
+                    else if (item.y + item.height > flick.contentY + flick.height)
+                        flick.contentY = item.y + item.height - flick.height;
                 }
+                // Another (sub)menu: start at its top
+                function onStackChanged() { flick.contentY = 0; }
+                function onMenuChanged() { flick.contentY = 0; }
             }
         }
     }

@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import QtQuick
 import qs.config
+import "../config/TimeUtil.js" as TimeUtil
 
 // The countdown timer and the stopwatch of the clock panel (ClockPopup); the
 // bar's clock shows them while they run (bar/widgets/Clock.qml).
@@ -78,19 +79,13 @@ Singleton {
 
     // ===== Text =====
     // 75 → "01:15", 3725 → "1:02:05"
-    function clock(seconds: real): string {
-        const s = Math.max(0, Math.floor(seconds));
-        const pad = n => String(n).padStart(2, "0");
-        const h = Math.floor(s / 3600);
-        const rest = `${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-        return h > 0 ? `${h}:${rest}` : rest;
-    }
+    function clock(seconds: real): string { return TimeUtil.duration(seconds, true); }
     // A running timer shows 4:59.2 as "05:00" (rounded up: it ends at 00:00)
     function timerText(): string { return clock(Math.ceil(timerLeft)); }
     // 12345 ms → "00:12.34" (hundredths: 2 decimals)
     function stopwatchText(ms: real): string {
         const hundredths = Math.floor(ms / 10) % 100;
-        return clock(ms / 1000) + (Preferences.language === "en" ? "." : ",") + String(hundredths).padStart(2, "0");
+        return clock(ms / 1000) + (Preferences.language === "en" ? "." : ",") + TimeUtil.pad2(hundredths);
     }
 
     // ===== Clock =====

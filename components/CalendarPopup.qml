@@ -5,6 +5,7 @@ import qs.config
 import qs.theme
 import qs.components
 import qs.services
+import "../config/TimeUtil.js" as TimeUtil
 
 // Month calendar that opens under the bar's date (above it, with the bar at
 // the bottom). Lives in components/ on purpose: next to bar/widgets/Date.qml,
@@ -88,7 +89,7 @@ BarPopup {
                     text: {
                         const name = root.locale.standaloneMonthName(root.month.getMonth(), Locale.LongFormat);
                         const year = root.month.getFullYear();
-                        const cap = name.charAt(0).toUpperCase() + name.slice(1);
+                        const cap = TimeUtil.capitalize(name);
                         return Preferences.language === "en" ? `${cap} ${year}` : `${cap} de ${year}`;
                     }
                     color: titleMouse.containsMouse ? Theme.colors.primary : Theme.colors.surfaceText
@@ -157,7 +158,7 @@ BarPopup {
             Layout.topMargin: Theme.spacing.xs
             text: {
                 const s = Time.minute.toLocaleDateString(root.locale, Locale.LongFormat);
-                return s.charAt(0).toUpperCase() + s.slice(1);
+                return TimeUtil.capitalize(s);
             }
             bold: false
             font.pixelSize: Theme.font.size.small

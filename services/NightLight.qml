@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import qs.config
+import "../config/TimeUtil.js" as TimeUtil
 
 // Night light: makes the screen warmer (less blue) through hyprsunset,
 // Hyprland's own tool (it changes the color matrix of every monitor).
@@ -48,8 +49,7 @@ Singleton {
 
     // The schedule can cross midnight (18:30 → 06:30): then it's "after start OR before end".
     function inSchedule(minutes: int): bool {
-        const s = settings.start, e = settings.end;
-        return s <= e ? (minutes >= s && minutes < e) : (minutes >= s || minutes < e);
+        return TimeUtil.inRange(minutes, settings.start, settings.end);
     }
 
     readonly property bool active: settings.mode === "on"
@@ -114,14 +114,11 @@ Singleton {
 
     // which = "start" | "end"; step in 15-minute units, wrapping around midnight
     function changeTime(which: string, step: int) {
-        settings[which] = ((settings[which] + step * 15) % 1440 + 1440) % 1440;
+        settings[which] = TimeUtil.stepMinutes(settings[which], step);
     }
 
     // 390 → "06:30"
-    function formatTime(minutes: int): string {
-        const pad = n => String(n).padStart(2, "0");
-        return `${pad(Math.floor(minutes / 60))}:${pad(minutes % 60)}`;
-    }
+    function formatTime(minutes: int): string { return TimeUtil.formatMinutes(minutes); }
 
     // Text for the UI: "Desligada", "Ligada", "Automática · ativa até 06:30"...
     readonly property string modeName: I18n.t(({ off: "Desligada", on: "Ligada", auto: "Automática" })[settings.mode] ?? "")

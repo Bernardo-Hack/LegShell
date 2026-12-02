@@ -5,6 +5,7 @@ import qs.config
 import qs.theme
 import qs.components
 import qs.services
+import "../../config/TimeUtil.js" as TimeUtil
 
 // Media section preview: what the selected player is playing.
 //   ┌───────┐  title / artist / album
@@ -34,12 +35,7 @@ ColumnLayout {
     }
 
     // Seconds → "3:07" (or "1:02:03")
-    function formatTime(seconds: real): string {
-        const s = Math.max(0, Math.floor(seconds));
-        const pad = n => String(n).padStart(2, "0");
-        const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
-        return h > 0 ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
-    }
+    function formatTime(seconds: real): string { return TimeUtil.duration(seconds); }
 
     // Empty space above and below (equal): the content sits in the vertical middle
     Item { Layout.fillHeight: true }

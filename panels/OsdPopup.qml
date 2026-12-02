@@ -14,7 +14,7 @@ Scope {
     PanelWindow {
         id: window
 
-        screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+        screen: Screens.focused
 
         // Exit like the launcher's: the window just goes away and Hyprland's
         // layer animation fades it out (blur included).
@@ -27,8 +27,8 @@ Scope {
         anchors.top: Preferences.osdPosition === "top" || custom !== null
         anchors.bottom: Preferences.osdPosition === "bottom" || (Preferences.osdPosition === "custom" && !custom)
         anchors.left: custom !== null
-        margins.top: custom ? Math.max(0, Math.min(custom.y, (screen?.height ?? 0) - implicitHeight)) : 96
-        margins.bottom: 96
+        margins.top: custom ? Math.max(0, Math.min(custom.y, (screen?.height ?? 0) - implicitHeight)) : Theme.panels.osdMargin
+        margins.bottom: Theme.panels.osdMargin
         margins.left: custom ? Math.max(0, Math.min(custom.x, (screen?.width ?? 0) - implicitWidth)) : 0
 
         implicitWidth: card.width
@@ -53,7 +53,7 @@ Scope {
 
             width: Math.max(row.implicitWidth, hasTitle ? Math.min(title.implicitWidth, 320) : 0) + Theme.spacing.xl * 2
             // Without a title: a 48px pill. With one: two lines, so a less round card.
-            height: hasTitle ? content.implicitHeight + Theme.spacing.md * 2 : 48
+            height: hasTitle ? content.implicitHeight + Theme.spacing.md * 2 : Theme.panels.osdHeight
             radius: hasTitle ? Math.min(Theme.radius.lg * 2, Theme.radius.pill(height)) : Theme.radius.pill(height)
             color: Theme.colors.panel
             border.width: 1
@@ -93,7 +93,7 @@ Scope {
                     // Volume bar (only when there's a value)
                     Rectangle {
                         visible: card.hasBar
-                        implicitWidth: 160
+                        implicitWidth: Theme.panels.osdBarWidth
                         implicitHeight: 6
                         radius: 3
                         color: Theme.colors.surfaceVariant
@@ -110,7 +110,7 @@ Scope {
                     BarText {
                         text: Osd.label
                         // With a bar: fixed width so "5%" → "100%" doesn't make the pill jump
-                        Layout.preferredWidth: card.hasBar ? 44 : implicitWidth
+                        Layout.preferredWidth: card.hasBar ? Theme.panels.osdLabelWidth : implicitWidth
                         // Long song names: cut with "…" instead of stretching the OSD
                         Layout.maximumWidth: 360
                         elide: Text.ElideRight

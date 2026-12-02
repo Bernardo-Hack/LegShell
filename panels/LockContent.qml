@@ -6,6 +6,7 @@ import qs.config
 import qs.theme
 import qs.components
 import qs.services
+import "../config/TimeUtil.js" as TimeUtil
 
 // What the lock screen AND the login screen show (on every monitor): the blurred
 // wallpaper, the time and date, the user and the password field.
@@ -79,7 +80,7 @@ Item {
             // "quarta-feira, 26 de novembro" / "Wednesday, November 26"
             text: {
                 const s = Qt.locale(I18n.locale).toString(Time.minute, I18n.language === "en" ? "dddd, MMMM d" : "dddd, d 'de' MMMM");
-                return s.charAt(0).toUpperCase() + s.slice(1);
+                return TimeUtil.capitalize(s);
             }
             bold: false
             font.pixelSize: Theme.font.size.large

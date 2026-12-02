@@ -6,6 +6,7 @@ import QtQuick
 import qs.config
 import qs.theme
 import "Sun.js" as Sun
+import "../config/TimeUtil.js" as TimeUtil
 
 // Automatic light / dark theme (Configurações → Aparência → Modo: Automático):
 // light by day, dark by night. "Day" is either
@@ -44,7 +45,7 @@ Singleton {
         void now;   // recomputed with the clock (a new day: new sun times)
         if (usingSun) {
             const t = Sun.times(new Date(), place.lat, place.lon);
-            if (t) return { from: minutesOf(t.sunrise), to: minutesOf(t.sunset) };
+            if (t) return { from: TimeUtil.minutesOf(t.sunrise), to: TimeUtil.minutesOf(t.sunset) };
             // Polar day / night (no sunrise that day): the fixed hours
         }
         return { from: settings.lightAt, to: settings.darkAt };
@@ -52,14 +53,9 @@ Singleton {
 
     // (from the shell's clock: right after a suspend too, no timer of its own)
     readonly property int now: Time.minutes
-    function minutesOf(date): int { return date.getHours() * 60 + date.getMinutes(); }
 
     // from → to, possibly crossing midnight
-    function isDay(minutes: int): bool {
-        const a = today.from, b = today.to;
-        return a <= b ? (minutes >= a && minutes < b) : (minutes >= a || minutes < b);
-    }
-    readonly property string wanted: isDay(now) ? "light" : "dark"
+    readonly property string wanted: TimeUtil.inRange(now, today.from, today.to) ? "light" : "dark"
 
     function apply() {
         if (enabled && ColorScheme.settings.mode !== wanted) ColorScheme.settings.mode = wanted;
@@ -85,11 +81,8 @@ Singleton {
     }
     // which = "lightAt" | "darkAt"; 15-minute steps, wrapping around midnight
     function changeTime(which: string, step: int) {
-        settings[which] = ((settings[which] + step * 15) % 1440 + 1440) % 1440;
+        settings[which] = TimeUtil.stepMinutes(settings[which], step);
     }
     // 390 → "06:30"
-    function formatTime(minutes: int): string {
-        const pad = n => String(n).padStart(2, "0");
-        return `${pad(Math.floor(minutes / 60) % 24)}:${pad(minutes % 60)}`;
-    }
+    function formatTime(minutes: int): string { return TimeUtil.formatMinutes(minutes); }
 }

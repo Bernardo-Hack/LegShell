@@ -15,7 +15,14 @@ Scope {
     PanelWindow {
         id: window
 
-        screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+        // The monitor it opened on, kept while it's open: following the focus,
+        // it would jump to the other screen mid-typing
+        property var shownOn: null
+        screen: shownOn ?? Screens.focused
+        Connections {
+            target: Polkit
+            function onActiveChanged() { window.shownOn = Polkit.active ? Screens.focused : null; }
+        }
 
         // Exit like the launcher's: the window just goes away and Hyprland's
         // layer animation fades it out.

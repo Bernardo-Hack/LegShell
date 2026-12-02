@@ -55,7 +55,7 @@ Scope {
         PanelWindow {
             id: window
 
-            screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+            screen: Screens.focused
 
             anchors {
                 top: true
@@ -250,7 +250,7 @@ Scope {
                 readonly property int barTop: Preferences.barPosition === "top" ? Theme.bar.height : 0
                 x: custom ? window.clamp(custom.x, 0, window.width - width) : Math.round((window.width - width) / 2)
                 y: custom ? window.clamp(custom.y, 0, window.height - height)
-                    : Preferences.launcherPosition === "top" ? barTop + 48
+                    : Preferences.launcherPosition === "top" ? barTop + Theme.panels.launcherTopOffset
                     : Math.round((window.height - height) / 2)
                 radius: Theme.radius.lg
                 color: Theme.colors.panel

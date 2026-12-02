@@ -8,6 +8,12 @@ import qs.theme
 //       Icon { name: "cpu" }
 //       Text { text: "42%" }
 //   }
+//
+//   Capsule {                          // clickable: tints on hover, hand cursor
+//       clickable: true
+//       onClicked: mouse => popup.toggle(this)
+//       ...
+//   }
 Rectangle {
     id: root
 
@@ -16,12 +22,27 @@ Rectangle {
     property alias spacing: row.spacing
     property int padding: Theme.spacing.md
 
+    property bool clickable: false
+    readonly property bool hovered: mouse.containsMouse
+    signal clicked(var mouse)
+
     // Size comes from the content + padding on the sides.
     implicitWidth: row.implicitWidth + padding * 2
     implicitHeight: Theme.bar.itemHeight
 
     radius: Theme.radius.pill(height)
-    color: Theme.colors.surfaceVariant
+    color: clickable && hovered ? Qt.alpha(Theme.colors.primary, 0.18) : Theme.colors.surfaceVariant
+    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+
+    // Declared before the row: under the content (which doesn't take clicks)
+    MouseArea {
+        id: mouse
+        anchors.fill: parent
+        enabled: root.clickable
+        hoverEnabled: true
+        cursorShape: Qt.PointingHandCursor
+        onClicked: event => root.clicked(event)
+    }
 
     RowLayout {
         id: row

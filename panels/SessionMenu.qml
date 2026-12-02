@@ -34,7 +34,7 @@ Scope {
             id: window
 
             // Opens on the focused monitor.
-            screen: Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor?.name) ?? Quickshell.screens[0]
+            screen: Screens.focused
 
             // Full screen, on top of everything (including the bars).
             anchors {

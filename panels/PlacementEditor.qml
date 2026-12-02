@@ -72,8 +72,11 @@ Scope {
             // Spots it sticks to: the edges (clear of the bar), and the center
             readonly property int barTop: Preferences.barPosition === "top" ? Theme.bar.height : 0
             readonly property int barBottom: Preferences.barPosition === "bottom" ? Theme.bar.height : 0
-            readonly property var xSpots: [0, 20, Math.round(maxX / 2), maxX - 20, maxX]
-            readonly property var ySpots: [0, barTop + 8, Math.round(maxY / 2), maxY - barBottom - 8, maxY]
+            // (the notifications' own margins, from Theme.panels)
+            readonly property int edgeX: Theme.panels.notificationMarginX
+            readonly property int edgeY: Theme.panels.notificationMarginY
+            readonly property var xSpots: [0, edgeX, Math.round(maxX / 2), maxX - edgeX, maxX]
+            readonly property var ySpots: [0, barTop + edgeY, Math.round(maxY / 2), maxY - barBottom - edgeY, maxY]
                 .concat(isLauncher ? [launcherTop] : [])
             readonly property int snapDistance: 12
 
@@ -110,18 +113,19 @@ Scope {
                 if (isLauncher)
                     return moveTo(maxX / 2, current === "top" ? launcherTop : maxY / 2, false);
                 if (isOsd) {
-                    const y = current === "top" ? 96 : current === "center" ? maxY / 2 : maxY - 96;
+                    const m = Theme.panels.osdMargin;
+                    const y = current === "top" ? m : current === "center" ? maxY / 2 : maxY - m;
                     return moveTo(maxX / 2, y, false);
                 }
                 const [v, h] = current.split("-");
-                moveTo(h === "left" ? 20 : h === "right" ? maxX - 20 : maxX / 2,
-                       v === "top" ? barTop + 8 : maxY - barBottom - 8, false);
+                moveTo(h === "left" ? edgeX : h === "right" ? maxX - edgeX : maxX / 2,
+                       v === "top" ? barTop + edgeY : maxY - barBottom - edgeY, false);
             }
             onWidthChanged: Qt.callLater(startPlace)
             onHeightChanged: Qt.callLater(startPlace)
 
             // Where the launcher's "top" preset puts it (as in AppLauncher)
-            readonly property int launcherTop: barTop + 48
+            readonly property int launcherTop: barTop + Theme.panels.launcherTopOffset
 
             // Left centered (or at the top preset): saved as that preset, so it
             // stays centered on a monitor of another size
@@ -195,8 +199,8 @@ Scope {
 
                 x: window.gx
                 y: window.gy
-                width: window.isLauncher ? window.gw : window.isOsd ? osdRow.implicitWidth + Theme.spacing.xl * 2 : 360
-                height: window.isLauncher ? window.gh : window.isOsd ? 48 : noteRow.implicitHeight + Theme.spacing.lg * 2
+                width: window.isLauncher ? window.gw : window.isOsd ? osdRow.implicitWidth + Theme.spacing.xl * 2 : Theme.panels.notificationWidth
+                height: window.isLauncher ? window.gh : window.isOsd ? Theme.panels.osdHeight : noteRow.implicitHeight + Theme.spacing.lg * 2
                 onWidthChanged: Qt.callLater(window.startPlace)
                 radius: window.isOsd ? Theme.radius.pill(height) : Theme.radius.lg
                 color: Theme.colors.panel
@@ -246,13 +250,13 @@ Scope {
                     spacing: Theme.spacing.md
                     Icon { name: "volume-2"; size: 20; color: Theme.colors.secondary }
                     Rectangle {
-                        implicitWidth: 160
+                        implicitWidth: Theme.panels.osdBarWidth
                         implicitHeight: 6
                         radius: 3
                         color: Theme.colors.surfaceVariant
                         Rectangle { width: parent.width / 2; height: parent.height; radius: 3; color: Theme.colors.primary }
                     }
-                    BarText { text: "50%"; Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight }
+                    BarText { text: "50%"; Layout.preferredWidth: Theme.panels.osdLabelWidth; horizontalAlignment: Text.AlignRight }
                 }
 
                 // The launcher (sample): tabs, search, list + preview, footer

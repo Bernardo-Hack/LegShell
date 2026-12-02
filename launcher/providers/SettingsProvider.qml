@@ -4,6 +4,7 @@ import qs.config
 import qs.launcher
 import qs.services
 import qs.theme
+import "../../config/TimeUtil.js" as TimeUtil
 
 // "Configurações" section: the shell's OWN settings (not the computer's —
 // that's the Hardware section; the one exception is the clock, next to the
@@ -361,12 +362,7 @@ PagedProvider {
     }
 
     // "UTC−03:00", from the local time (= the computer's time zone)
-    function utcOffset(): string {
-        const off = -new Date(Time.minute).getTimezoneOffset();
-        const abs = Math.abs(off);
-        const pad = n => String(n).padStart(2, "0");
-        return `UTC${off < 0 ? "−" : "+"}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
-    }
+    function utcOffset(): string { return TimeUtil.utcOffset(new Date(Time.minute)); }
 
     // How the date is written to edit it: the language's order
     readonly property string timeFormat: Preferences.language === "en" ? "yyyy-MM-dd hh:mm:ss" : "dd/MM/yyyy hh:mm:ss"
@@ -390,7 +386,7 @@ PagedProvider {
         // (new Date rolls 31/02 over to March: a date that changed wasn't real)
         if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d
             || h > 23 || mi > 59 || s > 59) return "";
-        const pad = n => String(n).padStart(2, "0");
+        const pad = TimeUtil.pad2;
         return `${y}-${pad(mo)}-${pad(d)} ${pad(h)}:${pad(mi)}:${pad(s)}`;
     }
 
