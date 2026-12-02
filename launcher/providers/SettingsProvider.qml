@@ -8,10 +8,10 @@ import qs.theme
 // "Configurações" section: the shell's OWN settings (not the computer's —
 // that's the Hardware section; the one exception is the clock, next to the
 // language: services/SystemTime.qml).
-//   Aparência  rounded corners and transparency
+//   Aparência  colors (palette / wallpaper, dark / light / automatic, matugen
+//              style), rounded corners, transparency, and the palette list
 //   Posição    where the bar, the notifications and the OSD sit (presets, or
 //              dragged anywhere: services/Placement.qml)
-//   Tema       color source (palette / wallpaper), dark / light, matugen style, palette list
 //   Wallpaper  pick an image from Preferences.wallpaperDir
 //   Fonte      font of the bar and panels
 //   Clima      the city for the clock panel's weather (Open-Meteo), °C / °F
@@ -39,10 +39,15 @@ PagedProvider {
                 key: "settings:appearance",
                 kind: "appearance",
                 title: I18n.t("Aparência"),
-                subtitle: I18n.t("Cantos") + " · " + I18n.t("%1 px", Preferences.radius)
-                    + " · " + I18n.t("Transparência") + " " + Math.round((1 - Preferences.opacity) * 100) + "%",
-                icon: "square-round-corner",
-                words: "cantos arredondados raio radius corners transparencia"
+                subtitle: [
+                    scheme.source === "wallpaper" ? I18n.t("Wallpaper") : scheme.palette,
+                    AutoTheme.enabled ? I18n.t("Automático") : scheme.mode === "dark" ? I18n.t("Escuro") : I18n.t("Claro"),
+                    I18n.t("Cantos") + " " + I18n.t("%1 px", Preferences.radius),
+                    I18n.t("Transparência") + " " + Math.round((1 - Preferences.opacity) * 100) + "%"
+                ].join(" · "),
+                icon: "palette",
+                words: "aparencia tema theme cores paleta colors escuro claro dark light automatico auto matugen "
+                    + "cantos arredondados raio radius corners transparencia transparency " + ColorScheme.palettes.join(" ")
             },
             {
                 key: "settings:position",
@@ -52,17 +57,6 @@ PagedProvider {
                     + " · " + I18n.t("Notificações") + " " + positionLabel("notifications", Preferences.notificationPosition).toLowerCase(),
                 icon: "layout-dashboard",
                 words: "posicao lugar painel paineis barra bar notificacoes notifications osd volume canto topo base cima baixo position panels launcher tamanho largura altura size"
-            },
-            {
-                key: "settings:theme",
-                kind: "theme",
-                title: I18n.t("Tema"),
-                subtitle: [
-                    scheme.source === "wallpaper" ? I18n.t("Wallpaper") : scheme.palette,
-                    scheme.mode === "dark" ? I18n.t("Escuro") : I18n.t("Claro")
-                ].join(" · "),
-                icon: "palette",
-                words: "cores paleta theme colors escuro claro dark light matugen " + ColorScheme.palettes.join(" ")
             },
             {
                 key: "settings:wallpaper",
@@ -109,9 +103,8 @@ PagedProvider {
     // ===== Pages =====
     function rows(kind: string): var {
         switch (kind) {
-        case "appearance": return appearanceRows();
+        case "appearance": return themeRows();
         case "position": return positionRows();
-        case "theme": return themeRows();
         case "wallpaper": return wallpaperRows();
         case "font": return fontRows();
         case "weather": return weatherRows();
@@ -120,15 +113,6 @@ PagedProvider {
         return [];
     }
 
-    // --- Aparência ---
-    function appearanceRows(): var {
-        return [
-            { key: "label:corners", type: "label", title: I18n.t("Cantos arredondados") },
-            { key: "radius", type: "radius" },
-            { key: "label:transparency", type: "label", title: I18n.t("Transparência") },
-            { key: "opacity", type: "opacity" }
-        ];
-    }
 
     // --- Posição ---
     // A "select" per panel (one line each; ⏎ opens the list)
@@ -185,38 +169,78 @@ PagedProvider {
         return c ? I18n.t("Personalizado (%1, %2)", c.x, c.y) : I18n.t("Personalizado…");
     }
 
-    // --- Tema ---
-
+    // --- Aparência: colors, then corners and transparency, then the palettes ---
     function themeRows(): var {
         const s = ColorScheme.settings;
         const list = [
+            { key: "label:colors", type: "label", title: I18n.t("Cores") },
+            // Side by side (half): ←/→ walk from one's options into the other's
             {
-                key: "choice:source", type: "choice", kind: "source", icon: "wand-sparkles",
+                key: "choice:source", type: "choice", kind: "source", icon: "wand-sparkles", half: "left",
                 title: I18n.t("Fonte das cores"),
                 current: s.source,
                 options: [{ value: "palette", label: I18n.t("Paleta") }, { value: "wallpaper", label: I18n.t("Wallpaper") }]
             },
             {
-                key: "choice:mode", type: "choice", kind: "mode", icon: "sun-moon",
+                key: "choice:mode", type: "choice", kind: "mode", icon: "sun-moon", half: "right",
                 title: I18n.t("Modo"),
-                current: s.mode,
-                options: [{ value: "dark", label: I18n.t("Escuro") }, { value: "light", label: I18n.t("Claro") }]
+                current: AutoTheme.enabled ? "auto" : s.mode,
+                options: [
+                    { value: "dark", label: I18n.t("Escuro") },
+                    { value: "light", label: I18n.t("Claro") },
+                    { value: "auto", label: I18n.t("Automático") }
+                ]
             }
         ];
+        // Automatic: by the sun (weather city) or fixed hours
+        if (AutoTheme.enabled) {
+            const at = AutoTheme;
+            list.push({
+                key: "choice:automode", type: "choice", kind: "automode", icon: "sunrise",
+                title: I18n.t("Claro durante"),
+                current: at.settings.mode,
+                options: [{ value: "sun", label: I18n.t("O dia (sol)") }, { value: "time", label: I18n.t("Horário fixo") }]
+            });
+            if (at.settings.mode === "sun") list.push({
+                key: "note:autotheme", type: "note",
+                title: at.usingSun
+                    ? I18n.t("Hoje em %1: claro das %2 às %3 (nascer e pôr do sol, calculados aqui, sem internet).",
+                             at.place.name, at.formatTime(at.today.from), at.formatTime(at.today.to))
+                    : I18n.t("Escolha a cidade em Configurações → Clima para seguir o sol; até lá vale o horário fixo.")
+            });
+            if (at.settings.mode === "time" || !at.usingSun) {
+                list.push({ key: "autotheme:light", type: "time", which: "lightAt", icon: "sun", title: I18n.t("Claro a partir de"),
+                            text: at.formatTime(at.settings.lightAt) });
+                list.push({ key: "autotheme:dark", type: "time", which: "darkAt", icon: "moon", title: I18n.t("Escuro a partir de"),
+                            text: at.formatTime(at.settings.darkAt) });
+            }
+        }
 
         if (s.source === "wallpaper") {
+            // A drop-down; each style with the colors it would give this wallpaper
+            // (made on demand: the first time, the swatches fill in a moment later)
+            Qt.callLater(ColorScheme.ensurePreviews);
             list.push({
-                key: "choice:scheme", type: "choice", kind: "scheme", icon: "blend",
+                key: "choice:scheme", type: "choice", style: "select", kind: "scheme", icon: "blend",
                 title: I18n.t("Estilo do matugen"),
                 current: s.scheme,
-                // "scheme-tonal-spot" → "tonal spot"
-                options: ColorScheme.schemes.map(v => ({ value: v, label: v.replace("scheme-", "").replace("-", " ") }))
+                options: ColorScheme.schemes.map(v => ({
+                    value: v,
+                    label: v.replace("scheme-", "").replace("-", " "),   // "scheme-tonal-spot" → "tonal spot"
+                    swatch: ColorScheme.schemePreviews[v]?.[s.mode] ?? null
+                }))
             });
             const note = ColorScheme.generating ? I18n.t("Gerando cores…")
                 : ColorScheme.lastError.includes("not installed") ? I18n.t("Precisa do matugen: sudo pacman -S matugen")
                 : ColorScheme.lastError;
             if (note) list.push({ key: "note:matugen", type: "note", title: note });
         }
+
+        // Side by side too, each with its icon and title (like the choices above)
+        list.push(
+            { key: "radius", type: "radius", half: "left", icon: "square-round-corner", title: I18n.t("Cantos arredondados") },
+            { key: "opacity", type: "opacity", half: "right", icon: "square-dashed", title: I18n.t("Transparência") }
+        );
 
         list.push({ key: "label:palettes", type: "label", title: I18n.t("Paletas") });
         for (const name of ColorScheme.palettes) list.push({
@@ -484,6 +508,7 @@ PagedProvider {
         else if (row.type === "fontsize") Preferences.setFontSize(Preferences.fontSize + step);
         // ⇧→ = MORE transparent (the slider shows transparency, not opacity)
         else if (row.type === "opacity") Preferences.setOpacity(Preferences.opacity - step * 0.05);
+        else if (row.type === "time") AutoTheme.changeTime(row.which, step);   // the automatic theme's hours
     }
 
     // Moves a "choice" row to the previous/next option (wrapping around).
@@ -495,6 +520,9 @@ PagedProvider {
 
     function setChoice(kind: string, value: string) {
         if (kind === "weatherunit") return Preferences.setWeatherUnit(value);
+        // Escuro / Claro by hand turn the automatic mode off; Automático turns it on
+        if (kind === "mode") return AutoTheme.setMode(value);
+        if (kind === "automode") return AutoTheme.setKind(value);
         // The computer's clock
         if (kind === "ntp") return SystemTime.setNtp(value === "auto");
         if (kind === "rtc") return SystemTime.setLocalRtc(value === "local");

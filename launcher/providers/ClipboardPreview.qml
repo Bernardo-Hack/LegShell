@@ -36,6 +36,17 @@ Item {
         decoder.running = false;
         if (!current) return;
 
+        // A pinned item: its own copy of the content (Clipboard.pins)
+        if (current.file) {
+            if (current.isImage) {
+                imagePath = "file://" + current.file;
+                return;
+            }
+            decoder.command = ["head", "-c", "20000", current.file];
+            decoder.running = true;
+            return;
+        }
+
         if (current.isImage) {
             // Decode into a file in the cache (only once per item) and show it
             const ext = current.info.split(" ").find(w => /^(png|jpe?g|gif|webp|bmp)$/.test(w)) ?? "png";
@@ -130,6 +141,18 @@ Item {
                 elide: Text.ElideRight
                 font.pixelSize: Theme.font.size.small
                 color: Theme.colors.outline
+            }
+
+            // Pin / unpin (Ctrl+P)
+            PillButton {
+                readonly property bool pinned: (root.entry?.pin ?? null) !== null
+                visible: root.current !== null && (pinned || !Clipboard.isPinned(root.current))
+                text: pinned ? I18n.t("Desafixar") : I18n.t("Fixar")
+                accent: Theme.colors.primary
+                onClicked: {
+                    if (pinned) Clipboard.unpin(root.entry.pin.id);
+                    else Clipboard.pin(root.current);
+                }
             }
 
             // Two clicks: the first one "arms" it for 3 seconds (it can't be undone)

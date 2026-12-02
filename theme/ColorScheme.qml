@@ -18,7 +18,7 @@ import qs.config
 //
 // The choices live in ~/.local/state/quickshell/by-shell/<id>/theme.json
 // (Quickshell.statePath), which is OUTSIDE the git repo: they're state, not config.
-// Change them in the launcher (Configurações → Tema), with IPC (qs ipc call
+// Change them in the launcher (Configurações → Aparência), with IPC (qs ipc call
 // theme ...) or by editing the file —
 // it is watched, so saving it updates the shell on the spot.
 Singleton {
@@ -212,6 +212,59 @@ Singleton {
             if (again) {
                 again = false;
                 root.generate();
+            }
+        }
+    }
+
+    // ===== Previews of every matugen style (Configurações → Aparência) =====
+    // The colors each style would give the current wallpaper, to show next to
+    // its name: { "scheme-content": { dark: {...}, light: {...} }, ... }.
+    // Made on demand (the page asks, ensurePreviews) — one matugen run per
+    // style, ~0.1 s each — and cached per wallpaper.
+    readonly property var schemePreviews: previewCache.key === settings.wallpaper ? previewCache.previews : ({})
+    readonly property bool previewing: previewer.running
+
+    FileView {
+        id: previewFile
+        path: Quickshell.cachePath("matugen-previews.json")
+        blockLoading: true
+        printErrors: false
+        // (written once, by hand, after everything is set: see cacheFile)
+        JsonAdapter {
+            id: previewCache
+            property string key: ""
+            property var previews: ({})
+        }
+    }
+
+    function ensurePreviews() {
+        if (settings.wallpaper === "" || previewer.running || previewCache.key === settings.wallpaper) return;
+        previewer.forImage = settings.wallpaper;
+        // One line per style: "<style><TAB><matugen's JSON on one line>"
+        previewer.command = ["sh", "-c",
+            'command -v matugen >/dev/null || exit 127; img="$1"; shift; '
+            + 'for s in "$@"; do printf "%s\t" "$s"; matugen image "$img" --json hex --dry-run -t "$s" --source-color-index 0 2>/dev/null | tr -d "\n"; echo; done',
+            "sh", settings.wallpaper, ...schemes];
+        previewer.running = true;
+    }
+
+    Process {
+        id: previewer
+        property string forImage: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const previews = {};
+                for (const line of text.split("\n")) {
+                    const tab = line.indexOf("\t");
+                    if (tab < 0) continue;
+                    try {
+                        const json = JSON.parse(line.slice(tab + 1));
+                        previews[line.slice(0, tab)] = { dark: root.fromMatugen(json, "dark"), light: root.fromMatugen(json, "light") };
+                    } catch (e) {}   // that style failed: no preview for it
+                }
+                previewCache.previews = previews;
+                previewCache.key = previewer.forImage;
+                previewFile.writeAdapter();
             }
         }
     }

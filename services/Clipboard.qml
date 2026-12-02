@@ -117,6 +117,80 @@ Singleton {
         entries = [];
     }
 
+    // ===== Pinned items =====
+    // Kept by the shell itself, apart from cliphist: a copy of the content in
+    // <state>/pins/<pin id>.<ext> plus this list. Wiping the history (or
+    // cliphist dropping old entries) doesn't touch them.
+    // [{ id: "1733150000000", text: "preview", isImage, info, ext }]
+    readonly property var pins: pinsAdapter.pins
+    readonly property string pinsDir: Quickshell.statePath("pins")
+    property real pinsWritten: 0   // (our own write's change notice isn't re-read: see Preferences)
+
+    FileView {
+        path: Quickshell.statePath("clipboard-pins.json")
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: if (Date.now() - root.pinsWritten > 1000) reload()
+        onAdapterUpdated: {
+            root.pinsWritten = Date.now();
+            writeAdapter();
+        }
+        onLoadFailed: error => {
+            if (error === FileViewError.FileNotFound) writeAdapter();
+        }
+        JsonAdapter {
+            id: pinsAdapter
+            property var pins: []
+        }
+    }
+
+    function pinFile(pin): string { return `${pinsDir}/${pin.id}.${pin.ext}`; }
+
+    // A history entry → pinned (its content copied out of cliphist first)
+    function pin(entry) {
+        if (!entry || !valid(entry.id)) return;
+        const id = String(Date.now());
+        const ext = entry.isImage
+            ? (entry.info.split(" ").find(w => /^(png|jpe?g|gif|webp|bmp)$/.test(w)) ?? "png")
+            : "txt";
+        const pinned = { id, text: entry.text, isImage: entry.isImage, info: entry.info, ext };
+        pinner.pending = pinned;
+        pinner.command = ["sh", "-c", 'mkdir -p "$1" && cliphist decode "$2" > "$1/$3.$4"', "sh", pinsDir, entry.id, id, ext];
+        pinner.running = true;
+    }
+    Process {
+        id: pinner
+        property var pending: null
+        onExited: code => {
+            if (code === 0 && pending) pinsAdapter.pins = [pending].concat(pinsAdapter.pins);
+            pending = null;
+        }
+    }
+
+    function unpin(pinId: string) {
+        const pin = pins.find(p => p.id === pinId);
+        if (!pin) return;
+        Quickshell.execDetached(["rm", "-f", pinFile(pin)]);
+        pinsAdapter.pins = pins.filter(p => p.id !== pinId);
+    }
+
+    // Is this history entry already pinned? (same text; images: never matched)
+    function isPinned(entry): bool {
+        return !!entry && !entry.isImage && pins.some(p => !p.isImage && p.text === entry.text);
+    }
+
+    // Copy / paste a pinned item (images with their type, so apps take them as pictures)
+    function copyPin(pin) {
+        const type = pin.isImage ? "image/" + pin.ext.replace("jpg", "jpeg") : "text/plain";
+        Quickshell.execDetached([...ownScope, "sh", "-c", 'wl-copy --type "$2" < "$1"', "sh", pinFile(pin), type]);
+    }
+    function pastePin(pin) {
+        const type = pin.isImage ? "image/" + pin.ext.replace("jpg", "jpeg") : "text/plain";
+        Quickshell.execDetached([...ownScope, "sh", "-c", 'wl-copy --type "$2" < "$1" && sleep 0.3 && hyprctl eval "$3"',
+                                 "sh", pinFile(pin), type, pasteLua]);
+    }
+
     // qs ipc call clipboard remove <id> | clear | list
     IpcHandler {
         target: "clipboard"

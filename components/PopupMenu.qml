@@ -16,7 +16,8 @@ import qs.theme
 //   popup.toggle([{ text: "5 min", value: 5, checked: true }, ...], someItem)
 //
 // A plain option: { text, value?, iconName? (Lucide), enabled? (default true),
-// isSeparator?, buttonType? (QsMenuButtonType), checked? }. Choosing it emits
+// isSeparator?, buttonType? (QsMenuButtonType), checked?, swatch? (colors for a
+// ColorSwatch: { surface, primary, secondary, tertiary }; null = "…") }. Choosing it emits
 // chosen(entry); an app's entry is triggered (the app reacts) and chosen too.
 //
 // What an entry can have: icon, check box / radio, separator, disabled, submenu.
@@ -360,6 +361,13 @@ PopupWindow {
                 name: menuRow.icon
                 size: 14
                 color: Theme.colors.primary
+            }
+
+            // A plain option's colors (the matugen styles)
+            ColorSwatch {
+                visible: menuRow.entry?.swatch !== undefined
+                small: true
+                colors: menuRow.entry?.swatch ?? null
             }
 
             BarText {

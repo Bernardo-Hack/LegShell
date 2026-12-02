@@ -11,7 +11,7 @@ Rectangle {
     signal clicked
 
     implicitWidth: buttonLabel.implicitWidth + Theme.spacing.md * 2
-    implicitHeight: Theme.font.size.small + 12
+    implicitHeight: Theme.font.size.normal + 12
     radius: Theme.radius.pill(height)
     color: buttonMouse.containsMouse ? Qt.alpha(accent, 0.25) : Qt.alpha(accent, 0.12)
     Behavior on color { ColorAnim { duration: Theme.anim.fast } }
@@ -21,7 +21,7 @@ Rectangle {
         anchors.centerIn: parent
         text: button.text
         color: button.accent
-        font.pixelSize: Theme.font.size.small
+        font.pixelSize: Theme.font.size.normal
     }
 
     MouseArea {

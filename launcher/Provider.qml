@@ -68,10 +68,13 @@ Scope {
     // adjust() when canAdjust() says so, and ⏎ / ⌦ act on the page's control.
     function hasPage(item): bool { return false; }
     function enterPage(item) {}
-    function canAdjust(item): bool { return false; }
+    function canAdjust(item, step: int): bool { return false; }
 
     // Delete: removes the selected item. Returns false if the section doesn't allow it.
     function remove(item): bool { return false; }
+
+    // Ctrl+P: pins / unpins the selected item (Clipboard). false = not here.
+    function pin(item): bool { return false; }
 
     // Shift+Delete (pressed TWICE within 3 s — it can't be undone): removes
     // everything in the section. Set canRemoveAll in sections that support it.

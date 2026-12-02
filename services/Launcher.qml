@@ -40,6 +40,7 @@ Singleton {
         SettingsProvider {},      // ┘
         ShortcutsProvider {},
         FilesProvider {},
+        CommandsProvider {},
         // Without a tab (always last: see Provider.inTabs)
         CalcProvider {}
     ]
@@ -226,8 +227,8 @@ Singleton {
         if (actsOn(item)) providers[item.providerIndex].adjust(item, step);
     }
     // Only on the page: does ←/→ adjust the control the cursor is on?
-    function canAdjust(item): bool {
-        return inPage && actsOn(item) && providers[item.providerIndex].canAdjust(item);
+    function canAdjust(item, step: int): bool {
+        return inPage && actsOn(item) && providers[item.providerIndex].canAdjust(item, step);
     }
 
     function navigate(item, step: int) {
@@ -247,6 +248,12 @@ Singleton {
     function remove(item): bool {
         if (!actsOn(item)) return false;
         return providers[item.providerIndex].remove(item);
+    }
+
+    // Ctrl+P (Clipboard: pin / unpin)
+    function pin(item): bool {
+        if (!actsOn(item)) return false;
+        return providers[item.providerIndex].pin(item);
     }
 
     // ===== Hyprland submap =====

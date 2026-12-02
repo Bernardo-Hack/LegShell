@@ -20,6 +20,8 @@ ColumnLayout {
 
     readonly property var provider: entry?.provider ?? null
     readonly property string kind: entry?.kind ?? ""
+    // The provider needs to know which page is on screen (focusAt from the mouse)
+    Binding { target: root.provider; property: "pageKind"; value: root.kind; when: root.provider !== null }
 
     // New category → focus its first control
     onKindChanged: provider?.resetFocus(kind)
@@ -57,7 +59,9 @@ ColumnLayout {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
-        ColumnLayout {
+        // A Flow, not a column: rows with `half: "left" | "right"` take half the
+        // width and sit side by side (Aparência: Fonte das cores | Modo)
+        Flow {
             id: column
             width: flick.width
             spacing: Theme.spacing.xs
@@ -78,7 +82,8 @@ ColumnLayout {
                     required property var modelData
                     required property int index
 
-                    Layout.fillWidth: true
+                    // (floor: two halves + the gap never add up to more than the width)
+                    width: modelData.half ? Math.floor((column.width - column.spacing) / 2) : column.width
                     // "choice" rows with style "tiles" are drawn as big buttons,
                     // with style "select" as one line with a drop-down list
                     sourceComponent: modelData.type === "choice" && modelData.style === "tiles" ? tilesRow
@@ -483,19 +488,21 @@ ColumnLayout {
 
                 Icon { name: time.row?.icon ?? ""; size: 16; color: Theme.colors.surfaceVariantText }
                 BarText { Layout.fillWidth: true; text: time.row?.title ?? "" }
+                // ± go through the provider (adjustRow, like ←/→): the night light's
+                // schedule, the automatic theme's hours...
                 IconButton {
                     icon: "minus"
-                    onClicked: NightLight.changeTime(time.row.which, -1)
+                    onClicked: root.provider.adjustRow(time.row, -1)
                 }
                 BarText {
                     Layout.preferredWidth: 48
                     horizontalAlignment: Text.AlignHCenter
-                    text: NightLight.formatTime(NightLight.settings[time.row?.which ?? "start"])
+                    text: time.row?.text ?? ""
                     font.pixelSize: Theme.font.size.large
                 }
                 IconButton {
                     icon: "plus"
-                    onClicked: NightLight.changeTime(time.row.which, 1)
+                    onClicked: root.provider.adjustRow(time.row, 1)
                 }
             }
         }
@@ -533,13 +540,17 @@ ColumnLayout {
                         model: choice.row?.options ?? []
                         PillButton {
                             required property var modelData
+                            required property int index
                             readonly property bool selected: modelData.value === choice.row.current
+                            // The option cursor (←/→; ⏎ applies it)
+                            readonly property bool cursor: choice.focused && root.provider.focusOption === index
                             text: modelData.label
                             accent: selected ? Theme.colors.primary : Theme.colors.surfaceVariantText
-                            border.width: selected ? 1 : 0
-                            border.color: Theme.colors.primary
+                            border.width: cursor ? 2 : selected ? 1 : 0
+                            border.color: cursor ? Theme.colors.surfaceText : Theme.colors.primary
                             onClicked: {
                                 root.provider.focusAt(choice.rowIndex);
+                                root.provider.focusOption = index;
                                 root.provider.setChoice(choice.row.kind, modelData.value);
                             }
                         }
@@ -550,8 +561,9 @@ ColumnLayout {
     }
 
     // --- choice drawn as ONE line: title on the left, a drop-down on the right ---
-    // row: { title, icon, kind, current, style: "select", options: [{ value, label }] }
-    // ←/→ change it right there; ⏎ or a click opens the list (a PopupMenu, like
+    // row: { title, icon, kind, current, style: "select", options: [{ value, label, swatch? }] }
+    // (swatch: colors shown as a ColorSwatch on the button and in the list)
+    // ⏎ or a click opens the list (a PopupMenu, like
     // the tray's menus), where ↑/↓ ⏎ pick and esc closes.
     Component {
         id: selectRow
@@ -570,7 +582,8 @@ ColumnLayout {
                     text: o.label,
                     value: o.value,
                     buttonType: QsMenuButtonType.RadioButton,
-                    checked: o.value === row.current
+                    checked: o.value === row.current,
+                    swatch: o.swatch
                 })), selectButton);
             }
 
@@ -591,7 +604,7 @@ ColumnLayout {
                 Rectangle {
                     id: selectButton
                     implicitWidth: Math.max(96, buttonContent.implicitWidth + Theme.spacing.md * 2)
-                    implicitHeight: Theme.font.size.small + 14
+                    implicitHeight: Theme.font.size.normal + 12
                     radius: Theme.radius.pill(height)
                     color: buttonMouse.containsMouse || select.open ? Qt.alpha(Theme.colors.primary, 0.25) : Qt.alpha(Theme.colors.primary, 0.12)
                     border.width: select.open ? 1 : 0
@@ -602,11 +615,16 @@ ColumnLayout {
                         id: buttonContent
                         anchors { fill: parent; leftMargin: Theme.spacing.md; rightMargin: Theme.spacing.sm }
                         spacing: Theme.spacing.xs
+                        ColorSwatch {
+                            visible: select.currentOption?.swatch !== undefined
+                            small: true
+                            colors: select.currentOption?.swatch ?? null
+                        }
                         BarText {
                             Layout.fillWidth: true
                             text: select.currentOption?.label ?? ""
                             color: Theme.colors.primary
-                            font.pixelSize: Theme.font.size.small
+                            font.pixelSize: Theme.font.size.normal
                         }
                         Icon { name: select.open ? "chevron-up" : "chevron-down"; size: 14; color: Theme.colors.primary }
                     }
@@ -669,7 +687,10 @@ ColumnLayout {
                     Rectangle {
                         id: tile
                         required property var modelData
+                        required property int index
                         readonly property bool selected: modelData.value === tiles.row.current
+                        // The option cursor (←/→; ⏎ applies it)
+                        readonly property bool cursor: tiles.focused && root.provider.focusOption === index
 
                         Layout.fillWidth: true
                         implicitHeight: 96
@@ -677,8 +698,8 @@ ColumnLayout {
                         color: selected ? Qt.alpha(Theme.colors.primary, 0.18)
                              : tileMouse.containsMouse ? Theme.colors.surfaceVariant
                              : Qt.alpha(Theme.colors.surfaceVariant, 0.5)
-                        border.width: selected ? 1 : 0
-                        border.color: Qt.alpha(Theme.colors.primary, 0.6)
+                        border.width: cursor ? 2 : selected ? 1 : 0
+                        border.color: cursor ? Theme.colors.surfaceText : Qt.alpha(Theme.colors.primary, 0.6)
                         Behavior on color { ColorAnim {} }
 
                         ColumnLayout {
@@ -705,6 +726,7 @@ ColumnLayout {
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
                                 root.provider.focusAt(tiles.rowIndex);
+                                root.provider.focusOption = tile.index;
                                 root.provider.setChoice(tiles.row.kind, tile.modelData.value);
                             }
                         }
@@ -744,28 +766,11 @@ ColumnLayout {
                 spacing: Theme.spacing.md
 
                 // Swatches: background with the 3 accent colors on it
-                Rectangle {
-                    implicitWidth: 64
-                    implicitHeight: 22
-                    radius: Theme.radius.sm
-                    color: pal.colors.mSurface ?? "transparent"
-                    border.width: 1
-                    border.color: Qt.alpha(Theme.colors.outline, 0.4)
-
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 4
-                        Repeater {
-                            model: ["mPrimary", "mSecondary", "mTertiary"]
-                            Rectangle {
-                                required property string modelData
-                                width: 12
-                                height: 12
-                                radius: Theme.radius.pill(12)
-                                color: pal.colors[modelData] ?? "transparent"
-                            }
-                        }
-                    }
+                ColorSwatch {
+                    colors: pal.colors.mSurface ? {
+                        surface: pal.colors.mSurface, primary: pal.colors.mPrimary,
+                        secondary: pal.colors.mSecondary, tertiary: pal.colors.mTertiary
+                    } : null
                 }
 
                 BarText {
@@ -937,6 +942,15 @@ ColumnLayout {
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
                 spacing: Theme.spacing.sm
 
+                // Icon + title, like the choices' (when the row brings a title)
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: (corners.row?.title ?? "") !== ""
+                    spacing: Theme.spacing.sm
+                    Icon { name: corners.row?.icon ?? ""; size: 16; color: Theme.colors.surfaceVariantText }
+                    BarText { Layout.fillWidth: true; text: corners.row?.title ?? ""; elide: Text.ElideRight }
+                }
+
                 LevelControl {
                     canMute: false
                     value: Preferences.radius / Preferences.maxRadius
@@ -1006,6 +1020,15 @@ ColumnLayout {
                 id: seeBody
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
                 spacing: Theme.spacing.sm
+
+                // Icon + title, like the choices' (when the row brings a title)
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: (see.row?.title ?? "") !== ""
+                    spacing: Theme.spacing.sm
+                    Icon { name: see.row?.icon ?? ""; size: 16; color: Theme.colors.surfaceVariantText }
+                    BarText { Layout.fillWidth: true; text: see.row?.title ?? ""; elide: Text.ElideRight }
+                }
 
                 LevelControl {
                     canMute: false

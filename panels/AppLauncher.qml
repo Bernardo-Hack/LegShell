@@ -661,7 +661,7 @@ Scope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: search.text === ""
                                     text: Launcher.filter === 0
-                                        ? I18n.t("Buscar…   / arquivos   ? atalhos")
+                                        ? I18n.t("Buscar…   / arquivos   ? atalhos   > comando")
                                         : I18n.t("Buscar em %1…", Launcher.tabs[Launcher.filter - 1]?.name ?? "")
                                     bold: false
                                     font.pixelSize: Theme.font.size.large
@@ -688,7 +688,7 @@ Scope {
                                     } else if (!shift && !ctrl && horizontal) {
                                         if (Launcher.inPage) {
                                             // In the page: adjust the control; on one that doesn't adjust, ← = back to the list
-                                            if (Launcher.canAdjust(window.current)) Launcher.adjust(window.current, step);
+                                            if (Launcher.canAdjust(window.current, step)) Launcher.adjust(window.current, step);
                                             else if (step < 0) Launcher.leavePage();
                                         } else if (step < 0 || !Launcher.enterPage(window.current)) {
                                             Launcher.adjust(window.current, step);   // items without a page (Mídia: ±10 s)
@@ -712,6 +712,8 @@ Scope {
                                         // One item. (With the cursor in the middle of the typed
                                         // text, Delete still deletes the letter after it.)
                                         Launcher.remove(window.current);
+                                    } else if (ctrl && event.key === Qt.Key_P) {
+                                        Launcher.pin(window.current);   // Clipboard: pin / unpin
                                     } else if (event.key === Qt.Key_Down || event.key === Qt.Key_Tab || (ctrl && event.key === Qt.Key_J)) {
                                         window.moveCursor(1);
                                     } else if (event.key === Qt.Key_Up || event.key === Qt.Key_Backtab || (ctrl && event.key === Qt.Key_K)) {

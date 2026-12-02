@@ -71,7 +71,7 @@ como instalar.
 | `hypridle` | bloquear / desligar as telas / suspender sem uso (seção 3.1) |
 | `cava` | barras do visualizador na aba Mídia |
 | `swash` | editor onde os prints abrem (sem ele, só o "copiar" do print funciona). Vem do repositório do **CachyOS**; no Arch puro, do AUR |
-| `matugen` | cores geradas a partir do wallpaper (sem ele, só as paletas manuais; veja "Tema e cores" na seção 6) |
+| `matugen` | cores geradas a partir do wallpaper (sem ele, só as paletas manuais; veja "Tema e cores" na seção 6 — escolhidos em Sistema → Aparência) |
 | `adw-gtk-theme` + `qt6ct` | os apps GTK/Qt seguirem as cores do tema (seção 6) |
 | `qt6-imageformats` | wallpapers em `.webp` (`.png` e `.jpg` já funcionam sem ele) |
 | `greetd` + `rsync` | tela de login (seção 6) |
@@ -418,6 +418,12 @@ têm aba: aparecem na busca do Todos, e um prefixo busca só num deles, com todo
 os resultados: `/relatorio` = só arquivos (até 50), `?volume` = só atalhos (`?`
 sozinho lista todos).
 
+**Comandos rápidos**: `>` na frente roda um comando. `>htop` abre num terminal
+(kitty, que fica aberto depois que o comando termina); `>!notify-send oi` roda
+sem terminal, em segundo plano. `⇧⏎` troca (terminal ↔ fundo). `>` sozinho lista
+os últimos 30 comandos para repetir; `⌦` tira um da lista. Só aparece com o `>`,
+nunca misturado numa busca normal.
+
 | Tecla | Faz |
 |---|---|
 | `Super+Space` / `D` / `V` / `.` / `A` / `N` / `X` / `Z` | Todos / Apps / Colar no Clipboard / Colar nos Emojis / Mídia / Notificações / Sistema no Hardware / Sistema nas Configurações — a tecla está escrita em cada aba (no topo; as divididas mostram a da 1ª parte). Numa aba dividida, a tecla leva o cursor para a sua parte (com o launcher já aberto na aba também). Já na aba (e na parte), fecha |
@@ -427,7 +433,8 @@ sozinho lista todos).
 | `Shift+Enter` | ação alternativa (tabela abaixo) |
 | `→` / `←` | nas seções Hardware e Configurações: entra na página da categoria / volta para a lista (veja abaixo) |
 | `Delete` | apaga o item (clipboard), dispensa (notificação) ou esquece (rede Wi-Fi / Bluetooth). Com o cursor no meio do texto digitado, apaga a letra à frente |
-| `Shift+Delete` **duas vezes** (em até 3 s) | apaga **tudo** da seção: todo o histórico do clipboard / todas as notificações. Na 1ª vez o rodapé avisa em vermelho; `Esc` cancela |
+| `Shift+Delete` **duas vezes** (em até 3 s) | apaga **tudo** da seção: todo o histórico do clipboard (menos os **fixados**) / todas as notificações. Na 1ª vez o rodapé avisa em vermelho; `Esc` cancela |
+| `Ctrl+P` | Clipboard: **fixa** o item (ou desafixa um fixado). Os fixados ficam no topo de Colar, com um alfinete, guardados à parte (`~/.local/state/quickshell/.../pins/`): nem o "apagar tudo" nem o limite do cliphist os apagam. `⌦` num fixado desafixa; a prévia tem o botão **Fixar** / **Desafixar** |
 | `Esc` | com o cursor na página, volta para a lista; senão limpa a busca; com a busca vazia, fecha |
 | `Super+Space` | fecha |
 
@@ -487,11 +494,11 @@ com todos os controles dela. No **All** a seção só aparece quando você digit
 
 | Tecla | Faz |
 |---|---|
-| `↑` / `↓` | na lista: escolhe a categoria; na página: escolhe o controle (fica destacado) |
+| `↑` / `↓` | na lista: escolhe a categoria; na página: escolhe o controle (fica destacado), na ordem de leitura (nos que ficam lado a lado, o da esquerda e depois o da direita) |
 | `→` ou `Enter` | entra na página da categoria (o cursor vai para o controle) |
-| `←` / `→` (na página) | ajusta o controle (volume ±5%, brilho ±10%); num controle que não ajusta, `←` volta para a lista |
+| `←` / `→` (na página) | numa **escolha** (botões como Paleta / Wallpaper, Escuro / Claro, os blocos do perfil de energia): move o **cursor de opção** (um contorno claro), **sem aplicar** — passando da borda, segue para a escolha ao lado. Num slider / horário: ajusta direto (volume ±5%, brilho ±10%…). Num select ou num controle que não ajusta (e na 1ª opção sem nada à esquerda), `←` volta para a lista |
 | `Esc` (na página) | volta para a lista |
-| `Enter` (na página) | usa o controle; **o launcher continua aberto** |
+| `Enter` (na página) | usa o controle; numa escolha, **aplica a opção do cursor**; num select, abre a lista; **o launcher continua aberto** |
 | `Shift+Enter` | dispositivo de áudio: muda/desmuta |
 | `Delete` | esquece a rede Wi-Fi / o dispositivo Bluetooth |
 
@@ -523,9 +530,8 @@ Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
 
 | Página | O que tem | `Enter` no controle |
 |---|---|---|
-| **Aparência** | **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50% | — (`←/→`: cantos ±2 px, transparência ±5%) |
+| **Aparência** | **Cores**: fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro / **Automático**: claro de dia e escuro de noite — **O dia (sol)**: do nascer ao pôr do sol da cidade do Clima, calculados na própria shell, sem internet; sem cidade, ou **Horário fixo**: "Claro a partir de" / "Escuro a partir de", `−/+` ou `←/→` de 15 em 15 min; escolher Escuro ou Claro à mão desliga o automático), **estilo do matugen** (só com Wallpaper: um select — `⏎` ou clique abre a lista dos 9 estilos, cada um com as cores que daria ao wallpaper atual, fundo + 3 de destaque como nas paletas, e o botão mostra as do estilo em uso; geradas ao abrir a página, ~1 s na primeira vez, e guardadas em cache por wallpaper). Depois, **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50%. No fim, a lista das **paletas** com amostras de cor | opções: próxima (`←/→` também); cantos ±2 px e transparência ±5% com `←/→`; paleta: passa a usar ela |
 | **Posição** | onde ficam os painéis, cada um num select (`⏎` abre a lista): **barra** em cima ou embaixo (embaixo, o menu da bandeja abre para cima); **notificações** em um dos cantos ou no centro da borda de cima/de baixo (entram pelo lado mais perto); **indicador de volume/brilho** (OSD) em cima, no meio ou embaixo. Notificações e OSD têm também **Personalizado…**: abre o editor por cima do monitor, com uma prévia do painel para **arrastar** (gruda no centro e nas bordas; `⇧` arrastando = sem ímã; clicar na tela leva a prévia até lá) e uma **toolbar flutuante** com **X/Y** (em px a partir do canto superior esquerdo do monitor; `↑/↓` no campo = ±1, `⇧` ±10), Centralizar, Cancelar e Salvar. No editor: `←↑↓→` move 1 px (`⇧` 10), `⏎` salva, `esc` cancela. Se não couber (monitor menor, várias notificações), o painel é empurrado para dentro da tela. **Launcher**: tamanho **fixo** (não cresce nem encolhe com o conteúdo; a lista e a prévia rolam por dentro) e posição no centro, em cima ou personalizada. **Tamanho e posição…** abre o mesmo editor com a prévia do launcher, que também se **redimensiona** pelas bordas direita/de baixo e pelo canto (ou `Alt+←↑↓→`), com campos **L/A** na toolbar e **Tamanho padrão**. A **linha entre a lista e a prévia** também se arrasta (ou o campo **Lista %**): quanto da largura fica com a lista, de 25% a 75% (padrão 40%; o **Tamanho padrão** volta a ela também). Deixado centralizado, fica salvo como "no centro" (continua centralizado em outro monitor) | — (`←/→`: opção anterior/próxima) |
-| **Tema** | fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro), estilo do matugen (só com Wallpaper), e a lista das paletas com amostras de cor | opções: próxima (`←/→` também); paleta: passa a usar ela |
 | **Wallpaper** | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura | usa a imagem (se as cores vêm do wallpaper, acompanham) |
 | **Fonte** | o **tamanho** do texto (slider de 10 a 16 px + Pequeno / Padrão (12) / Grande: a barra, as linhas e abas do launcher e os botões crescem junto) e a **fonte** do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam | usa a fonte (`←/→` no tamanho: ±1 px) |
 | **Clima** | a cidade do clima do painel do relógio: **Buscar** (`⏎` edita o campo, `⏎` de novo busca no Open-Meteo) lista as cidades com esse nome (estado e país), `⏎` escolhe; a escolhida aparece embaixo (`⏎` remove). **Unidade**: °C / °F. Só o nome buscado e as coordenadas da cidade saem do computador; não precisa de conta nem chave | usa a opção |

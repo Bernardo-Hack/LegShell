@@ -8,9 +8,15 @@ import qs.services
 //
 // The launcher's cursor goes INTO the page with → or ⏎ (Launcher.inPage), and
 // back to the list with ← or esc. Keys inside the page:
-//   ↑/↓     pick a control (focusRow)        ←/→   adjust it (adjustRow; on a
-//   ⏎ / ⇧⏎   use it (useRow; on a select: open its list)                        control that doesn't adjust,
-//   ⌦        forget/delete it (forgetRow)          ← goes back to the list)
+//   ↑/↓     pick a control (focusRow), in reading order (left, then right,
+//           for rows placed side by side: half: "left" / "right")
+//   ←/→     on a choice: move the option cursor (focusOption) — nothing
+//           changes until ⏎; past the edge, on into the choice beside it.
+//           On a slider/number: adjust it (adjustRow). Elsewhere (or at
+//           the left edge): ← goes back to the list
+//   ⏎ / ⇧⏎   use it (a choice: apply the option under the cursor; a select:
+//           open its list; the rest: useRow)
+//   ⌦        forget/delete it (forgetRow)
 //
 // A subclass fills in: search(), rows(kind) and useRow / adjustRow / forgetRow.
 // Row objects: { key, type, ...anything the page/actions need }. See PagePreview
@@ -34,15 +40,44 @@ Provider {
     // ===== Focus inside the page =====
     // Index (in rows()) of the control that ←→ / ⏎ act on (while the cursor is in the page). -1 = none.
     property int focusRow: -1
+    // The page on screen (PagePreview sets it)
+    property string pageKind: ""
 
     // Called by the page when the category changes: focus its first control.
     function resetFocus(kind: string) {
-        focusRow = rows(kind).findIndex(r => focusable(r));
+        const list = rows(kind);
+        focusRow = list.findIndex(r => focusable(r));
+        resetOption(list[focusRow]);
     }
 
-    // Row types ←/→ change (the others: ← goes back to the list)
+    // Row types ←/→ change directly (the others: ← goes back to the list).
+    // Choices aren't here: ←/→ walk their options (optionStep).
     function adjustable(row): bool {
-        return ["choice", "radius", "fontsize", "opacity", "audio", "brightness", "temperature", "time"].includes(row?.type);
+        return ["radius", "fontsize", "opacity", "audio", "brightness", "temperature", "time"].includes(row?.type);
+    }
+
+    // ===== Option cursor (choice rows, segmented or tiles) =====
+    // Which option ⏎ would apply. Starts on the current value.
+    property int focusOption: -1
+    function hasOptions(row): bool {
+        return row?.type === "choice" && row.style !== "select";
+    }
+    function resetOption(row) {
+        focusOption = hasOptions(row) ? Math.max(0, row.options.findIndex(o => o.value === row.current)) : -1;
+    }
+    // Where ←/→ (step) would take the cursor: { row, option }, or null (nowhere:
+    // ← then goes back to the list). Past the edge of a choice placed side by
+    // side with another choice, it goes on into that one.
+    function optionStep(list, step: int): var {
+        const row = list[focusRow];
+        if (!hasOptions(row)) return null;
+        const next = focusOption + step;
+        if (next >= 0 && next < row.options.length) return { row: focusRow, option: next };
+        const side = step > 0 ? (row.half === "left" ? focusRow + 1 : -1)
+                              : (row.half === "right" ? focusRow - 1 : -1);
+        const other = list[side];
+        if (!other || !hasOptions(other) || other.half !== (step > 0 ? "right" : "left")) return null;
+        return { row: side, option: step > 0 ? 0 : other.options.length - 1 };
     }
 
     // ===== Launcher hooks for the cursor =====
@@ -53,13 +88,19 @@ Provider {
     function enterPage(item) {
         const row = rows(item.kind)[focusRow];
         if (!row || !focusable(row)) resetFocus(item.kind);
+        else resetOption(row);
     }
-    function canAdjust(item): bool {
-        return adjustable(focusedRow(item));
+    // ←/→ (step) does something here (else ← goes back to the list)
+    function canAdjust(item, step: int): bool {
+        const list = rows(item.kind);
+        return adjustable(list[focusRow]) || optionStep(list, step) !== null;
     }
     // Mouse over / click on a control: the cursor goes there
     function focusAt(index: int) {
-        focusRow = index;
+        if (index !== focusRow) {
+            focusRow = index;
+            resetOption(rows(pageKind)[index]);
+        }
         Launcher.inPage = true;
     }
 
@@ -72,6 +113,7 @@ Provider {
             i = (i + step + n) % n;
             if (focusable(list[i])) {
                 focusRow = i;
+                resetOption(list[i]);
                 return;
             }
         }
@@ -86,7 +128,8 @@ Provider {
     function useRow(row, alt: bool): bool { return true; }
 
     // "choice" rows ({ kind, current, options: [{ value, label }] }): the page's
-    // buttons call setChoice; ⏎ / ←→ go to the next / previous option (stepChoice).
+    // buttons call setChoice; ⏎ applies the option under the cursor (focusOption).
+    // stepChoice: the next / previous option (still used by some useRow).
     function setChoice(kind: string, value: string) {}
     function stepChoice(row, step: int) {
         const values = row.options.map(o => o.value);
@@ -115,8 +158,22 @@ Provider {
             inputRequested(row.key);
             return true;
         }
+        if (hasOptions(row)) {
+            const option = row.options[focusOption];
+            if (option && option.value !== row.current) setChoice(row.kind, option.value);
+            return true;
+        }
         return useRow(row, alt);
     }
-    function adjust(item, step: int) { adjustRow(focusedRow(item), step); }
+    function adjust(item, step: int) {
+        const list = rows(item.kind);
+        const to = optionStep(list, step);
+        if (to) {
+            focusRow = to.row;
+            focusOption = to.option;
+        } else {
+            adjustRow(list[focusRow], step);
+        }
+    }
     function remove(item): bool { return forgetRow(focusedRow(item)); }
 }

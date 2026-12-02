@@ -159,8 +159,10 @@ PagedProvider {
         list.push({ key: "night:temperature", type: "temperature" });
         // The schedule only matters in the automatic mode
         if (NightLight.settings.mode === "auto") {
-            list.push({ key: "night:start", type: "time", which: "start", icon: "sunset", title: I18n.t("Começa às") });
-            list.push({ key: "night:end", type: "time", which: "end", icon: "sunrise", title: I18n.t("Termina às") });
+            list.push({ key: "night:start", type: "time", which: "start", icon: "sunset", title: I18n.t("Começa às"),
+                        text: NightLight.formatTime(NightLight.settings.start) });
+            list.push({ key: "night:end", type: "time", which: "end", icon: "sunrise", title: I18n.t("Termina às"),
+                        text: NightLight.formatTime(NightLight.settings.end) });
         }
         return list;
     }
