@@ -62,15 +62,20 @@ Singleton {
 
     // Fonts worth offering: the installed families, without the 200+ Noto
     // variants for other scripts (Noto Sans Arabic, Thai...) and the icon/symbol fonts.
+    // Worked out once and kept (the Fonte page asks on every key / hover);
+    // forgetFonts() makes the next call look again (fonts installed meanwhile).
+    property var fontCache: null
     function fonts(): var {
+        if (fontCache) return fontCache;
         const icons = /awesome|icomoon|octicons|powerline|emoji|symbol|lucide|tabler|material|codicon|weather|pomodoro|math|\bicons?\b/i;
-        return Qt.fontFamilies()
+        fontCache = [...new Set(Qt.fontFamilies())]
             .filter(f => !f.startsWith("Noto ") || /^Noto (Sans|Serif)( Mono| Display)?$/.test(f))
             .filter(f => !icons.test(f))
             .filter(f => !["Monospace", "Sans Serif", "Serif", "Sans"].includes(f))   // fontconfig aliases
-            .filter((f, i, all) => all.indexOf(f) === i)
             .sort((a, b) => a.localeCompare(b));
+        return fontCache;
     }
+    function forgetFonts() { fontCache = null; }
 
     // Text size: the "normal" size in px (Theme.font.size.normal); small and
     // large follow it (±2). The bar, the launcher's rows and tabs grow with it.

@@ -177,33 +177,59 @@ Singleton {
     // ===== Results =====
     // "Flattened" list for the ListView: in All mode, each section comes with a
     // header (header: true) followed by its items.
-    function results(text: string): var {
-        const list = [];
+    // What's typed in the search field (AppLauncher keeps it up to date)
+    property string text: ""
+
+    // Each provider's items for the current text and tab, as a binding OF ITS
+    // OWN (slots below): when one provider's data changes (a notification's "X
+    // min ago", the network rate on Sistema, an app's volume), only that
+    // provider searches again; `results` just joins the lists.
+    function itemsFor(i: int): var {
+        const provider = providers[i];
         // "/…" / "?…" in All: only the provider with that prefix, all its items
         const prefixed = filter === 0 ? providers.findIndex(p => p.prefix && text.startsWith(p.prefix)) : -1;
         const tab = filter > 0 ? tabs[filter - 1] : null;
-        // The "top" ones first (the calculator's result), then the list's order
-        // (ties by position: QML's sort isn't stable, Configurações could come before Hardware)
-        const order = providers.map((p, i) => i).sort((a, b) => (providers[b].top ? 1 : 0) - (providers[a].top ? 1 : 0) || a - b);
-        order.forEach(i => {
+        if (tab && !tab.providers.includes(i)) return [];
+        if (prefixed >= 0 && i !== prefixed) return [];
+        // In All without a prefix: only the first maxInAll, and some only once
+        // something is typed (maxInAll 0 = only with its prefix, e.g. commands)
+        const inAll = filter === 0 && prefixed < 0;
+        if (inAll && (provider.maxInAll === 0 || (provider.allNeedsQuery && text.trim() === ""))) return [];
+        // (no trimStart in QML's JavaScript)
+        const query = prefixed >= 0 ? text.slice(provider.prefix.length).replace(/^\s+/, "") : text;
+        const limit = inAll ? provider.maxInAll : -1;
+        let items = provider.search(query, limit);
+        if (limit > 0) items = items.slice(0, limit);
+        return items.map(item => Object.assign({ header: false, providerIndex: i }, item));
+    }
+
+    Instantiator {
+        id: slots
+        model: root.providers.length
+        delegate: QtObject {
+            required property int index
+            readonly property var items: root.open ? root.itemsFor(index) : []
+        }
+    }
+
+    // "Flattened" list for the ListView: each part (in All, or a shared tab)
+    // comes with a header (header: true) followed by its items.
+    // The "top" ones first (the calculator's result), then the list's order
+    // (ties by position: QML's sort isn't stable, Configurações could come before Hardware)
+    readonly property var order: providers.map((p, i) => i).sort((a, b) => (providers[b].top ? 1 : 0) - (providers[a].top ? 1 : 0) || a - b)
+    readonly property var results: {
+        const list = [];
+        const tab = filter > 0 ? tabs[filter - 1] : null;
+        const headers = filter === 0 || (tab?.providers.length ?? 0) > 1;
+        void slots.count;   // (objectAt isn't tracked: re-run once the slots exist)
+        for (const i of order) {
+            const items = slots.objectAt(i)?.items ?? [];
+            if (items.length === 0) continue;
             const provider = providers[i];
-            if (tab && !tab.providers.includes(i)) return;
-            if (prefixed >= 0 && i !== prefixed) return;
-            // (no trimStart in QML's JavaScript)
-            const query = prefixed >= 0 ? text.slice(provider.prefix.length).replace(/^\s+/, "") : text;
-
-            if (filter === 0 && prefixed < 0 && provider.allNeedsQuery && text.trim() === "") return;
-            let items = provider.search(query);
-            if (filter === 0 && prefixed < 0) items = items.slice(0, provider.maxInAll);
-            if (items.length === 0) return;
-
-            // Headers: in All, and in a shared tab (one per part)
-            if (filter === 0 || tab.providers.length > 1)
+            if (headers)
                 list.push({ key: "header:" + provider.name, header: true, title: provider.name, icon: provider.icon, providerIndex: i });
-
-            for (const item of items)
-                list.push(Object.assign({ header: false, providerIndex: i }, item));
-        });
+            for (const item of items) list.push(item);
+        }
         return list;
     }
 

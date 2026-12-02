@@ -50,7 +50,9 @@ Scope {
     // Returns the list of items matching the search. Each item is an object:
     //   { key, title, subtitle?, icon? (Lucide), iconSource? (image), ...extras }
     // "key" must be unique and stable: it's how the list knows it's "the same" item.
-    function search(query: string): var { return []; }
+    // limit: how many will be shown (-1 = all) — a provider may stop building
+    // items after that (the launcher cuts the list there anyway).
+    function search(query: string, limit: int): var { return []; }
 
     // What happens on Enter. alt = Shift held.
     // Return true to keep the launcher OPEN afterwards (toggles, settings...);

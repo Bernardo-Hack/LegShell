@@ -72,7 +72,7 @@ ColumnLayout {
                 // objectProp "key": the same row (same device) keeps its delegate
                 // when the list is recalculated, so a slider being dragged survives.
                 model: ScriptModel {
-                    values: root.provider ? root.provider.rows(root.kind) : []
+                    values: root.provider ? root.provider.rowsOf(root.kind) : []
                     objectProp: "key"
                 }
 

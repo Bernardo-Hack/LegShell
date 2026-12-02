@@ -38,11 +38,20 @@ Singleton {
         num.reload();
     }
 
-    // Safety net (and the login screen's only source)
+    // Safety net, every 2 s on the shell's clock tick (the keys themselves are
+    // read right away: binds.lua → qs ipc call keyboard refresh)
+    Connections {
+        target: Time
+        enabled: !Preferences.greeter && root.ledPrefix !== ""
+        function onDateChanged() {
+            if (Time.date.getSeconds() % 2 === 0) root.read();
+        }
+    }
+    // The login screen has no such binds: polling is its only source
     Timer {
-        interval: Preferences.greeter ? 150 : 2000
+        interval: 150
         repeat: true
-        running: root.ledPrefix !== ""
+        running: Preferences.greeter && root.ledPrefix !== ""
         onTriggered: root.read()
     }
 

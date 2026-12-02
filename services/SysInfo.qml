@@ -1,6 +1,7 @@
 pragma Singleton
 
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import QtQuick
 
@@ -17,17 +18,21 @@ Singleton {
     property real gpuUsage: 0   // 0.0 to 1.0 (render/3D engine)
     property bool hasGpu: false // false if no Intel GPU with fdinfo is found
 
-    Timer {
-        interval: root.interval
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            stat.reload();
-            meminfo.reload();
-            if (temp.path !== "") temp.reload();
-            if (!gpuProc.running && root.gpuFiles.length > 0) gpuProc.running = true;
+    // Read every 2 s, on the shell's clock tick (Time: once a second already,
+    // for the bar clock) instead of a timer of its own — one wakeup, not two
+    Connections {
+        target: Time
+        function onDateChanged() {
+            if (Time.date.getSeconds() % (root.interval / 1000) === 0) root.read();
         }
+    }
+    Component.onCompleted: read()
+
+    function read() {
+        stat.reload();
+        meminfo.reload();
+        if (temp.path !== "") temp.reload();
+        readGpu();
     }
 
     // CPU: /proc/stat
@@ -97,15 +102,16 @@ Singleton {
     //
     // In two steps, because reading EVERY process's fdinfo (~25 000 files) costs
     // ~160 ms of CPU — every 2 s that was most of the shell's CPU use:
-    //   1. every 30 s: find the files of the GPU clients (open fds pointing at
-    //      /dev/dri/..., one file per client): ~65 ms
-    //   2. every 2 s (the Timer above): read only those (~30 files): ~4 ms
-    // A program that starts using the GPU shows up at the next search.
+    //   1. find the files of the GPU clients (open fds pointing at /dev/dri/...,
+    //      one file per client): ~65 ms. When a window opens (a new program
+    //      using the GPU almost always opens one), and every 10 min just in case
+    //   2. every 2 s: read only those (~30 small files), here, without spawning
+    //      anything
     property var gpuFiles: []
     property var lastGpu: null // { time: ms, clients: { id: ns } }
 
-    // awk program for both steps: per file, the driver and client id, then
-    // "file id ns" on the render engine line (Intel drivers only)
+    // awk program for the search (step 1): per file, the driver and client id,
+    // then "file id ns" on the render engine line (Intel drivers only)
     readonly property string gpuAwk: `
         FNR == 1 { d = ""; id = "" }
         /^drm-driver:/ { d = $2 }
@@ -125,42 +131,68 @@ Singleton {
             }
         }
     }
+    function findGpuClients() {
+        if (!gpuFind.running) gpuFind.running = true;
+    }
+    // A window opened: look again a moment later (once it has its GPU context)
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "openwindow") rescan.restart();
+        }
+    }
     Timer {
-        interval: 30000
+        id: rescan
+        interval: 2000
+        onTriggered: root.findGpuClients()
+    }
+    Timer {
+        interval: 10 * 60 * 1000
         running: true
         repeat: true
-        onTriggered: if (!gpuFind.running) gpuFind.running = true
+        onTriggered: root.findGpuClients()
     }
 
-    Process {
-        id: gpuProc
-        // No shell: awk reads the files itself. A file whose program closed in
-        // the meantime is just skipped (that client disappears from the sum).
-        command: ["awk", root.gpuAwk].concat(root.gpuFiles)
-        stderr: StdioCollector {}
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const now = Date.now();
-                const clients = {};
-                for (const line of text.trim().split("\n")) {
-                    const [, id, ns] = line.split(" ");
-                    if (id) clients[id] = Number(ns);
-                }
-
-                const last = root.lastGpu;
-                if (last) {
-                    // Only compares clients that existed in both reads: an app that
-                    // just opened would bring all its accumulated time (false spike).
-                    let busyNs = 0;
-                    for (const id in clients)
-                        if (id in last.clients)
-                            busyNs += Math.max(0, clients[id] - last.clients[id]);
-                    const elapsedNs = (now - last.time) * 1e6;
-                    if (elapsedNs > 0)
-                        root.gpuUsage = Math.min(1, busyNs / elapsedNs);
-                }
-                root.lastGpu = { time: now, clients };
-            }
+    // One FileView per client file, read synchronously on each tick. A file
+    // whose program closed meanwhile just fails to load (that client drops out).
+    Instantiator {
+        id: gpuReaders
+        model: root.gpuFiles
+        delegate: FileView {
+            required property string modelData
+            path: modelData
+            blockLoading: true
+            printErrors: false
         }
+    }
+
+    function readGpu() {
+        const now = Date.now();
+        const clients = {};
+        for (let i = 0; i < gpuReaders.count; i++) {
+            const file = gpuReaders.objectAt(i);
+            if (!file) continue;
+            file.reload();
+            const text = file.text();
+            // Intel drivers only (the same rules as gpuAwk)
+            const driver = text.match(/^drm-driver:\s*(\S+)/m)?.[1];
+            const id = text.match(/^drm-client-id:\s*(\S+)/m)?.[1];
+            const ns = text.match(/^drm-engine-render:\s*(\d+)/m)?.[1];
+            if ((driver === "i915" || driver === "xe") && id && ns) clients[id] = Number(ns);
+        }
+
+        const last = root.lastGpu;
+        if (last) {
+            // Only compares clients that existed in both reads: an app that
+            // just opened would bring all its accumulated time (false spike).
+            let busyNs = 0;
+            for (const id in clients)
+                if (id in last.clients)
+                    busyNs += Math.max(0, clients[id] - last.clients[id]);
+            const elapsedNs = (now - last.time) * 1e6;
+            if (elapsedNs > 0)
+                root.gpuUsage = Math.min(1, busyNs / elapsedNs);
+        }
+        root.lastGpu = { time: now, clients };
     }
 }

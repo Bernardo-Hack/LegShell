@@ -44,7 +44,9 @@ BarPopup {
     readonly property var pages: [I18n.t("Relógio"), I18n.t("Timer"), I18n.t("Cronômetro")]
 
     // Hundredths on screen only while the stopwatch page shows
-    Binding { target: Timers; property: "fine"; value: root.visible && root.shownPage === 2 }
+    // (only while open: each monitor has its own copy of this panel, and two
+    // plain Bindings on the same property fight over it)
+    Binding { target: Timers; property: "fine"; value: root.shownPage === 2; when: root.visible }
 
     onOpened: {
         // A timer going: open on it (unless the stopwatch is the one in use),
@@ -163,224 +165,230 @@ BarPopup {
             spacing: 0
 
             // ===== Relógio =====
-            ColumnLayout {
-                visible: root.shownPage === 0
+            // (made only while the panel is open on this page: hidden, its
+            // bindings — timer text, ring, stopwatch — would keep running, on
+            // every monitor's copy)
+            Loader {
+                active: root.visible && root.shownPage === 0
+                visible: active
                 Layout.fillWidth: true
                 Layout.maximumWidth: Number.POSITIVE_INFINITY
-                spacing: Theme.spacing.md
+                sourceComponent: ColumnLayout {
+                    spacing: Theme.spacing.md
 
-                // ===== The face =====
-                Rectangle {
-                    id: face
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: root.size
-                    implicitHeight: root.size
-                    radius: width / 2
-                    color: Qt.alpha(Theme.colors.surfaceVariant, 0.6)
-                    border.width: 1
-                    border.color: Qt.alpha(Theme.colors.outline, 0.5)
-
-                    // 60 ticks: longer and thicker on the hours
-                    Repeater {
-                        model: 60
-                        Item {
-                            required property int index
-                            readonly property bool hour: index % 5 === 0
-                            anchors.fill: parent
-                            rotation: index * 6
-
-                            Rectangle {
-                                x: (parent.width - width) / 2
-                                y: 6
-                                width: parent.hour ? 3 : 1
-                                height: parent.hour ? root.size * 0.07 : root.size * 0.035
-                                radius: width / 2
-                                color: parent.hour ? Theme.colors.surfaceText : Theme.colors.outline
-                                antialiasing: true
-                            }
-                        }
-                    }
-
-                    // 1–12
-                    Repeater {
-                        model: 12
-                        BarText {
-                            required property int index
-                            readonly property real angle: (index + 1) * Math.PI / 6
-                            readonly property real r: root.size / 2 - root.size * 0.18
-                            x: root.size / 2 + r * Math.sin(angle) - width / 2
-                            y: root.size / 2 - r * Math.cos(angle) - height / 2
-                            text: index + 1
-                            font.pixelSize: Theme.font.size.small
-                            color: Theme.colors.surfaceVariantText
-                        }
-                    }
-
-                    // The hands: hour, minute, second. Each is a bar from a bit behind
-                    // the center to `length` (of the radius), turned `angle` degrees
-                    // from 12 — always clockwise, so 59 s → 0 s steps forward instead
-                    // of spinning back. (A fixed model: the 3 stay, only their angles move)
-                    Repeater {
-                        model: 3
-                        Item {
-                            id: hand
-                            required property int index
-                            readonly property real length: [0.5, 0.75, 0.85][index]
-                            readonly property real thickness: [5, 3, 1.5][index]
-
-                            anchors.fill: parent
-                            rotation: [root.hours * 30, root.minutes * 6, root.seconds * 6][index]
-                            Behavior on rotation {
-                                RotationAnimation { direction: RotationAnimation.Clockwise; duration: Theme.anim.fast; easing.type: Easing.OutCubic }
-                            }
-
-                            Rectangle {
-                                readonly property real r: hand.width / 2
-                                x: (hand.width - width) / 2
-                                y: r - r * hand.length
-                                width: hand.thickness
-                                height: r * hand.length + r * 0.12   // + a tail past the center
-                                radius: width / 2
-                                color: hand.index === 2 ? Theme.colors.primary : Theme.colors.surfaceText
-                                antialiasing: true
-                            }
-                        }
-                    }
-
-                    // Center cap
+                    // ===== The face =====
                     Rectangle {
-                        anchors.centerIn: parent
-                        width: 9
-                        height: 9
+                        id: face
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: root.size
+                        implicitHeight: root.size
                         radius: width / 2
-                        color: Theme.colors.primary
-                    }
-                }
+                        color: Qt.alpha(Theme.colors.surfaceVariant, 0.6)
+                        border.width: 1
+                        border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
-                // Time, date, offset
-                BarText {
-                    Layout.alignment: Qt.AlignHCenter
-                    text: root.now ? Qt.formatTime(root.now, "hh:mm:ss") : ""
-                    font.pixelSize: Theme.font.size.large + 6
-                }
-                BarText {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: -Theme.spacing.sm
-                    text: {
-                        if (!root.now) return "";
-                        const s = root.now.toLocaleDateString(root.locale, Locale.LongFormat);
-                        return s.charAt(0).toUpperCase() + s.slice(1);
-                    }
-                    bold: false
-                    font.pixelSize: Theme.font.size.small
-                    color: Theme.colors.surfaceVariantText
-                }
-                BarText {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: -Theme.spacing.sm
-                    text: root.utcOffset
-                    bold: false
-                    font.pixelSize: Theme.font.size.small
-                    color: Theme.colors.outline
-                }
+                        // 60 ticks: longer and thicker on the hours
+                        Repeater {
+                            model: 60
+                            Item {
+                                required property int index
+                                readonly property bool hour: index % 5 === 0
+                                anchors.fill: parent
+                                rotation: index * 6
 
-                // Weather (a city chosen in Configurações → Clima)
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: weather.implicitHeight + Theme.spacing.md * 2
-                    radius: Theme.radius.md
-                    color: Qt.alpha(Theme.colors.surfaceVariant, 0.6)
-
-                    ColumnLayout {
-                        id: weather
-                        anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
-                        spacing: Theme.spacing.sm
-
-                        readonly property var now: Weather.current
-                        readonly property var look: now ? Weather.describe(now.code, now.isDay) : null
-
-                        // No city / loading / error
-                        BarText {
-                            Layout.fillWidth: true
-                            visible: !weather.now
-                            text: !Weather.place ? I18n.t("Clima: escolha a cidade em Configurações → Clima")
-                                : Weather.error ? I18n.t("Clima indisponível (%1)", Weather.error)
-                                : I18n.t("Carregando o clima…")
-                            bold: false
-                            wrapMode: Text.Wrap
-                            horizontalAlignment: Text.AlignHCenter
-                            font.pixelSize: Theme.font.size.small
-                            color: Theme.colors.surfaceVariantText
+                                Rectangle {
+                                    x: (parent.width - width) / 2
+                                    y: 6
+                                    width: parent.hour ? 3 : 1
+                                    height: parent.hour ? root.size * 0.07 : root.size * 0.035
+                                    radius: width / 2
+                                    color: parent.hour ? Theme.colors.surfaceText : Theme.colors.outline
+                                    antialiasing: true
+                                }
+                            }
                         }
 
-                        // Now: icon, temperature, what it's like, the city
-                        RowLayout {
-                            Layout.fillWidth: true
-                            visible: weather.now !== null
-                            spacing: Theme.spacing.md
-
-                            Icon { name: weather.look?.icon ?? ""; size: 32; color: Theme.colors.primary }
+                        // 1–12
+                        Repeater {
+                            model: 12
                             BarText {
-                                text: weather.now ? Weather.degrees(weather.now.temp) : ""
-                                font.pixelSize: Theme.font.size.large + 8
+                                required property int index
+                                readonly property real angle: (index + 1) * Math.PI / 6
+                                readonly property real r: root.size / 2 - root.size * 0.18
+                                x: root.size / 2 + r * Math.sin(angle) - width / 2
+                                y: root.size / 2 - r * Math.cos(angle) - height / 2
+                                text: index + 1
+                                font.pixelSize: Theme.font.size.small
+                                color: Theme.colors.surfaceVariantText
                             }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 0
-                                BarText {
-                                    Layout.fillWidth: true
-                                    text: weather.look?.text ?? ""
-                                    elide: Text.ElideRight
-                                    font.pixelSize: Theme.font.size.small
+                        }
+
+                        // The hands: hour, minute, second. Each is a bar from a bit behind
+                        // the center to `length` (of the radius), turned `angle` degrees
+                        // from 12 — always clockwise, so 59 s → 0 s steps forward instead
+                        // of spinning back. (A fixed model: the 3 stay, only their angles move)
+                        Repeater {
+                            model: 3
+                            Item {
+                                id: hand
+                                required property int index
+                                readonly property real length: [0.5, 0.75, 0.85][index]
+                                readonly property real thickness: [5, 3, 1.5][index]
+
+                                anchors.fill: parent
+                                rotation: [root.hours * 30, root.minutes * 6, root.seconds * 6][index]
+                                Behavior on rotation {
+                                    RotationAnimation { direction: RotationAnimation.Clockwise; duration: Theme.anim.fast; easing.type: Easing.OutCubic }
                                 }
-                                BarText {
-                                    Layout.fillWidth: true
-                                    text: weather.now
-                                        ? I18n.t("Sensação %1 · %2", Weather.degrees(weather.now.feels), Weather.place?.name ?? "")
-                                        : ""
-                                    bold: false
-                                    elide: Text.ElideRight
-                                    font.pixelSize: Theme.font.size.small
-                                    color: Theme.colors.surfaceVariantText
+
+                                Rectangle {
+                                    readonly property real r: hand.width / 2
+                                    x: (hand.width - width) / 2
+                                    y: r - r * hand.length
+                                    width: hand.thickness
+                                    height: r * hand.length + r * 0.12   // + a tail past the center
+                                    radius: width / 2
+                                    color: hand.index === 2 ? Theme.colors.primary : Theme.colors.surfaceText
+                                    antialiasing: true
                                 }
                             }
                         }
 
-                        // Today + the next 3 days
-                        RowLayout {
-                            Layout.fillWidth: true
-                            visible: weather.now !== null && Weather.days.length > 0
-                            spacing: 0
-                            Repeater {
-                                model: Weather.days
+                        // Center cap
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 9
+                            height: 9
+                            radius: width / 2
+                            color: Theme.colors.primary
+                        }
+                    }
+
+                    // Time, date, offset
+                    BarText {
+                        Layout.alignment: Qt.AlignHCenter
+                        text: root.now ? Qt.formatTime(root.now, "hh:mm:ss") : ""
+                        font.pixelSize: Theme.font.size.large + 6
+                    }
+                    BarText {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.topMargin: -Theme.spacing.sm
+                        text: {
+                            if (!root.now) return "";
+                            const s = root.now.toLocaleDateString(root.locale, Locale.LongFormat);
+                            return s.charAt(0).toUpperCase() + s.slice(1);
+                        }
+                        bold: false
+                        font.pixelSize: Theme.font.size.small
+                        color: Theme.colors.surfaceVariantText
+                    }
+                    BarText {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.topMargin: -Theme.spacing.sm
+                        text: root.utcOffset
+                        bold: false
+                        font.pixelSize: Theme.font.size.small
+                        color: Theme.colors.outline
+                    }
+
+                    // Weather (a city chosen in Configurações → Clima)
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight: weather.implicitHeight + Theme.spacing.md * 2
+                        radius: Theme.radius.md
+                        color: Qt.alpha(Theme.colors.surfaceVariant, 0.6)
+
+                        ColumnLayout {
+                            id: weather
+                            anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
+                            spacing: Theme.spacing.sm
+
+                            readonly property var now: Weather.current
+                            readonly property var look: now ? Weather.describe(now.code, now.isDay) : null
+
+                            // No city / loading / error
+                            BarText {
+                                Layout.fillWidth: true
+                                visible: !weather.now
+                                text: !Weather.place ? I18n.t("Clima: escolha a cidade em Configurações → Clima")
+                                    : Weather.error ? I18n.t("Clima indisponível (%1)", Weather.error)
+                                    : I18n.t("Carregando o clima…")
+                                bold: false
+                                wrapMode: Text.Wrap
+                                horizontalAlignment: Text.AlignHCenter
+                                font.pixelSize: Theme.font.size.small
+                                color: Theme.colors.surfaceVariantText
+                            }
+
+                            // Now: icon, temperature, what it's like, the city
+                            RowLayout {
+                                Layout.fillWidth: true
+                                visible: weather.now !== null
+                                spacing: Theme.spacing.md
+
+                                Icon { name: weather.look?.icon ?? ""; size: 32; color: Theme.colors.primary }
+                                BarText {
+                                    text: weather.now ? Weather.degrees(weather.now.temp) : ""
+                                    font.pixelSize: Theme.font.size.large + 8
+                                }
                                 ColumnLayout {
-                                    id: day
-                                    required property var modelData
-                                    required property int index
                                     Layout.fillWidth: true
-                                    // (uncapped: the 4 days split the width evenly)
-                                    Layout.maximumWidth: Number.POSITIVE_INFINITY
-                                    Layout.preferredWidth: 1
-                                    spacing: 2
+                                    spacing: 0
                                     BarText {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        text: day.index === 0 ? I18n.t("Hoje")
-                                            : root.locale.dayName(day.modelData.date.getDay(), Locale.ShortFormat).replace(".", "")
+                                        Layout.fillWidth: true
+                                        text: weather.look?.text ?? ""
+                                        elide: Text.ElideRight
+                                        font.pixelSize: Theme.font.size.small
+                                    }
+                                    BarText {
+                                        Layout.fillWidth: true
+                                        text: weather.now
+                                            ? I18n.t("Sensação %1 · %2", Weather.degrees(weather.now.feels), Weather.place?.name ?? "")
+                                            : ""
                                         bold: false
+                                        elide: Text.ElideRight
                                         font.pixelSize: Theme.font.size.small
                                         color: Theme.colors.surfaceVariantText
                                     }
-                                    Icon {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        name: Weather.describe(day.modelData.code, true).icon
-                                        size: 18
-                                        color: Theme.colors.surfaceText
-                                    }
-                                    BarText {
-                                        Layout.alignment: Qt.AlignHCenter
-                                        text: Weather.degrees(day.modelData.max) + " " + Weather.degrees(day.modelData.min)
-                                        bold: false
-                                        font.pixelSize: Theme.font.size.small
+                                }
+                            }
+
+                            // Today + the next 3 days
+                            RowLayout {
+                                Layout.fillWidth: true
+                                visible: weather.now !== null && Weather.days.length > 0
+                                spacing: 0
+                                Repeater {
+                                    model: Weather.days
+                                    ColumnLayout {
+                                        id: day
+                                        required property var modelData
+                                        required property int index
+                                        Layout.fillWidth: true
+                                        // (uncapped: the 4 days split the width evenly)
+                                        Layout.maximumWidth: Number.POSITIVE_INFINITY
+                                        Layout.preferredWidth: 1
+                                        spacing: 2
+                                        BarText {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: day.index === 0 ? I18n.t("Hoje")
+                                                : root.locale.dayName(day.modelData.date.getDay(), Locale.ShortFormat).replace(".", "")
+                                            bold: false
+                                            font.pixelSize: Theme.font.size.small
+                                            color: Theme.colors.surfaceVariantText
+                                        }
+                                        Icon {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            name: Weather.describe(day.modelData.code, true).icon
+                                            size: 18
+                                            color: Theme.colors.surfaceText
+                                        }
+                                        BarText {
+                                            Layout.alignment: Qt.AlignHCenter
+                                            text: Weather.degrees(day.modelData.max) + " " + Weather.degrees(day.modelData.min)
+                                            bold: false
+                                            font.pixelSize: Theme.font.size.small
+                                        }
                                     }
                                 }
                             }
@@ -390,198 +398,210 @@ BarPopup {
             }
 
             // ===== Timer =====
-            ColumnLayout {
-                visible: root.shownPage === 1
+            // (made only while the panel is open on this page: hidden, its
+            // bindings — timer text, ring, stopwatch — would keep running, on
+            // every monitor's copy)
+            Loader {
+                active: root.visible && root.shownPage === 1
+                visible: active
                 Layout.fillWidth: true
                 Layout.maximumWidth: Number.POSITIVE_INFINITY
-                spacing: Theme.spacing.md
+                sourceComponent: ColumnLayout {
+                    spacing: Theme.spacing.md
 
-                // Ring (empties as it runs) with the time left inside
-                Item {
-                    Layout.alignment: Qt.AlignHCenter
-                    implicitWidth: root.size
-                    implicitHeight: root.size
+                    // Ring (empties as it runs) with the time left inside
+                    Item {
+                        Layout.alignment: Qt.AlignHCenter
+                        implicitWidth: root.size
+                        implicitHeight: root.size
 
-                    Shape {
-                        anchors.fill: parent
-                        preferredRendererType: Shape.CurveRenderer
-                        ShapePath {
-                            strokeColor: Qt.alpha(Theme.colors.surfaceVariant, 0.9)
-                            strokeWidth: 8
-                            fillColor: "transparent"
-                            PathAngleArc {
-                                centerX: root.size / 2; centerY: root.size / 2
-                                radiusX: root.size / 2 - 6; radiusY: root.size / 2 - 6
-                                startAngle: 0; sweepAngle: 360
+                        Shape {
+                            anchors.fill: parent
+                            preferredRendererType: Shape.CurveRenderer
+                            ShapePath {
+                                strokeColor: Qt.alpha(Theme.colors.surfaceVariant, 0.9)
+                                strokeWidth: 8
+                                fillColor: "transparent"
+                                PathAngleArc {
+                                    centerX: root.size / 2; centerY: root.size / 2
+                                    radiusX: root.size / 2 - 6; radiusY: root.size / 2 - 6
+                                    startAngle: 0; sweepAngle: 360
+                                }
+                            }
+                            ShapePath {
+                                strokeColor: Timers.timerPaused ? Theme.colors.outline : Theme.colors.primary
+                                strokeWidth: 8
+                                fillColor: "transparent"
+                                capStyle: ShapePath.RoundCap
+                                PathAngleArc {
+                                    centerX: root.size / 2; centerY: root.size / 2
+                                    radiusX: root.size / 2 - 6; radiusY: root.size / 2 - 6
+                                    startAngle: -90
+                                    sweepAngle: 360 * (Timers.timerActive ? Timers.timerFraction : 1)
+                                }
                             }
                         }
-                        ShapePath {
-                            strokeColor: Timers.timerPaused ? Theme.colors.outline : Theme.colors.primary
-                            strokeWidth: 8
-                            fillColor: "transparent"
-                            capStyle: ShapePath.RoundCap
-                            PathAngleArc {
-                                centerX: root.size / 2; centerY: root.size / 2
-                                radiusX: root.size / 2 - 6; radiusY: root.size / 2 - 6
-                                startAngle: -90
-                                sweepAngle: 360 * (Timers.timerActive ? Timers.timerFraction : 1)
-                            }
-                        }
-                    }
 
-                    ColumnLayout {
-                        anchors.centerIn: parent
-                        spacing: Theme.spacing.xs
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            spacing: Theme.spacing.xs
 
-                        BarText {
-                            Layout.alignment: Qt.AlignHCenter
-                            text: Timers.timerText()
-                            font.pixelSize: Theme.font.size.large + 14
-                            color: Timers.timerPaused ? Theme.colors.surfaceVariantText : Theme.colors.surfaceText
-                        }
-                        // −/+ a minute (stopped only)
-                        RowLayout {
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: !Timers.timerActive
-                            spacing: Theme.spacing.sm
-                            IconButton { icon: "minus"; onClicked: Timers.addDuration(-60) }
                             BarText {
-                                text: I18n.t("1 min")
+                                Layout.alignment: Qt.AlignHCenter
+                                text: Timers.timerText()
+                                font.pixelSize: Theme.font.size.large + 14
+                                color: Timers.timerPaused ? Theme.colors.surfaceVariantText : Theme.colors.surfaceText
+                            }
+                            // −/+ a minute (stopped only)
+                            RowLayout {
+                                Layout.alignment: Qt.AlignHCenter
+                                visible: !Timers.timerActive
+                                spacing: Theme.spacing.sm
+                                IconButton { icon: "minus"; onClicked: Timers.addDuration(-60) }
+                                BarText {
+                                    text: I18n.t("1 min")
+                                    bold: false
+                                    font.pixelSize: Theme.font.size.small
+                                    color: Theme.colors.outline
+                                }
+                                IconButton { icon: "plus"; onClicked: Timers.addDuration(60) }
+                            }
+                            BarText {
+                                Layout.alignment: Qt.AlignHCenter
+                                visible: Timers.timerPaused
+                                text: I18n.t("pausado")
                                 bold: false
                                 font.pixelSize: Theme.font.size.small
                                 color: Theme.colors.outline
                             }
-                            IconButton { icon: "plus"; onClicked: Timers.addDuration(60) }
                         }
-                        BarText {
-                            Layout.alignment: Qt.AlignHCenter
-                            visible: Timers.timerPaused
-                            text: I18n.t("pausado")
-                            bold: false
-                            font.pixelSize: Theme.font.size.small
-                            color: Theme.colors.outline
-                        }
-                    }
 
-                    // The wheel: ±1 min (stopped only)
-                    WheelHandler {
-                        enabled: !Timers.timerActive
-                        property real accum: 0
-                        onWheel: event => {
-                            accum += event.angleDelta.y;
-                            if (Math.abs(accum) >= 120) {
-                                Timers.addDuration(accum > 0 ? 60 : -60);
-                                accum = 0;
+                        // The wheel: ±1 min (stopped only)
+                        WheelHandler {
+                            enabled: !Timers.timerActive
+                            property real accum: 0
+                            onWheel: event => {
+                                accum += event.angleDelta.y;
+                                if (Math.abs(accum) >= 120) {
+                                    Timers.addDuration(accum > 0 ? 60 : -60);
+                                    accum = 0;
+                                }
                             }
                         }
                     }
-                }
 
-                // Presets (stopped only). Its preferred width is the ring's: on its
-                // own it would want all the chips on one line (~410 px) and widen
-                // the panel; this way it wraps to the panel's width
-                Flow {
-                    Layout.fillWidth: true
-                    Layout.preferredWidth: root.size
-                    visible: !Timers.timerActive
-                    spacing: Theme.spacing.xs
-                    Repeater {
-                        model: [1, 3, 5, 10, 15, 25, 30, 60]
-                        PillButton {
-                            required property int modelData
-                            text: modelData + " min"
-                            accent: Timers.duration === modelData * 60 ? Theme.colors.primary : Theme.colors.surfaceVariantText
-                            onClicked: Timers.setDuration(modelData * 60)
+                    // Presets (stopped only). Its preferred width is the ring's: on its
+                    // own it would want all the chips on one line (~410 px) and widen
+                    // the panel; this way it wraps to the panel's width
+                    Flow {
+                        Layout.fillWidth: true
+                        Layout.preferredWidth: root.size
+                        visible: !Timers.timerActive
+                        spacing: Theme.spacing.xs
+                        Repeater {
+                            model: [1, 3, 5, 10, 15, 25, 30, 60]
+                            PillButton {
+                                required property int modelData
+                                text: modelData + " min"
+                                accent: Timers.duration === modelData * 60 ? Theme.colors.primary : Theme.colors.surfaceVariantText
+                                onClicked: Timers.setDuration(modelData * 60)
+                            }
                         }
                     }
-                }
 
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: Theme.spacing.sm
-                    PillButton {
-                        text: Timers.timerRunning ? I18n.t("Pausar") : Timers.timerPaused ? I18n.t("Continuar") : I18n.t("Iniciar")
-                        onClicked: Timers.toggleTimer()
-                    }
-                    PillButton {
-                        visible: Timers.timerActive
-                        text: I18n.t("Zerar")
-                        accent: Theme.colors.surfaceVariantText
-                        onClicked: Timers.resetTimer()
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: Theme.spacing.sm
+                        PillButton {
+                            text: Timers.timerRunning ? I18n.t("Pausar") : Timers.timerPaused ? I18n.t("Continuar") : I18n.t("Iniciar")
+                            onClicked: Timers.toggleTimer()
+                        }
+                        PillButton {
+                            visible: Timers.timerActive
+                            text: I18n.t("Zerar")
+                            accent: Theme.colors.surfaceVariantText
+                            onClicked: Timers.resetTimer()
+                        }
                     }
                 }
             }
 
             // ===== Cronômetro =====
-            ColumnLayout {
-                visible: root.shownPage === 2
+            // (made only while the panel is open on this page: hidden, its
+            // bindings — timer text, ring, stopwatch — would keep running, on
+            // every monitor's copy)
+            Loader {
+                active: root.visible && root.shownPage === 2
+                visible: active
                 Layout.fillWidth: true
                 Layout.maximumWidth: Number.POSITIVE_INFINITY
-                spacing: Theme.spacing.md
+                sourceComponent: ColumnLayout {
+                    spacing: Theme.spacing.md
 
-                BarText {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.topMargin: Theme.spacing.lg
-                    text: Timers.stopwatchText(Timers.stopwatchElapsed)
-                    font.pixelSize: Theme.font.size.large + 14
-                    font.features: { "tnum": 1 }   // same-width digits: no jitter
-                    color: Timers.stopwatchRunning || !Timers.stopwatchActive ? Theme.colors.surfaceText : Theme.colors.surfaceVariantText
-                }
-
-                RowLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: Theme.spacing.sm
-                    PillButton {
-                        text: Timers.stopwatchRunning ? I18n.t("Pausar") : Timers.stopwatchActive ? I18n.t("Continuar") : I18n.t("Iniciar")
-                        onClicked: Timers.toggleStopwatch()
+                    BarText {
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.topMargin: Theme.spacing.lg
+                        text: Timers.stopwatchText(Timers.stopwatchElapsed)
+                        font.pixelSize: Theme.font.size.large + 14
+                        font.features: { "tnum": 1 }   // same-width digits: no jitter
+                        color: Timers.stopwatchRunning || !Timers.stopwatchActive ? Theme.colors.surfaceText : Theme.colors.surfaceVariantText
                     }
-                    PillButton {
-                        visible: Timers.stopwatchRunning
-                        text: I18n.t("Volta")
-                        accent: Theme.colors.secondary
-                        onClicked: Timers.lap()
+
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: Theme.spacing.sm
+                        PillButton {
+                            text: Timers.stopwatchRunning ? I18n.t("Pausar") : Timers.stopwatchActive ? I18n.t("Continuar") : I18n.t("Iniciar")
+                            onClicked: Timers.toggleStopwatch()
+                        }
+                        PillButton {
+                            visible: Timers.stopwatchRunning
+                            text: I18n.t("Volta")
+                            accent: Theme.colors.secondary
+                            onClicked: Timers.lap()
+                        }
+                        PillButton {
+                            visible: Timers.stopwatchActive && !Timers.stopwatchRunning
+                            text: I18n.t("Zerar")
+                            accent: Theme.colors.surfaceVariantText
+                            onClicked: Timers.resetStopwatch()
+                        }
                     }
-                    PillButton {
-                        visible: Timers.stopwatchActive && !Timers.stopwatchRunning
-                        text: I18n.t("Zerar")
-                        accent: Theme.colors.surfaceVariantText
-                        onClicked: Timers.resetStopwatch()
-                    }
-                }
 
-                // Laps, newest first (the last 6): number, lap time, total
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    visible: Timers.laps.length > 0
-                    spacing: 2
+                    // Laps, newest first (the last 6): number, lap time, total
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: Timers.laps.length > 0
+                        spacing: 2
 
-                    Repeater {
-                        model: Timers.laps.map((total, i) => ({
-                            n: i + 1, total, split: total - (i > 0 ? Timers.laps[i - 1] : 0)
-                        })).reverse().slice(0, 6)
+                        Repeater {
+                            model: Timers.laps.map((total, i) => ({
+                                n: i + 1, total, split: total - (i > 0 ? Timers.laps[i - 1] : 0)
+                            })).reverse().slice(0, 6)
 
-                        RowLayout {
-                            id: lapRow
-                            required property var modelData
-                            Layout.fillWidth: true
-                            BarText {
+                            RowLayout {
+                                id: lapRow
+                                required property var modelData
                                 Layout.fillWidth: true
-                                text: I18n.t("Volta %1", lapRow.modelData.n)
-                                bold: false
-                                font.pixelSize: Theme.font.size.small
-                                color: Theme.colors.surfaceVariantText
-                            }
-                            BarText {
-                                text: Timers.stopwatchText(lapRow.modelData.split)
-                                font.pixelSize: Theme.font.size.small
-                            }
-                            BarText {
-                                Layout.preferredWidth: root.size * 0.38
-                                horizontalAlignment: Text.AlignRight
-                                text: Timers.stopwatchText(lapRow.modelData.total)
-                                bold: false
-                                font.pixelSize: Theme.font.size.small
-                                color: Theme.colors.outline
+                                BarText {
+                                    Layout.fillWidth: true
+                                    text: I18n.t("Volta %1", lapRow.modelData.n)
+                                    bold: false
+                                    font.pixelSize: Theme.font.size.small
+                                    color: Theme.colors.surfaceVariantText
+                                }
+                                BarText {
+                                    text: Timers.stopwatchText(lapRow.modelData.split)
+                                    font.pixelSize: Theme.font.size.small
+                                }
+                                BarText {
+                                    Layout.preferredWidth: root.size * 0.38
+                                    horizontalAlignment: Text.AlignRight
+                                    text: Timers.stopwatchText(lapRow.modelData.total)
+                                    bold: false
+                                    font.pixelSize: Theme.font.size.small
+                                    color: Theme.colors.outline
+                                }
                             }
                         }
                     }

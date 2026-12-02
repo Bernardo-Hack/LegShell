@@ -534,6 +534,7 @@ PagedProvider {
         function onOpenChanged() {
             if (Launcher.open) {
                 Wallpapers.refresh();
+                Preferences.forgetFonts();   // fonts installed since: show up
                 SystemTime.refresh();
                 SystemTime.loadZones();
             } else {

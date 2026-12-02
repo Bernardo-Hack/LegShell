@@ -43,18 +43,8 @@ Singleton {
 
     // ===== Is it on right now? =====
     // Minutes after midnight, refreshed every 20s (enough to hit the schedule).
-    property int now: minutesOf(new Date())
-
-    function minutesOf(date): int {
-        return date.getHours() * 60 + date.getMinutes();
-    }
-
-    Timer {
-        interval: 20000
-        running: true
-        repeat: true
-        onTriggered: root.now = root.minutesOf(new Date())
-    }
+    // (from the shell's clock: switches right on the minute, no timer of its own)
+    readonly property int now: Time.minutes
 
     // The schedule can cross midnight (18:30 → 06:30): then it's "after start OR before end".
     function inSchedule(minutes: int): bool {

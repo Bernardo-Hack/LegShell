@@ -81,7 +81,8 @@ Scope {
 
             // Recalculated on every keystroke, every filter change, and when the
             // sections' data changes (e.g. a new copy in the clipboard).
-            readonly property var results: Launcher.results(search.text)
+            readonly property var results: Launcher.results
+            Binding { target: Launcher; property: "text"; value: search.text }
             readonly property var current: results[list.currentIndex] ?? null
             // No selected item (empty list) but a filtered section: the preview
             // is still that section's (e.g. "Nenhuma notificação" + Do not disturb).

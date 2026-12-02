@@ -50,7 +50,8 @@ Singleton {
         return { from: settings.lightAt, to: settings.darkAt };
     }
 
-    property int now: minutesOf(new Date())
+    // (from the shell's clock: right after a suspend too, no timer of its own)
+    readonly property int now: Time.minutes
     function minutesOf(date): int { return date.getHours() * 60 + date.getMinutes(); }
 
     // from → to, possibly crossing midnight
@@ -66,20 +67,6 @@ Singleton {
     onWantedChanged: apply()
     onEnabledChanged: apply()
 
-    Timer {
-        interval: 60000
-        running: root.enabled
-        repeat: true
-        onTriggered: root.now = root.minutesOf(new Date())
-    }
-    // Back from suspend: the minute timer may be far behind
-    Connections {
-        target: Time
-        function onDateChanged() {
-            const m = root.minutesOf(new Date());
-            if (Math.abs(m - root.now) > 2) root.now = m;
-        }
-    }
 
     Component.onCompleted: apply()
 

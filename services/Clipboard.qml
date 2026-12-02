@@ -51,11 +51,19 @@ Singleton {
                         id: line.slice(0, tab),
                         text: img ? "" : preview,
                         isImage: img !== null,
-                        info: img ? img[1] : ""
+                        info: img ? img[1] : "",
+                        // What the launcher searches: lowercase, no accents (made
+                        // once here, not for every entry on every keystroke)
+                        searchKey: img ? "" : root.normalize(preview)
                     };
                 });
             }
         }
+    }
+
+    // "Ação" → "acao" (same as Provider.normalize)
+    function normalize(text: string): string {
+        return (text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     }
 
     // ===== Actions =====

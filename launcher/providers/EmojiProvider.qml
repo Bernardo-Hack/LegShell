@@ -34,7 +34,10 @@ Provider {
                 index: i,
                 // searched once here, not on every key press
                 nameKey: root.normalize(e.name),
-                keywordsKey: root.normalize(e.keywords.join(" "))
+                keywordsKey: root.normalize(e.keywords.join(" ")),
+                // (split once here, not for all ~1900 emojis on every keystroke)
+                nameWords: root.normalize(e.name).split(" "),
+                keywordWords: root.normalize(e.keywords.join(" ")).split(" ")
             }));
         } catch (err) {
             return [];
@@ -63,8 +66,8 @@ Provider {
     function score(e, query: string): int {
         if (e.nameKey === query) return 100;
         if (e.nameKey.startsWith(query)) return 80;
-        if (e.nameKey.split(" ").some(w => w.startsWith(query))) return 60;
-        if (e.keywordsKey.split(" ").some(w => w.startsWith(query))) return 40;
+        if (e.nameWords.some(w => w.startsWith(query))) return 60;
+        if (e.keywordWords.some(w => w.startsWith(query))) return 40;
         if (e.nameKey.includes(query) || e.keywordsKey.includes(query)) return 20;
         return 0;
     }

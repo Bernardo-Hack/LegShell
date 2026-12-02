@@ -62,15 +62,14 @@ Singleton {
         path: "/proc/net/dev"
     }
 
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: {
-            netDev.reload();
-            root.sample(netDev.text());
-        }
+    // Once a second, on the shell's clock tick (no timer of its own)
+    Connections {
+        target: Time
+        function onDateChanged() { root.read(); }
+    }
+    function read() {
+        netDev.reload();
+        root.sample(netDev.text());
     }
 
     function sample(text: string) {
@@ -139,5 +138,8 @@ Singleton {
     }
 
     onConnectedChanged: refreshIp()
-    Component.onCompleted: refreshIp()
+    Component.onCompleted: {
+        read();
+        refreshIp();
+    }
 }

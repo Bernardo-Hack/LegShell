@@ -18,10 +18,14 @@ Provider {
     canRemoveAll: true
     preview: Component { ClipboardPreview {} }
 
+    // "imagem": what an image matches
+    readonly property string imageWord: normalize(I18n.t("Imagem"))
+
     function search(text: string): var {
         const query = normalize(text.trim());
-        const matches = e => !query || (!e.isImage && normalize(e.text).includes(query))
-                                    || (e.isImage && normalize(I18n.t("Imagem")).includes(query));
+        // (history entries come with searchKey ready; the few pins are normalized here)
+        const matches = e => !query || (e.isImage ? imageWord.includes(query)
+                                                  : (e.searchKey ?? normalize(e.text)).includes(query));
 
         const pinned = Clipboard.pins.filter(matches).map(p => ({
             key: "pin:" + p.id,
@@ -36,8 +40,7 @@ Provider {
 
         return pinned.concat(Clipboard.entries
             // Searches the preview cliphist stores (first 100 characters)
-            .filter(e => !query || (!e.isImage && normalize(e.text).includes(query))
-                                || (e.isImage && normalize(I18n.t("Imagem")).includes(query)))
+            .filter(matches)
             .map(e => ({
                 key: "clip:" + e.id,
                 title: e.isImage ? I18n.t("Imagem") : e.text.trim(),

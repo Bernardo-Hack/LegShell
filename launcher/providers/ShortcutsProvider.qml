@@ -51,7 +51,9 @@ Provider {
         const text = bindsFile.text();
         if (!text) return;
         try {
-            binds = Binds.parse(text, varsFile.text());
+            // + what the search compares against, made once per read of the file
+            binds = Binds.parse(text, varsFile.text())
+                .map(b => Object.assign(b, { hay: normalize([b.keys, b.action, b.group, b.section].join(" ")) }));
         } catch (e) {
             console.warn("Atalhos: couldn't read binds.lua:", e);
         }
@@ -65,8 +67,8 @@ Provider {
     function search(text: string): var {
         const words = normalize(text.trim()).split(/\s+/).filter(w => w);
         return binds
-            .map((b, i) => ({ b, i, hay: normalize([b.keys, b.action, b.group, b.section].join(" ")) }))
-            .filter(x => words.every(w => x.hay.includes(w)))
+            .map((b, i) => ({ b, i }))
+            .filter(x => words.every(w => x.b.hay.includes(w)))
             .map(x => ({
                 key: `shortcut:${x.i}:${x.b.keys}`,
                 title: x.b.action,

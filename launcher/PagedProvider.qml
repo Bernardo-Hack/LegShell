@@ -40,12 +40,17 @@ Provider {
     // ===== Focus inside the page =====
     // Index (in rows()) of the control that ←→ / ⏎ act on (while the cursor is in the page). -1 = none.
     property int focusRow: -1
-    // The page on screen (PagePreview sets it)
+    // The page on screen (PagePreview sets it), and its rows — kept as a
+    // binding: re-made when their data changes, not on every key press / hover
     property string pageKind: ""
+    readonly property var pageRows: pageKind ? rows(pageKind) : []
+    function rowsOf(kind: string): var {
+        return kind === pageKind ? pageRows : rows(kind);
+    }
 
     // Called by the page when the category changes: focus its first control.
     function resetFocus(kind: string) {
-        const list = rows(kind);
+        const list = rowsOf(kind);
         focusRow = list.findIndex(r => focusable(r));
         resetOption(list[focusRow]);
     }
@@ -82,31 +87,31 @@ Provider {
 
     // ===== Launcher hooks for the cursor =====
     function hasPage(item): bool {
-        return rows(item.kind).some(r => focusable(r));
+        return rowsOf(item.kind).some(r => focusable(r));
     }
     // Going in: stays on the control it was on (if it's still there), else the first one
     function enterPage(item) {
-        const row = rows(item.kind)[focusRow];
+        const row = rowsOf(item.kind)[focusRow];
         if (!row || !focusable(row)) resetFocus(item.kind);
         else resetOption(row);
     }
     // ←/→ (step) does something here (else ← goes back to the list)
     function canAdjust(item, step: int): bool {
-        const list = rows(item.kind);
+        const list = rowsOf(item.kind);
         return adjustable(list[focusRow]) || optionStep(list, step) !== null;
     }
     // Mouse over / click on a control: the cursor goes there
     function focusAt(index: int) {
         if (index !== focusRow) {
             focusRow = index;
-            resetOption(rows(pageKind)[index]);
+            resetOption(pageRows[index]);
         }
         Launcher.inPage = true;
     }
 
     // ↑/↓ inside the page
     function navigate(item, step: int) {
-        const list = rows(item.kind);
+        const list = rowsOf(item.kind);
         const n = list.length;
         let i = focusRow;
         for (let tries = 0; tries < n; tries++) {
@@ -120,7 +125,7 @@ Provider {
     }
 
     function focusedRow(item): var {
-        return rows(item.kind)[focusRow] ?? null;
+        return rowsOf(item.kind)[focusRow] ?? null;
     }
 
     // ===== Actions on a row (keyboard and mouse use the same ones) =====
@@ -161,7 +166,7 @@ Provider {
         return useRow(row, alt);
     }
     function adjust(item, step: int) {
-        const list = rows(item.kind);
+        const list = rowsOf(item.kind);
         const to = optionStep(list, step);
         if (to) {
             focusRow = to.row;

@@ -61,11 +61,12 @@ Singleton {
         printErrors: false
         onLoaded: root.cameraOpens = parseInt(text()) || 0
     }
-    Timer {
-        interval: 2000
-        repeat: true
-        running: true
-        onTriggered: uvc.reload()
+    // Every 2 s, on the shell's clock tick (no timer of its own)
+    Connections {
+        target: Time
+        function onDateChanged() {
+            if (Time.date.getSeconds() % 2 === 0) uvc.reload();
+        }
     }
 
     // ===== What the bar shows =====
