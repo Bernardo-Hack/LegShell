@@ -19,26 +19,38 @@ Singleton {
     // Monitor the editor opened on (fixed while it's open)
     property string screenName: ""
 
-    readonly property var panels: ["notifications", "osd"]
+    readonly property var panels: Preferences.placeable
+    // Opened from the launcher (Configurações): it comes back when done
+    property bool fromLauncher: false
 
     function edit(name: string): bool {
         if (!panels.includes(name)) return false;
         screenName = Hyprland.focusedMonitor?.name ?? "";
+        fromLauncher = Launcher.open;
         panel = name;
         Launcher.close();
         return true;
     }
 
-    function save(x: real, y: real) {
-        if (active) Preferences.setCustomPosition(panel, x, y);
-        panel = "";
+    // place: "custom" (at x, y) or a preset the editor recognized ("center"
+    // when it was left centered, "top"...). w/h: the launcher's size.
+    function save(x: real, y: real, w: real, h: real, place: string) {
+        if (!active) return;
+        if (panel === "launcher") Preferences.setLauncherSize(w, h);
+        if (place === "custom") Preferences.setCustomPosition(panel, x, y);
+        else Preferences.setPosition(panel, place);
+        finish();
     }
 
-    function cancel() {
+    function cancel() { finish(); }
+
+    function finish() {
         panel = "";
+        if (fromLauncher) Launcher.showSection("settings");
+        fromLauncher = false;
     }
 
-    // qs ipc call placement edit notifications | edit osd | cancel
+    // qs ipc call placement edit notifications | edit osd | edit launcher | cancel
     IpcHandler {
         target: "placement"
 

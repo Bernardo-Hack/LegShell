@@ -47,7 +47,7 @@ PagedProvider {
                 subtitle: I18n.t("Barra") + " " + positionLabel("bar", Preferences.barPosition).toLowerCase()
                     + " · " + I18n.t("Notificações") + " " + positionLabel("notifications", Preferences.notificationPosition).toLowerCase(),
                 icon: "layout-dashboard",
-                words: "posicao lugar painel paineis barra bar notificacoes notifications osd volume canto topo base cima baixo position panels"
+                words: "posicao lugar painel paineis barra bar notificacoes notifications osd volume canto topo base cima baixo position panels launcher tamanho largura altura size"
             },
             {
                 key: "settings:theme",
@@ -125,16 +125,33 @@ PagedProvider {
         return [
             select("bar", Preferences.barPosition === "bottom" ? "panel-bottom" : "panel-top", I18n.t("Barra"), Preferences.barPosition),
             select("notifications", "bell", I18n.t("Notificações"), Preferences.notificationPosition),
-            select("osd", "volume-2", I18n.t("Indicador de volume/brilho"), Preferences.osdPosition)
+            select("osd", "volume-2", I18n.t("Indicador de volume/brilho"), Preferences.osdPosition),
+            { key: "label:launcher", type: "label", title: I18n.t("Launcher") },
+            select("launcher", "layout-grid", I18n.t("Posição do launcher"), Preferences.launcherPosition),
+            {
+                key: "placement:launcher", type: "action", kind: "placement", panel: "launcher",
+                icon: "scaling",
+                title: I18n.t("Tamanho e posição…"),
+                subtitle: launcherSizeText(),
+                hint: I18n.t("⏎ ajustar")
+            }
         ];
+    }
+
+    // "1040 × 590 (padrão)" — the default follows the text size
+    function launcherSizeText(): string {
+        const w = Preferences.launcherWidth || Launcher.defaultWidth;
+        const h = Preferences.launcherHeight || Launcher.defaultHeight;
+        const isDefault = !Preferences.launcherWidth && !Preferences.launcherHeight;
+        return `${w} × ${h}` + (isDefault ? " " + I18n.t("(padrão)") : "");
     }
 
     // "bottom-left" → "Embaixo à esquerda"; the OSD's "center" is the middle of the screen
     function positionLabel(panel: string, value: string): string {
         return ({
-            "top": I18n.t("Em cima"),
+            "top": panel === "launcher" ? I18n.t("Em cima, no centro") : I18n.t("Em cima"),
             "bottom": I18n.t("Embaixo"),
-            "center": I18n.t("No meio da tela"),
+            "center": panel === "launcher" ? I18n.t("No centro da tela") : I18n.t("No meio da tela"),
             "top-left": I18n.t("Em cima à esquerda"),
             "top-center": I18n.t("Em cima no centro"),
             "top-right": I18n.t("Em cima à direita"),
@@ -262,6 +279,7 @@ PagedProvider {
             break;
         case "action":
             if (row.kind === "language") Preferences.setLanguage(row.code);
+            else if (row.kind === "placement") Placement.edit(row.panel);
             break;
         }
         return true;

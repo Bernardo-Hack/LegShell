@@ -109,47 +109,86 @@ Singleton {
     //   bar            "top" | "bottom"
     //   notifications  "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "custom"
     //   osd            "top" | "center" | "bottom" | "custom"
+    //   launcher       "center" | "top" | "custom"
     // "custom" = the panel's top-left corner at customPosition(panel), in px from
     // the monitor's top-left (set by dragging it: panels/PlacementEditor.qml).
     readonly property var positionOptions: ({
         bar: ["top", "bottom"],
         notifications: ["top-left", "top-center", "top-right", "bottom-left", "bottom-center", "bottom-right", "custom"],
-        osd: ["top", "center", "bottom", "custom"]
+        osd: ["top", "center", "bottom", "custom"],
+        launcher: ["center", "top", "custom"]
     })
-    readonly property string barPosition: adapter.barPosition
-    readonly property string notificationPosition: adapter.notificationPosition
-    readonly property string osdPosition: adapter.osdPosition
+    // Panels that can be placed by hand
+    readonly property var placeable: ["notifications", "osd", "launcher"]
 
-    function setPosition(panel: string, value: string): bool {
-        const prop = ({ bar: "barPosition", notifications: "notificationPosition", osd: "osdPosition" })[panel];
-        if (!prop || !positionOptions[panel].includes(value)) return false;
-        if (value === "custom" && !customPosition(panel)) return false;   // never placed yet
-        adapter[prop] = value;
-        return true;
+    // Stored as ONE string per panel: "<position>" or "<position>@x,y", the
+    // custom place riding along so it's remembered after picking a preset
+    // ("top@300,120"). One property per change on purpose: changing two adapter
+    // properties in a row could lose the second one (seen with x/y).
+    readonly property var positionProps: ({
+        bar: "barPosition",
+        notifications: "notificationPosition",
+        osd: "osdPosition",
+        launcher: "launcherPosition"
+    })
+
+    function splitPlace(raw: string): var {
+        const [pos, xy] = (raw ?? "").split("@");
+        const c = xy ? xy.split(",").map(Number) : [];
+        return { pos, custom: c.length === 2 && c[0] >= 0 && c[1] >= 0 ? { x: c[0], y: c[1] } : null };
+    }
+
+    readonly property string barPosition: splitPlace(adapter.barPosition).pos
+    readonly property string notificationPosition: splitPlace(adapter.notificationPosition).pos
+    readonly property string osdPosition: splitPlace(adapter.osdPosition).pos
+    readonly property string launcherPosition: splitPlace(adapter.launcherPosition).pos
+
+    function position(panel: string): string {
+        const prop = positionProps[panel];
+        return prop ? splitPlace(adapter[prop]).pos : "";
     }
 
     // { x, y } of a panel's custom place, or null if it was never set
     function customPosition(panel: string): var {
-        const p = ({ notifications: [adapter.notificationX, adapter.notificationY],
-                     osd: [adapter.osdX, adapter.osdY] })[panel];
-        return p && p[0] >= 0 && p[1] >= 0 ? { x: p[0], y: p[1] } : null;
+        const prop = positionProps[panel];
+        return prop ? splitPlace(adapter[prop]).custom : null;
+    }
+
+    function setPosition(panel: string, value: string): bool {
+        const prop = positionProps[panel];
+        if (!prop || !positionOptions[panel].includes(value)) return false;
+        const c = customPosition(panel);
+        if (value === "custom" && !c) return false;   // never placed yet
+        adapter[prop] = c ? `${value}@${c.x},${c.y}` : value;
+        return true;
     }
 
     // "bottom-left", or "custom (812, 40)"
     function positionText(panel: string): string {
-        const value = panel === "osd" ? osdPosition : notificationPosition;
         const c = customPosition(panel);
-        return value === "custom" && c ? `custom (${c.x}, ${c.y})` : value;
+        return position(panel) === "custom" && c ? `custom (${c.x}, ${c.y})` : position(panel);
     }
 
     // Saves the custom place AND switches the panel to it
     function setCustomPosition(panel: string, x: int, y: int): bool {
-        if (!["notifications", "osd"].includes(panel) || x < 0 || y < 0 || x > 16384 || y > 16384) return false;
-        // All three set here (not via setPosition, which checks the place exists)
-        const prefix = panel === "notifications" ? "notification" : "osd";
-        adapter[prefix + "X"] = Math.round(x);
-        adapter[prefix + "Y"] = Math.round(y);
-        adapter[panel === "notifications" ? "notificationPosition" : "osdPosition"] = "custom";
+        if (!placeable.includes(panel) || x < 0 || y < 0 || x > 16384 || y > 16384) return false;
+        adapter[positionProps[panel]] = `custom@${Math.round(x)},${Math.round(y)}`;
+        return true;
+    }
+
+    // Launcher size, FIXED (it doesn't follow its content: growing and shrinking
+    // under the mouse got in the way). Stored as "1100x620"; 0 / "" = the default,
+    // which AppLauncher works out from the text size. Kept inside the screen.
+    readonly property var launcherSize: (adapter.launcherSize || "0x0").split("x").map(Number)
+    readonly property int launcherWidth: launcherSize[0] || 0
+    readonly property int launcherHeight: launcherSize[1] || 0
+    readonly property int minLauncherWidth: 720
+    readonly property int minLauncherHeight: 360
+
+    function setLauncherSize(width: int, height: int): bool {
+        if ((width !== 0 && width < minLauncherWidth) || (height !== 0 && height < minLauncherHeight)
+            || width > 16384 || height > 16384) return false;
+        adapter.launcherSize = width || height ? `${Math.round(width)}x${Math.round(height)}` : "";
         return true;
     }
 
@@ -172,8 +211,8 @@ Singleton {
 
     // Each change writes the file, and the file is watched (so editing it by hand
     // works). Re-reading right after OUR OWN write could load a half-way state
-    // and undo the next changes — setCustomPosition sets three in a row and lost
-    // values that way — so changes within a moment of our last write are ours.
+    // and undo the next changes, so changes within a moment of our last write
+    // are taken as ours. (Still: prefer ONE property per change — see positionProps.)
     property real lastWrite: 0
 
     FileView {
@@ -203,16 +242,15 @@ Singleton {
             property string barPosition: "top"
             property string notificationPosition: "bottom-left"
             property string osdPosition: "bottom"
-            property int notificationX: -1   // custom place (-1 = never set)
-            property int notificationY: -1
-            property int osdX: -1
-            property int osdY: -1
+            property string launcherPosition: "center"
+            property string launcherSize: ""       // "1100x620", "" = default
         }
     }
 
     // qs ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setFont "Open Sans"
     //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens
-    //                         | setPosition notifications top-right | setCustomPosition osd 800 120 | get
+    //                         | setPosition notifications top-right | setCustomPosition osd 800 120
+    //                         | setLauncherSize 1100 600 | get
     IpcHandler {
         target: "preferences"
 
@@ -261,15 +299,21 @@ Singleton {
         }
         // Top-left corner of the panel, in px from the monitor's top-left
         function setCustomPosition(panel: string, x: int, y: int): string {
-            if (!["notifications", "osd"].includes(panel)) return `only notifications and osd have a custom position`;
+            if (!root.placeable.includes(panel)) return `only ${root.placeable.join(", ")} have a custom position`;
             if (!root.setCustomPosition(panel, x, y)) return `x and y must be 0–16384`;
             return "ok";
         }
-        function listFonts(): string {
+        // Launcher size in px (0 0 = the default)
+        function setLauncherSize(width: int, height: int): string {
+            if (!root.setLauncherSize(width, height))
+                return `width must be ≥ ${root.minLauncherWidth} and height ≥ ${root.minLauncherHeight} (or 0 = default)`;
+            return "ok";
+        }
+                function listFonts(): string {
             return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
         }
         function get(): string {
-            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}`;
+            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}`;
         }
     }
 }

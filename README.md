@@ -375,7 +375,7 @@ Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
 | Página | O que tem | `Enter` no controle |
 |---|---|---|
 | **Aparência** | **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50% | — (`←/→`: cantos ±2 px, transparência ±5%) |
-| **Posição** | onde ficam os painéis, cada um num select (`⏎` abre a lista): **barra** em cima ou embaixo (embaixo, o menu da bandeja abre para cima); **notificações** em um dos cantos ou no centro da borda de cima/de baixo (entram pelo lado mais perto); **indicador de volume/brilho** (OSD) em cima, no meio ou embaixo. Notificações e OSD têm também **Personalizado…**: abre o editor por cima do monitor, com uma prévia do painel para **arrastar** (gruda no centro e nas bordas; `⇧` arrastando = sem ímã; clicar na tela leva a prévia até lá) e uma **toolbar flutuante** com **X/Y** (em px a partir do canto superior esquerdo do monitor; `↑/↓` no campo = ±1, `⇧` ±10), Centralizar, Cancelar e Salvar. No editor: `←↑↓→` move 1 px (`⇧` 10), `⏎` salva, `esc` cancela. Se não couber (monitor menor, várias notificações), o painel é empurrado para dentro da tela | — (`←/→`: opção anterior/próxima) |
+| **Posição** | onde ficam os painéis, cada um num select (`⏎` abre a lista): **barra** em cima ou embaixo (embaixo, o menu da bandeja abre para cima); **notificações** em um dos cantos ou no centro da borda de cima/de baixo (entram pelo lado mais perto); **indicador de volume/brilho** (OSD) em cima, no meio ou embaixo. Notificações e OSD têm também **Personalizado…**: abre o editor por cima do monitor, com uma prévia do painel para **arrastar** (gruda no centro e nas bordas; `⇧` arrastando = sem ímã; clicar na tela leva a prévia até lá) e uma **toolbar flutuante** com **X/Y** (em px a partir do canto superior esquerdo do monitor; `↑/↓` no campo = ±1, `⇧` ±10), Centralizar, Cancelar e Salvar. No editor: `←↑↓→` move 1 px (`⇧` 10), `⏎` salva, `esc` cancela. Se não couber (monitor menor, várias notificações), o painel é empurrado para dentro da tela. **Launcher**: tamanho **fixo** (não cresce nem encolhe com o conteúdo; a lista e a prévia rolam por dentro) e posição no centro, em cima ou personalizada. **Tamanho e posição…** abre o mesmo editor com a prévia do launcher, que também se **redimensiona** pelas bordas direita/de baixo e pelo canto (ou `Alt+←↑↓→`), com campos **L/A** na toolbar e **Tamanho padrão**. Deixado centralizado, fica salvo como "no centro" (continua centralizado em outro monitor) | — (`←/→`: opção anterior/próxima) |
 | **Tema** | fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro), estilo do matugen (só com Wallpaper), e a lista das paletas com amostras de cor | opções: próxima (`←/→` também); paleta: passa a usar ela |
 | **Wallpaper** | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura | usa a imagem (se as cores vêm do wallpaper, acompanham) |
 | **Fonte** | o **tamanho** do texto (slider de 10 a 16 px + Pequeno / Padrão (12) / Grande: a barra, as linhas e abas do launcher e os botões crescem junto) e a **fonte** do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam | usa a fonte (`←/→` no tamanho: ±1 px) |
@@ -698,8 +698,9 @@ shell que está rodando: `qs ipc show`.
 | | `listFonts` | fontes oferecidas (o `*` é a em uso) |
 | | `setFontSize <10-16>` | tamanho do texto, em px (o pequeno e o grande acompanham, ±2) |
 | | `setWallpaperDir <pasta>` | pasta que a página Wallpaper lista |
-| | `setPosition <painel> <lugar>` | `bar` top/bottom · `notifications` top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, custom · `osd` top/center/bottom/custom (`custom` = o lugar salvo) |
-| | `setCustomPosition <painel> <x> <y>` | `notifications`/`osd` com o canto superior esquerdo em x, y (px no monitor) |
+| | `setPosition <painel> <lugar>` | `bar` top/bottom · `notifications` top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, custom · `osd` top/center/bottom/custom · `launcher` center/top/custom (`custom` = o lugar salvo) |
+| | `setCustomPosition <painel> <x> <y>` | `notifications`/`osd`/`launcher` com o canto superior esquerdo em x, y (px no monitor) |
+| | `setLauncherSize <largura> <altura>` | tamanho fixo do launcher em px (`0 0` = o padrão, que acompanha o tamanho do texto) |
 | | `get` | preferências atuais |
 | `volume` | `set <0-100>` | volume da saída em uso |
 | | `up` / `down` | ±5% (pras teclas de volume) |
@@ -712,7 +713,7 @@ shell que está rodando: `qs ipc show`.
 | `media` | `toggle` / `play` / `pause` | tocar/pausar o player atual (o que está tocando, senão o último que tocou) |
 | | `next` / `previous` | próxima / anterior |
 | | `listPlayers` / `get` | players abertos (o `*` é o atual) / o que está tocando |
-| `placement` | `edit notifications` / `edit osd` | abre o editor de posição personalizada desse painel |
+| `placement` | `edit notifications` / `edit osd` / `edit launcher` | abre o editor de posição (e tamanho, no launcher) desse painel |
 | | `cancel` | fecha o editor sem salvar |
 | `powerprofile` | `set power-saver` / `balanced` / `performance` | perfil de energia |
 | | `up` / `down` | perfil seguinte / anterior (para nas pontas) |

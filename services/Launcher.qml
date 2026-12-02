@@ -13,6 +13,12 @@ Singleton {
 
     property bool open: false
 
+    // The launcher's size when its preference is 0 ("default"): it depends on
+    // the text size, so AppLauncher reports it here (the placement editor
+    // needs it). These are the values at the default 12px text.
+    property int defaultWidth: 1040
+    property int defaultHeight: 590
+
     // 0 = All; N = only providers[N - 1]
     property int filter: 0
 

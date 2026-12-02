@@ -69,6 +69,8 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
             color: "transparent"
 
+            function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
             // Grow with the text size (44 / 28 at the default 12px)
             readonly property int rowHeight: 20 + Theme.font.size.normal * 2
             readonly property int headerHeight: 18 + Theme.font.size.small
@@ -193,22 +195,33 @@ Scope {
             Rectangle {
                 id: panel
 
-                // The height follows the content: the taller of the list and the
-                // preview, between minContent and maxContent (above that they scroll).
-                // Always centered on the screen (it grows/shrinks evenly up and down).
-                readonly property int minContent: 360 * window.textScale   // below this, busier pages (Network, Audio...) get cramped
-                readonly property int maxContent: 440 * window.textScale
-                // + 2 × the preview's Layout.margins (it has a margin all around)
-                readonly property real wantedContent: Math.max(list.contentHeight,
-                    (preview.item?.implicitHeight ?? 0) + Theme.spacing.sm * 2)
-                readonly property real content: Math.round(Math.max(minContent, Math.min(maxContent, wantedContent)))
-                // Everything that isn't the list/preview (tabs, search, margins)
-                readonly property real chrome: mainColumn.implicitHeight - resultsRow.Layout.preferredHeight + Theme.spacing.md * 2
+                // FIXED size (Configurações → Posição → Launcher): growing and
+                // shrinking with the content moved things under the mouse. The list
+                // and the preview scroll inside. 0 in Preferences = the default:
+                // 1040 wide (room for the tabs + the key hints) and 440 px of list,
+                // both growing with bigger text.
+                // Everything that isn't the list/preview (tabs, search, footer, margins)
+                readonly property real chrome: mainColumn.implicitHeight + Theme.spacing.md * 2
+                readonly property int defaultWidth: Math.round(1040 * window.textScale)
+                readonly property int defaultHeight: Math.round(chrome + 440 * window.textScale)
+                onDefaultWidthChanged: Launcher.defaultWidth = defaultWidth
+                onDefaultHeightChanged: Launcher.defaultHeight = defaultHeight
+                Component.onCompleted: {
+                    Launcher.defaultWidth = defaultWidth;
+                    Launcher.defaultHeight = defaultHeight;
+                }
 
-                anchors.centerIn: parent
-                width: Math.round(1040 * window.textScale)   // room for the tabs + the key hints
-                height: chrome + content
-                Behavior on height { Anim { duration: Theme.anim.fast } }
+                // Kept inside the screen (with a small margin)
+                width: window.clamp(Preferences.launcherWidth || defaultWidth, Preferences.minLauncherWidth, window.width - 32)
+                height: window.clamp(Preferences.launcherHeight || defaultHeight, Preferences.minLauncherHeight, window.height - 32)
+
+                // Centered / near the top (clear of the bar) / where it was dragged to
+                readonly property var custom: Preferences.launcherPosition === "custom" ? Preferences.customPosition("launcher") : null
+                readonly property int barTop: Preferences.barPosition === "top" ? Theme.bar.height : 0
+                x: custom ? window.clamp(custom.x, 0, window.width - width) : Math.round((window.width - width) / 2)
+                y: custom ? window.clamp(custom.y, 0, window.height - height)
+                    : Preferences.launcherPosition === "top" ? barTop + 48
+                    : Math.round((window.height - height) / 2)
                 radius: Theme.radius.lg
                 color: Theme.colors.panel
                 border.width: 1
@@ -301,7 +314,8 @@ Scope {
                         id: resultsRow
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        Layout.preferredHeight: panel.content
+                        // Takes all the height the rest leaves (0 here = not counted in "chrome")
+                        Layout.preferredHeight: 0
                         spacing: Theme.spacing.md
 
                         // Item list
