@@ -3,11 +3,17 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import qs.config
 
 // Caps Lock and Num Lock state, read from the keyboard LEDs in the kernel:
 //   /sys/class/leds/input13::capslock/brightness  →  "1" on, "0" off
-// Hyprland doesn't report Caps Lock changes, so we read it every 150ms.
-// (It's a tiny kernel file: reading it is practically free.)
+//
+// Hyprland doesn't report lock changes, but it can run a command when the key
+// is pressed without taking it from the apps (binds.lua: Caps_Lock / Num_Lock
+// with non_consuming → `qs ipc call keyboard refresh`). So the LEDs are read
+// right after a press, plus every 2 s just in case (another keyboard, a
+// missing bind). Reading them every 150 ms instead cost ~14 wakeups/s.
+// The login screen has no such binds: it keeps the fast reading.
 Singleton {
     id: root
 
@@ -27,13 +33,40 @@ Singleton {
         }
     }
 
+    function read() {
+        caps.reload();
+        num.reload();
+    }
+
+    // Safety net (and the login screen's only source)
     Timer {
-        interval: 150
+        interval: Preferences.greeter ? 150 : 2000
         repeat: true
         running: root.ledPrefix !== ""
+        onTriggered: root.read()
+    }
+
+    // After a press: the kernel turns the LED on/off a moment later, so read a
+    // few times over the next ~half second
+    Timer {
+        id: burst
+        property int left: 0
+        interval: 60
+        repeat: true
         onTriggered: {
-            caps.reload();
-            num.reload();
+            root.read();
+            if (--left <= 0) stop();
+        }
+    }
+
+    // qs ipc call keyboard refresh   (bound to Caps_Lock / Num_Lock in binds.lua)
+    IpcHandler {
+        target: "keyboard"
+
+        function refresh(): void {
+            if (root.ledPrefix === "") return;
+            burst.left = 6;
+            burst.restart();
         }
     }
 

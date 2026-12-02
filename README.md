@@ -235,6 +235,17 @@ hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("qs ipc call brightness up"),  
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("qs ipc call brightness down"), { locked = true, repeating = true })
 ```
 
+E Caps Lock / Num Lock: a tecla continua indo pros apps (`non_consuming`); isso
+só avisa a shell pra ler os LEDs na hora (OSD de Caps/Num Lock e o aviso nos
+campos de senha). Sem essas linhas eles ainda funcionam, mas com até 2 s de
+atraso:
+
+```lua
+local lockKeyOpts = { locked = true, non_consuming = true, ignore_mods = true, submap_universal = true }
+hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs ipc call keyboard refresh"), lockKeyOpts)
+hl.bind("Num_Lock",  hl.dsp.exec_cmd("qs ipc call keyboard refresh"), lockKeyOpts)
+```
+
 ### 3.3 Blur atrás da barra e dos painéis (opcional)
 
 Com transparência (Configurações → Aparência), o que está atrás aparece nítido.
@@ -819,6 +830,7 @@ shell que está rodando: `qs ipc show`.
 | `media` | `toggle` / `play` / `pause` | tocar/pausar o player atual (o que está tocando, senão o último que tocou) |
 | | `next` / `previous` | próxima / anterior |
 | | `listPlayers` / `get` | players abertos (o `*` é o atual) / o que está tocando |
+| `keyboard` | `refresh` | lê os LEDs de Caps/Num Lock agora (ligado às teclas no `binds.lua`) |
 | `placement` | `edit notifications` / `edit osd` / `edit launcher` | abre o editor de posição (e tamanho, no launcher) desse painel |
 | | `cancel` | fecha o editor sem salvar |
 | `powerprofile` | `set power-saver` / `balanced` / `performance` | perfil de energia |
