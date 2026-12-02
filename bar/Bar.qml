@@ -87,6 +87,8 @@ Scope {
                 }
                 spacing: Theme.spacing.md
 
+                PrivacyIndicator {}
+
                 MediaPlayer {}
 
                 Tray {}

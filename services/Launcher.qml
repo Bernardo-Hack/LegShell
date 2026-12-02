@@ -35,8 +35,13 @@ Singleton {
         NotificationsProvider {},
         HardwareProvider {},
         SettingsProvider {},
-        MediaProvider {}
+        MediaProvider {},
+        ShortcutsProvider {},
+        // Without a tab (always last: see Provider.inTabs)
+        CalcProvider {}
     ]
+    // The providers that have a tab (the first N of the list)
+    readonly property var tabProviders: providers.filter(p => p.inTabs)
 
     function show(filterIndex: int) {
         filter = filterIndex;
@@ -46,13 +51,13 @@ Singleton {
     // Opens straight into a section by its identifier ("apps", "clipboard"...),
     // regardless of its position in the list.
     function showSection(key: string) {
-        const i = providers.findIndex(p => p.key === key);
+        const i = providers.findIndex(p => p.key === key && p.inTabs);
         show(i >= 0 ? i + 1 : 0); // not found → opens on All
     }
 
     // Opens on the section; if the launcher is already open ON IT, closes (toggle buttons/shortcuts).
     function toggleSection(key: string) {
-        const i = providers.findIndex(p => p.key === key);
+        const i = providers.findIndex(p => p.key === key && p.inTabs);
         if (open && filter === i + 1) close();
         else showSection(key);
     }
@@ -68,7 +73,7 @@ Singleton {
 
     // ⇧←/⇧→: moves to the neighboring section (All → Apps → Clipboard → All...)
     function cycleFilter(step: int) {
-        const total = providers.length + 1; // +1 because of "All"
+        const total = tabProviders.length + 1; // +1 because of "All"
         filter = (filter + step + total) % total;
     }
 
@@ -119,7 +124,10 @@ Singleton {
     // header (header: true) followed by its items.
     function results(text: string): var {
         const list = [];
-        providers.forEach((provider, i) => {
+        // The "top" ones first (the calculator's result), then the list's order
+        const order = providers.map((p, i) => i).sort((a, b) => (providers[b].top ? 1 : 0) - (providers[a].top ? 1 : 0));
+        order.forEach(i => {
+            const provider = providers[i];
             if (filter !== 0 && filter !== i + 1) return;
 
             if (filter === 0 && provider.allNeedsQuery && text.trim() === "") return;

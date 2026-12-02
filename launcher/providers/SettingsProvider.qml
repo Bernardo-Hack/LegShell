@@ -6,14 +6,16 @@ import qs.services
 import qs.theme
 
 // "Configurações" section: the shell's OWN settings (not the computer's —
-// that's the Hardware section).
+// that's the Hardware section; the one exception is the clock, next to the
+// language: services/SystemTime.qml).
 //   Aparência  rounded corners and transparency
 //   Posição    where the bar, the notifications and the OSD sit (presets, or
 //              dragged anywhere: services/Placement.qml)
 //   Tema       color source (palette / wallpaper), dark / light, matugen style, palette list
 //   Wallpaper  pick an image from Preferences.wallpaperDir
 //   Fonte      font of the bar and panels
-//   Idioma     interface language
+//   Idioma e hora  interface language; the computer's time zone, automatic
+//              time (NTP) and the motherboard clock (UTC / local)
 //
 // Same page machinery as Hardware (launcher/PagedProvider.qml).
 PagedProvider {
@@ -79,10 +81,11 @@ PagedProvider {
             {
                 key: "settings:language",
                 kind: "language",
-                title: I18n.t("Idioma"),
-                subtitle: I18n.languages.find(l => l.code === Preferences.language)?.name ?? "",
+                title: I18n.t("Idioma e hora"),
+                subtitle: [I18n.languages.find(l => l.code === Preferences.language)?.name ?? "",
+                           zoneLabel(SystemTime.timezone)].filter(s => s).join(" · "),
                 icon: "languages",
-                words: "lingua language portugues english ingles"
+                words: "lingua language portugues english ingles hora horario relogio data fuso timezone time clock date ntp rtc"
             }
         ];
 
@@ -138,12 +141,13 @@ PagedProvider {
         ];
     }
 
-    // "1040 × 590 (padrão)" — the default follows the text size
+    // "1040 × 590 (padrão) · lista 40%" — the default size follows the text size
     function launcherSizeText(): string {
         const w = Preferences.launcherWidth || Launcher.defaultWidth;
         const h = Preferences.launcherHeight || Launcher.defaultHeight;
         const isDefault = !Preferences.launcherWidth && !Preferences.launcherHeight;
-        return `${w} × ${h}` + (isDefault ? " " + I18n.t("(padrão)") : "");
+        return `${w} × ${h}` + (isDefault ? " " + I18n.t("(padrão)") : "")
+            + "   ·   " + I18n.t("lista") + " " + Preferences.launcherList + "%";
     }
 
     // "bottom-left" → "Embaixo à esquerda"; the OSD's "center" is the middle of the screen
@@ -248,15 +252,92 @@ PagedProvider {
         ];
     }
 
-    // --- Idioma ---
+    // --- Idioma e hora ---
     function languageRows(): var {
-        return I18n.languages.map(l => ({
+        const list = [{ key: "label:language", type: "label", title: I18n.t("Idioma") }];
+        for (const l of I18n.languages) list.push({
             key: "language:" + l.code, type: "action", kind: "language", code: l.code,
             icon: Preferences.language === l.code ? "circle-check" : "languages",
             title: l.name,
             subtitle: Preferences.language === l.code ? I18n.t("em uso") : "",
             hint: ""
-        }));
+        });
+        return list.concat(timeRows());
+    }
+
+    // The computer's clock (services/SystemTime.qml). Each change asks for the
+    // admin password; so ←/→ don't change these rows (only ⏎ / a click does)
+    readonly property var systemKinds: ["ntp", "timezone", "rtc"]
+    // Region picked in the first select; its cities fill the second.
+    // "" = the current time zone's region
+    property string tzRegion: ""
+    readonly property string shownRegion: tzRegion || SystemTime.regionOf(SystemTime.timezone)
+
+    // "America/Argentina/Buenos_Aires" → "Argentina / Buenos Aires"
+    function zoneLabel(zone: string): string {
+        const parts = zone.split("/");
+        return (parts.length > 1 ? parts.slice(1) : parts).join(" / ").replace(/_/g, " ");
+    }
+
+    // "UTC−03:00", from the local time (= the computer's time zone)
+    function utcOffset(): string {
+        const off = -new Date(Time.date).getTimezoneOffset();
+        const abs = Math.abs(off);
+        const pad = n => String(n).padStart(2, "0");
+        return `UTC${off < 0 ? "−" : "+"}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+    }
+
+    function timeRows(): var {
+        const st = SystemTime;
+        const cities = st.zones[root.shownRegion] ?? [];
+        const status = !st.ntp ? I18n.t("acerto automático desligado")
+            : st.synced ? I18n.t("sincronizado pela internet")
+            : I18n.t("aguardando a sincronização");
+        const list = [
+            { key: "label:time", type: "label", title: I18n.t("Data e hora") },
+            {
+                key: "note:time", type: "note",
+                title: `${Qt.formatDateTime(Time.date, "hh:mm")} · ${root.zoneLabel(st.timezone)} (${root.utcOffset()}) · ${status}`
+            },
+            {
+                key: "choice:ntp", type: "choice", kind: "ntp", icon: "refresh-cw",
+                title: I18n.t("Acertar o relógio"),
+                current: st.ntp ? "auto" : "manual",
+                options: [
+                    { value: "auto", label: I18n.t("Automático") },
+                    { value: "manual", label: I18n.t("Manual") }
+                ]
+            },
+            {
+                key: "choice:tzregion", type: "choice", style: "select", kind: "tzregion", icon: "globe",
+                title: I18n.t("Região"),
+                current: root.shownRegion,
+                options: st.regions.filter(r => st.zones[r]).map(r => ({ value: r, label: r }))
+            },
+            {
+                key: "choice:timezone", type: "choice", style: "select", kind: "timezone", icon: "map-pin",
+                title: I18n.t("Fuso horário"),
+                // Another region picked: no city chosen yet
+                current: cities.includes(st.timezone) ? st.timezone : "",
+                options: cities.map(z => ({ value: z, label: root.zoneLabel(z) }))
+            },
+            {
+                key: "choice:rtc", type: "choice", kind: "rtc", icon: "cpu",
+                title: I18n.t("Relógio da placa-mãe"),
+                current: st.localRtc ? "local" : "utc",
+                options: [
+                    { value: "utc", label: "UTC" },
+                    { value: "local", label: I18n.t("Hora local") }
+                ]
+            },
+            {
+                key: "note:rtc", type: "note",
+                title: I18n.t("Hora local só se o Windows estiver instalado no mesmo computador (ele usa a hora local; o Linux, UTC). Mudar pede a senha de administrador.")
+            }
+        ];
+        if (st.error) list.splice(2, 0, { key: "note:timeerror", type: "note", title: I18n.t("Não foi possível mudar: %1", st.error) });
+        if (!st.canNtp) list.splice(list.findIndex(r => r.key === "choice:ntp"), 1);
+        return list;
     }
 
     // ===== Actions =====
@@ -287,6 +368,7 @@ PagedProvider {
 
     function adjustRow(row, step: int) {
         if (!row) return;
+        if (row.type === "choice" && systemKinds.includes(row.kind)) return;   // asks for a password: ⏎ only
         if (row.type === "choice") stepChoice(row, step);
         else if (row.type === "radius") Preferences.setRadius(Preferences.radius + step * 2);
         else if (row.type === "fontsize") Preferences.setFontSize(Preferences.fontSize + step);
@@ -302,6 +384,17 @@ PagedProvider {
     }
 
     function setChoice(kind: string, value: string) {
+        // The computer's clock
+        if (kind === "ntp") return SystemTime.setNtp(value === "auto");
+        if (kind === "rtc") return SystemTime.setLocalRtc(value === "local");
+        if (kind === "tzregion") {
+            tzRegion = value === SystemTime.regionOf(SystemTime.timezone) ? "" : value;
+            return;
+        }
+        if (kind === "timezone") {
+            tzRegion = "";
+            return SystemTime.setTimezone(value);
+        }
         // Picking "Personalizado" (again) opens the editor: drag it there
         if (kind.startsWith("position:") && value === "custom") Placement.edit(kind.slice(9));
         else if (kind.startsWith("position:")) Preferences.setPosition(kind.slice(9), value);
@@ -312,7 +405,13 @@ PagedProvider {
     Connections {
         target: Launcher
         function onOpenChanged() {
-            if (Launcher.open) Wallpapers.refresh();
+            if (Launcher.open) {
+                Wallpapers.refresh();
+                SystemTime.refresh();
+                SystemTime.loadZones();
+            } else {
+                root.tzRegion = "";
+            }
         }
     }
 }

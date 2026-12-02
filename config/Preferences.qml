@@ -179,16 +179,28 @@ Singleton {
     // Launcher size, FIXED (it doesn't follow its content: growing and shrinking
     // under the mouse got in the way). Stored as "1100x620"; 0 / "" = the default,
     // which AppLauncher works out from the text size. Kept inside the screen.
+    // Plus how much of its width the list takes, in % (the preview gets the
+    // rest): "1100x620x45"; left out = defaultLauncherList.
+    // (ONE adapter property for all three: two written in a row could lose one)
     readonly property var launcherSize: (adapter.launcherSize || "0x0").split("x").map(Number)
     readonly property int launcherWidth: launcherSize[0] || 0
     readonly property int launcherHeight: launcherSize[1] || 0
+    readonly property int launcherList: launcherSize[2] || defaultLauncherList
     readonly property int minLauncherWidth: 720
     readonly property int minLauncherHeight: 360
+    readonly property int defaultLauncherList: 40
+    readonly property int minLauncherList: 25
+    readonly property int maxLauncherList: 75
 
-    function setLauncherSize(width: int, height: int): bool {
+    // list: 0 = keep the current one
+    function setLauncherSize(width: int, height: int, list: int): bool {
         if ((width !== 0 && width < minLauncherWidth) || (height !== 0 && height < minLauncherHeight)
             || width > 16384 || height > 16384) return false;
-        adapter.launcherSize = width || height ? `${Math.round(width)}x${Math.round(height)}` : "";
+        if (list === 0) list = launcherList;
+        if (list < minLauncherList || list > maxLauncherList) return false;
+        const size = `${Math.round(width)}x${Math.round(height)}`;
+        adapter.launcherSize = list !== defaultLauncherList ? `${size}x${Math.round(list)}`
+            : width || height ? size : "";
         return true;
     }
 
@@ -250,7 +262,7 @@ Singleton {
     // qs ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setFont "Open Sans"
     //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens
     //                         | setPosition notifications top-right | setCustomPosition osd 800 120
-    //                         | setLauncherSize 1100 600 | get
+    //                         | setLauncherSize 1100 600 | setLauncherList 45 | get
     IpcHandler {
         target: "preferences"
 
@@ -305,15 +317,21 @@ Singleton {
         }
         // Launcher size in px (0 0 = the default)
         function setLauncherSize(width: int, height: int): string {
-            if (!root.setLauncherSize(width, height))
+            if (!root.setLauncherSize(width, height, 0))
                 return `width must be ≥ ${root.minLauncherWidth} and height ≥ ${root.minLauncherHeight} (or 0 = default)`;
+            return "ok";
+        }
+        // How much of the launcher's width the list takes, in % (the preview gets the rest)
+        function setLauncherList(percent: int): string {
+            if (!root.setLauncherSize(root.launcherWidth, root.launcherHeight, percent))
+                return `percent must be ${root.minLauncherList}–${root.maxLauncherList} (default ${root.defaultLauncherList})`;
             return "ok";
         }
                 function listFonts(): string {
             return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
         }
         function get(): string {
-            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}`;
+            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%`;
         }
     }
 }

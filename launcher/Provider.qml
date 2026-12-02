@@ -24,6 +24,13 @@ Scope {
     // How many items show in "All" mode (with the section filter, all of them show)
     property int maxInAll: 5
 
+    // false = no tab of its own (e.g. the calculator, which only shows up in
+    // "All"). Such providers go at the END of Launcher.providers, so the tabs'
+    // positions still match the providers'.
+    property bool inTabs: true
+    // true = its items come first in "All" (the calculator's result)
+    property bool top: false
+
     // true = in "All" mode, only shows up once something is typed
     // (sections that would just be noise on the empty launcher, like Settings)
     property bool allNeedsQuery: false

@@ -33,10 +33,11 @@ Singleton {
     }
 
     // place: "custom" (at x, y) or a preset the editor recognized ("center"
-    // when it was left centered, "top"...). w/h: the launcher's size.
-    function save(x: real, y: real, w: real, h: real, place: string) {
+    // when it was left centered, "top"...). w/h: the launcher's size; list: how
+    // much of its width the list takes, in %.
+    function save(x: real, y: real, w: real, h: real, list: int, place: string) {
         if (!active) return;
-        if (panel === "launcher") Preferences.setLauncherSize(w, h);
+        if (panel === "launcher") Preferences.setLauncherSize(w, h, list);
         if (place === "custom") Preferences.setCustomPosition(panel, x, y);
         else Preferences.setPosition(panel, place);
         finish();

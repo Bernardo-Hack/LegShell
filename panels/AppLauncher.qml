@@ -66,7 +66,9 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Overlay
             WlrLayershell.namespace: "qs-launcher"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            // Gives the keyboard up while the password dialog (polkit) is open:
+            // something done from here may ask for it (Configurações → hora)
+            WlrLayershell.keyboardFocus: Polkit.active ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
             color: "transparent"
 
             function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
@@ -197,7 +199,7 @@ Scope {
 
                 // FIXED size (Configurações → Posição → Launcher): growing and
                 // shrinking with the content moved things under the mouse. The list
-                // and the preview scroll inside. 0 in Preferences = the default:
+                // and the preview scroll inside (the list's share: launcherList). 0 in Preferences = the default:
                 // 1040 wide (room for the tabs + the key hints) and 440 px of list,
                 // both growing with bigger text.
                 // Everything that isn't the list/preview (tabs, search, footer, margins)
@@ -241,66 +243,126 @@ Scope {
                     // Each shows the key that opens it (the same as binds.lua: with
                     // the launcher open, that key switches to the tab — or closes the
                     // launcher if it's already on it).
-                    RowLayout {
+                    // They fit any launcher width, step by step (tabs.level):
+                    //   2 = name + key on every tab
+                    //   1 = names; the key only on the active tab
+                    //   0 = icons; name + key only on the active tab
+                    // What a tab hides shows in a tip on hover (tabTip, below). The
+                    // row never grows past the panel: a too-wide row would stretch the
+                    // whole layout (list, preview, hints) past the right edge.
+                    Item {
+                        id: tabs
                         Layout.fillWidth: true
-                        spacing: Theme.spacing.sm
+                        Layout.minimumWidth: 0
+                        implicitHeight: Theme.font.size.small + 16
+                        clip: true   // last resort: not even the icons fit
 
-                        Repeater {
-                            // [All, Apps, Clipboard, ...] with the key that opens each one
-                            model: [{ name: I18n.t("Todos"), icon: "search", shortcut: Launcher.allShortcut }]
-                                .concat(Launcher.providers.map(p => ({ name: p.name, icon: p.icon, shortcut: p.shortcut })))
+                        // [All, Apps, Clipboard, ...] with the key that opens each one
+                        readonly property var model: [{ name: I18n.t("Todos"), icon: "search", shortcut: Launcher.allShortcut }]
+                            .concat(Launcher.tabProviders.map(p => ({ name: p.name, icon: p.icon, shortcut: p.shortcut })))
 
-                            delegate: Rectangle {
-                                id: tab
+                        // The widest step that fits (from each tab's measured widths,
+                        // not its current one: no loop)
+                        readonly property int level: {
+                            const items = [];
+                            for (let i = 0; i < tabRepeater.count; i++) {
+                                const t = tabRepeater.itemAt(i);
+                                if (t) items.push(t);
+                            }
+                            const gaps = tabRow.spacing * Math.max(0, items.length - 1);
+                            const total = w => items.reduce((sum, t) => sum + w(t), gaps);
+                            if (total(t => t.fullWidth) <= width) return 2;
+                            if (total(t => t.active ? t.fullWidth : t.nameWidth) <= width) return 1;
+                            return 0;
+                        }
 
-                                required property var modelData
-                                required property int index
+                        property Item hovered: null
 
-                                readonly property bool active: Launcher.filter === index
+                        Row {
+                            id: tabRow
+                            spacing: Theme.spacing.sm
 
-                                implicitWidth: tabRow.implicitWidth + Theme.spacing.md * 2
-                                implicitHeight: Theme.font.size.small + 16
-                                radius: Theme.radius.pill(height)
-                                color: active ? Qt.alpha(Theme.colors.primary, 0.2)
-                                     : tabMouse.containsMouse ? Theme.colors.surfaceVariant
-                                     : Qt.alpha(Theme.colors.surfaceVariant, 0)
-                                Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+                            Repeater {
+                                id: tabRepeater
+                                model: tabs.model
 
-                                RowLayout {
-                                    id: tabRow
-                                    anchors.centerIn: parent
-                                    spacing: Theme.spacing.xs
+                                delegate: Rectangle {
+                                    id: tab
 
-                                    Icon {
-                                        name: tab.modelData.icon
-                                        size: 12
-                                        color: tab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
+                                    required property var modelData
+                                    required property int index
+
+                                    readonly property bool active: Launcher.filter === index
+                                    readonly property bool showName: active || tabs.level >= 1
+                                    readonly property bool showKey: keyText.text !== "" && (active || tabs.level >= 2)
+
+                                    // Width with icon only / + name / + name and key
+                                    readonly property real iconWidth: Theme.spacing.md * 2 + tabIcon.size
+                                    readonly property real nameWidth: iconWidth + tabContent.spacing + nameText.implicitWidth
+                                    readonly property real fullWidth: nameWidth + (keyText.text !== "" ? tabContent.spacing + keyText.implicitWidth : 0)
+
+                                    // Grows/shrinks smoothly; the name and key are always laid out
+                                    // in a row from the left and the tab's edge (clip) uncovers or
+                                    // covers them as it moves, while they fade in/out
+                                    width: showKey ? fullWidth : showName ? nameWidth : iconWidth
+                                    Behavior on width { Anim { duration: Theme.anim.fast } }
+                                    clip: true
+                                    height: tabs.implicitHeight
+                                    radius: Theme.radius.pill(height)
+                                    color: active ? Qt.alpha(Theme.colors.primary, 0.2)
+                                         : tabMouse.containsMouse ? Theme.colors.surfaceVariant
+                                         : Qt.alpha(Theme.colors.surfaceVariant, 0)
+                                    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+
+                                    Row {
+                                        id: tabContent
+                                        anchors { left: parent.left; leftMargin: Theme.spacing.md; verticalCenter: parent.verticalCenter }
+                                        spacing: Theme.spacing.xs
+
+                                        Icon {
+                                            id: tabIcon
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            name: tab.modelData.icon
+                                            size: 12
+                                            color: tab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
+                                        }
+                                        BarText {
+                                            id: nameText
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            opacity: tab.showName ? 1 : 0
+                                            Behavior on opacity { Anim { duration: Theme.anim.fast } }
+                                            text: tab.modelData.name
+                                            font.pixelSize: Theme.font.size.small
+                                            color: tab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
+                                        }
+                                        BarText {
+                                            id: keyText
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            visible: text !== ""
+                                            opacity: tab.showKey ? 1 : 0
+                                            Behavior on opacity { Anim { duration: Theme.anim.fast } }
+                                            text: tab.modelData.shortcut ?? ""
+                                            bold: false
+                                            font.pixelSize: Theme.font.size.small
+                                            color: Theme.colors.outline
+                                        }
                                     }
-                                    BarText {
-                                        text: tab.modelData.name
-                                        font.pixelSize: Theme.font.size.small
-                                        color: tab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
-                                    }
-                                    BarText {
-                                        visible: text !== ""
-                                        text: tab.modelData.shortcut ?? ""
-                                        bold: false
-                                        font.pixelSize: Theme.font.size.small
-                                        color: Theme.colors.outline
-                                    }
-                                }
 
-                                MouseArea {
-                                    id: tabMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: Launcher.filter = tab.index
+                                    MouseArea {
+                                        id: tabMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: Launcher.filter = tab.index
+                                        onContainsMouseChanged: {
+                                            if (containsMouse) tabs.hovered = tab;
+                                            else if (tabs.hovered === tab) tabs.hovered = null;
+                                        }
+                                    }
+                                    Component.onDestruction: if (tabs.hovered === tab) tabs.hovered = null
                                 }
                             }
                         }
-
-                        Item { Layout.fillWidth: true }
                     }
 
                     Rectangle {
@@ -318,11 +380,15 @@ Scope {
                         Layout.preferredHeight: 0
                         spacing: Theme.spacing.md
 
-                        // Item list
+                        // Item list: Preferences.launcherList % of the width (Configurações →
+                        // Posição → Tamanho e posição…, the line between the two halves);
+                        // the preview gets the rest. (From the panel's width, not this
+                        // row's: no loop through the layout)
                         ListView {
                             id: list
 
-                            Layout.preferredWidth: 400
+                            Layout.preferredWidth: Math.round((panel.width - Theme.spacing.md * 2 - resultsRow.spacing * 2 - 1)
+                                                              * Preferences.launcherList / 100)
                             Layout.fillHeight: true
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
@@ -623,6 +689,44 @@ Scope {
                                     event.accepted = true;
                                 }
                             }
+                        }
+                    }
+                }
+
+                // ===== Tab tip =====
+                // Name and key of the hovered tab when the tab itself hides them
+                // (narrow launcher). Here, outside the tab row, which clips.
+                Rectangle {
+                    id: tabTip
+                    readonly property Item tab: tabs.hovered
+                    visible: tab !== null && (!tab.showName || (!tab.showKey && tab.modelData.shortcut))
+                    // (mapToItem isn't a binding: recomputed when the hovered tab changes)
+                    readonly property point at: tab ? tab.mapToItem(panel, tab.width / 2, tab.height) : Qt.point(0, 0)
+                    x: window.clamp(Math.round(at.x - width / 2), Theme.spacing.sm, panel.width - width - Theme.spacing.sm)
+                    y: Math.round(at.y + Theme.spacing.xs)
+                    z: 10
+                    width: tipContent.implicitWidth + Theme.spacing.md * 2
+                    height: tipContent.implicitHeight + Theme.spacing.xs * 2 + 4
+                    radius: Theme.radius.md
+                    color: Theme.colors.surfaceVariant
+                    border.width: 1
+                    border.color: Qt.alpha(Theme.colors.outline, 0.5)
+
+                    Row {
+                        id: tipContent
+                        anchors.centerIn: parent
+                        spacing: Theme.spacing.sm
+
+                        BarText {
+                            text: tabTip.tab?.modelData.name ?? ""
+                            font.pixelSize: Theme.font.size.small
+                        }
+                        BarText {
+                            visible: text !== ""
+                            text: tabTip.tab?.modelData.shortcut ?? ""
+                            bold: false
+                            font.pixelSize: Theme.font.size.small
+                            color: Theme.colors.outline
                         }
                     }
                 }

@@ -399,7 +399,8 @@ Checklist rápido:
 | CPU / GPU / RAM (início) | | | fica vermelho quando passa do limite |
 | Workspaces | vai pro workspace | | rolar = próximo/anterior |
 | Janela ativa | | | título comprido rola com o mouse em cima |
-| Data · ícone do launcher · relógio (centro) | o ícone abre/fecha o launcher | | |
+| Data · ícone do launcher · relógio (centro) | a data abre o **calendário** do mês (`‹`/`›`, a roda do mouse ou `←`/`→` trocam o mês; clicar no nome do mês ou `Home` volta pra hoje; `Esc` fecha); o ícone abre/fecha o launcher; o relógio abre um **relógio analógico** com a hora, a data por extenso e o fuso (UTC−03:00; `Esc` ou um clique fora fecha) | | |
+| Privacidade | o microfone abre o `pavucontrol` na aba Gravação | | ícones **vermelhos** só enquanto o **microfone**, a **câmera** ou um **compartilhamento de tela** estão em uso, com o nome do app quando dá pra saber (câmera aberta direto, como no Discord/Chrome, aparece sem nome) |
 | Mídia | play/pause | próxima | capa da música ao lado do nome; clique do meio = anterior; rolar = avança (cima) / volta (baixo) 5 s; `Shift`+rolar = próxima / anterior; some sem player aberto |
 | Bandeja | abre o app | menu do app, no estilo do shell (submenus abrem no lugar, com "‹" pra voltar; ↑↓ ⏎ → ← esc; listas longas rolam) | clique do meio = ação secundária; rolar = repassa pro app |
 | Café | desliga o "Manter acordado" | | só aparece enquanto ele está ligado (o PC não bloqueia, não apaga as telas nem suspende sozinho) |
@@ -414,7 +415,7 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 
 | Tecla | Faz |
 |---|---|
-| `Super+Space` / `D` / `V` / `.` / `N` / `X` / `Z` / `A` | Todos / Apps / Clipboard / Emojis / Notificações / Hardware / Configurações / Mídia — a tecla está escrita em cada aba (no topo). Já na aba, fecha |
+| `Super+Space` / `D` / `V` / `.` / `N` / `X` / `Z` / `A` | Todos / Apps / Clipboard / Emojis / Notificações / Hardware / Configurações / Mídia — a tecla está escrita em cada aba (no topo). Já na aba, fecha. A aba **Atalhos** não tem tecla: `Shift+→` até ela, ou digite em Todos |
 | `Shift+←` / `Shift+→` | seção (aba) anterior/próxima |
 | `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | move o cursor (na lista, ou na página — veja abaixo) |
 | `Enter` | ação do item (tabela abaixo) |
@@ -433,6 +434,20 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 | Notificações | abre (ação padrão do app) e dispensa | (igual ao Enter) |
 | Mídia | tocar/pausar; **o launcher continua aberto** | próxima faixa |
 | Hardware / Configurações | na lista: entra na página; na página: usa o controle do cursor (abaixo); **o launcher continua aberto** | Hardware, áudio: muda/desmuta; Configurações, opções: volta uma |
+| Atalhos | nada (é consulta; o launcher continua aberto) | |
+| Calculadora | copia o resultado | cola o resultado na janela de antes |
+
+**Calculadora**: digitar uma conta em **Todos** mostra o resultado no topo (sem
+aba própria): `12*7+3`, `2^10`, `1,5 + 2`, `7 x 8`, `10 ÷ 4`, `15% de 80`,
+`100 + 10%` (soma 10% de 100), `sqrt(2)` / `raiz 9`, `sin cos tan log ln abs`,
+`pi`, `2(3+1)`. O resultado sai no formato do idioma (`1.234,5`); o que é
+copiado não tem separador de milhar (`1234,5`).
+
+**Atalhos**: os atalhos do Hyprland, lidos do `~/.config/hypr/config/binds.lua`
+(e os nomes do `variables.lua`), com o que cada um faz e o grupo do comentário
+acima dele no arquivo. Buscar por tecla (`super tab`), ação (`volume`) ou grupo.
+Muda sozinho quando o arquivo muda. (O `hyprctl binds` não serve: com a config
+em Lua ele não diz o que cada atalho executa.)
 
 Na seção Clipboard, o botão **Limpar histórico** (no rodapé da prévia) apaga tudo;
 como não tem volta, ele pede um segundo clique em até 3 segundos.
@@ -465,7 +480,7 @@ com todos os controles dela. No **All** a seção só aparece quando você digit
 
 | Página | O que tem | `Enter` no controle |
 |---|---|---|
-| **Áudio** | **todas** as saídas e entradas, cada uma com slider e mudo; a padrão marcada "em uso" | passa a ser a padrão (ou botão **Usar**) |
+| **Áudio** | **todas** as saídas e entradas, cada uma com slider e mudo; a padrão marcada "em uso". Em **Apps**, o volume **de cada app** tocando agora (Spotify, Firefox, Discord...), por cima do volume da saída | passa a ser a padrão (ou botão **Usar**) |
 | **Brilho** | um slider por monitor + botões 0/25/50/75/100%; **luz noturna**: modo, temperatura e horário | luz noturna: Desligada → Ligada → Automática |
 | **Rede** | download/upload ao vivo, gráfico de 60 s, IP, velocidade do link; conexões | Cabo: abre o `nmtui`. Wi-Fi (se houver placa): liga/desliga, conecta/desconecta; rede nova protegida abre o `nmtui-connect` pra digitar a senha |
 | **Bluetooth** | ligar/desligar, procurar, dispositivos pareados (e os novos, durante a busca) | liga/desliga; conecta/desconecta; novo = pareia (e marca como confiável) |
@@ -492,11 +507,11 @@ Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
 | Página | O que tem | `Enter` no controle |
 |---|---|---|
 | **Aparência** | **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50% | — (`←/→`: cantos ±2 px, transparência ±5%) |
-| **Posição** | onde ficam os painéis, cada um num select (`⏎` abre a lista): **barra** em cima ou embaixo (embaixo, o menu da bandeja abre para cima); **notificações** em um dos cantos ou no centro da borda de cima/de baixo (entram pelo lado mais perto); **indicador de volume/brilho** (OSD) em cima, no meio ou embaixo. Notificações e OSD têm também **Personalizado…**: abre o editor por cima do monitor, com uma prévia do painel para **arrastar** (gruda no centro e nas bordas; `⇧` arrastando = sem ímã; clicar na tela leva a prévia até lá) e uma **toolbar flutuante** com **X/Y** (em px a partir do canto superior esquerdo do monitor; `↑/↓` no campo = ±1, `⇧` ±10), Centralizar, Cancelar e Salvar. No editor: `←↑↓→` move 1 px (`⇧` 10), `⏎` salva, `esc` cancela. Se não couber (monitor menor, várias notificações), o painel é empurrado para dentro da tela. **Launcher**: tamanho **fixo** (não cresce nem encolhe com o conteúdo; a lista e a prévia rolam por dentro) e posição no centro, em cima ou personalizada. **Tamanho e posição…** abre o mesmo editor com a prévia do launcher, que também se **redimensiona** pelas bordas direita/de baixo e pelo canto (ou `Alt+←↑↓→`), com campos **L/A** na toolbar e **Tamanho padrão**. Deixado centralizado, fica salvo como "no centro" (continua centralizado em outro monitor) | — (`←/→`: opção anterior/próxima) |
+| **Posição** | onde ficam os painéis, cada um num select (`⏎` abre a lista): **barra** em cima ou embaixo (embaixo, o menu da bandeja abre para cima); **notificações** em um dos cantos ou no centro da borda de cima/de baixo (entram pelo lado mais perto); **indicador de volume/brilho** (OSD) em cima, no meio ou embaixo. Notificações e OSD têm também **Personalizado…**: abre o editor por cima do monitor, com uma prévia do painel para **arrastar** (gruda no centro e nas bordas; `⇧` arrastando = sem ímã; clicar na tela leva a prévia até lá) e uma **toolbar flutuante** com **X/Y** (em px a partir do canto superior esquerdo do monitor; `↑/↓` no campo = ±1, `⇧` ±10), Centralizar, Cancelar e Salvar. No editor: `←↑↓→` move 1 px (`⇧` 10), `⏎` salva, `esc` cancela. Se não couber (monitor menor, várias notificações), o painel é empurrado para dentro da tela. **Launcher**: tamanho **fixo** (não cresce nem encolhe com o conteúdo; a lista e a prévia rolam por dentro) e posição no centro, em cima ou personalizada. **Tamanho e posição…** abre o mesmo editor com a prévia do launcher, que também se **redimensiona** pelas bordas direita/de baixo e pelo canto (ou `Alt+←↑↓→`), com campos **L/A** na toolbar e **Tamanho padrão**. A **linha entre a lista e a prévia** também se arrasta (ou o campo **Lista %**): quanto da largura fica com a lista, de 25% a 75% (padrão 40%; o **Tamanho padrão** volta a ela também). Deixado centralizado, fica salvo como "no centro" (continua centralizado em outro monitor) | — (`←/→`: opção anterior/próxima) |
 | **Tema** | fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro), estilo do matugen (só com Wallpaper), e a lista das paletas com amostras de cor | opções: próxima (`←/→` também); paleta: passa a usar ela |
 | **Wallpaper** | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura | usa a imagem (se as cores vêm do wallpaper, acompanham) |
 | **Fonte** | o **tamanho** do texto (slider de 10 a 16 px + Pequeno / Padrão (12) / Grande: a barra, as linhas e abas do launcher e os botões crescem junto) e a **fonte** do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam | usa a fonte (`←/→` no tamanho: ±1 px) |
-| **Idioma** | Português (Brasil) / English: a interface inteira troca na hora | usa o idioma |
+| **Idioma e hora** | **Idioma**: Português (Brasil) / English, a interface inteira troca na hora. **Data e hora** (o relógio do computador, pelo `timedatectl`): a hora e o fuso atuais e se sincronizou; **Acertar o relógio** automático (pela internet, NTP) ou manual; **Região** + **Fuso horário** (dois selects: a região escolhe as cidades da lista); **Relógio da placa-mãe** em UTC ou hora local (hora local só com o Windows no mesmo PC). Essas mudanças pedem a senha de administrador (o diálogo do polkit, que toma o teclado do launcher enquanto aberto); por isso `←/→` não mexe nelas, só `⏎` ou o clique | usa o idioma / a opção |
 
 Ficam salvas em `~/.local/state/quickshell/by-shell/<hash>/preferences.json`
 (idioma, cantos, transparência, fonte e tamanho, pasta de wallpapers) e `theme.json` (cores e wallpaper).
@@ -818,6 +833,7 @@ shell que está rodando: `qs ipc show`.
 | | `setPosition <painel> <lugar>` | `bar` top/bottom · `notifications` top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, custom · `osd` top/center/bottom/custom · `launcher` center/top/custom (`custom` = o lugar salvo) |
 | | `setCustomPosition <painel> <x> <y>` | `notifications`/`osd`/`launcher` com o canto superior esquerdo em x, y (px no monitor) |
 | | `setLauncherSize <largura> <altura>` | tamanho fixo do launcher em px (`0 0` = o padrão, que acompanha o tamanho do texto) |
+| | `setLauncherList <25-75>` | quanto da largura do launcher fica com a lista, em % (a prévia fica com o resto; padrão 40) |
 | | `get` | preferências atuais |
 | `volume` | `set <0-100>` | volume da saída em uso |
 | | `up` / `down` | ±5% (pras teclas de volume) |
@@ -859,6 +875,7 @@ Funciona sem mudar nada, mas vale saber o que pode não aparecer:
 | Uso da GPU (barra) | GPU **Intel** (driver `i915` ou `xe`) | o indicador se esconde sozinho |
 | Temperatura da CPU (`services/SysInfo.qml`) | sensor `coretemp` (Intel), `k10temp`/`zenpower` (AMD) | fica em 0 |
 | OSD de Caps/Num Lock | LEDs do teclado em `/sys/class/leds/*::capslock` | não aparece |
+| Indicador da câmera (barra) | webcam USB comum (driver `uvcvideo`) | o ícone da câmera não aparece (microfone e tela continuam) |
 | Brilho (Hardware, IPC `brightness`) | monitor **externo** com DDC/CI ligado (no menu do monitor) + `ddcutil` | os itens de brilho não aparecem; tela de notebook (`/sys/class/backlight`) **ainda não** é suportada |
 | Luz noturna (Hardware, IPC `nightlight`) | `hyprsunset` (Hyprland) | a página mostra como instalar |
 | Bluetooth (Hardware) | adaptador + `bluetooth.service` ativo | aparece "Nenhum adaptador encontrado" |

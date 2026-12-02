@@ -193,7 +193,8 @@ ColumnLayout {
             provider: root.provider
             body: audioBody
             readonly property var node: row?.node ?? null
-            readonly property bool isSink: row?.kind === "sink"
+            readonly property bool isSink: row?.kind === "sink" || row?.kind === "app"
+            readonly property bool isApp: row?.kind === "app"
 
             ColumnLayout {
                 id: audioBody
@@ -205,13 +206,16 @@ ColumnLayout {
                     spacing: Theme.spacing.sm
 
                     Icon {
-                        name: audio.row?.isDefault ? "circle-check" : audio.isSink ? "speaker" : "mic"
+                        name: audio.isApp ? "app-window" : audio.row?.isDefault ? "circle-check" : audio.isSink ? "speaker" : "mic"
                         size: 16
                         color: audio.row?.isDefault ? Theme.colors.primary : Theme.colors.surfaceVariantText
                     }
                     BarText {
                         Layout.fillWidth: true
-                        text: Audio.nodeName(audio.node)
+                        // An app: "Firefox · YouTube" (what it plays, when it says)
+                        text: audio.isApp
+                            ? [Audio.appName(audio.node), Audio.appMedia(audio.node)].filter(t => t).join(" · ")
+                            : Audio.nodeName(audio.node)
                         elide: Text.ElideRight
                     }
                     BarText {
@@ -222,7 +226,7 @@ ColumnLayout {
                         color: Theme.colors.primary
                     }
                     PillButton {
-                        visible: !(audio.row?.isDefault ?? true)
+                        visible: !audio.isApp && !(audio.row?.isDefault ?? true)
                         text: I18n.t("Usar")
                         onClicked: audio.isSink ? Audio.setDefaultSink(audio.node) : Audio.setDefaultSource(audio.node)
                     }

@@ -119,6 +119,11 @@ PagedProvider {
         for (const node of Audio.sinks) list.push({
             key: "sink:" + node.id, type: "audio", kind: "sink", node, isDefault: node === Audio.sink
         });
+        // Each app's own volume (only while it's playing)
+        if (Audio.apps.length > 0) {
+            list.push({ key: "label:apps", type: "label", title: I18n.t("Apps") });
+            for (const node of Audio.apps) list.push({ key: "app:" + node.id, type: "audio", kind: "app", node });
+        }
         list.push({ key: "label:in", type: "label", title: I18n.t("Entrada") });
         for (const node of Audio.sources) list.push({
             key: "source:" + node.id, type: "audio", kind: "source", node, isDefault: node === Audio.source

@@ -11,7 +11,8 @@ import qs.services
 // the monitor, to drag where you want it, plus a floating toolbar with its x/y.
 //   drag = move (sticks to the center and the edges; hold ⇧ to drag freely)
 //   ←↑↓→ = 1 px (⇧ = 10 px)   ⏎ = save   esc = cancel
-//   launcher: also resized, by its right/bottom edges and corner (or Alt+←↑↓→)
+//   launcher: also resized, by its right/bottom edges and corner (or Alt+←↑↓→),
+//   and the line between the list and the preview drags to split its width
 // x/y are the panel's top-left corner, in px from the monitor's top-left.
 Scope {
     LazyLoader {
@@ -44,6 +45,11 @@ Scope {
             property real gh: 0
             readonly property int minW: Preferences.minLauncherWidth
             readonly property int minH: Preferences.minLauncherHeight
+            // How much of the launcher's width the list takes, in %
+            property real gl: Preferences.launcherList
+            function setList(v) {
+                gl = clamp(Math.round(v), Preferences.minLauncherList, Preferences.maxLauncherList);
+            }
 
             // Dragging an edge: up to the screen's edge. Typed / default size
             // (slide = true): up to the screen's size, sliding it back inside.
@@ -125,7 +131,7 @@ Scope {
                     : gy === Math.round(maxY / 2) ? "center"
                     : gy === launcherTop ? "top"
                     : "custom";
-                Placement.save(gx, gy, gw, gh, place);
+                Placement.save(gx, gy, gw, gh, gl, place);
             }
 
             // ===== Dimmed screen (a click on it brings the preview there) =====
@@ -255,6 +261,9 @@ Scope {
                     anchors { fill: parent; margins: Theme.spacing.md }
                     spacing: Theme.spacing.sm
                     clip: true
+                    // Over the drag area below: only the divider takes clicks,
+                    // the rest falls through to it
+                    z: 1
 
                     RowLayout {
                         spacing: Theme.spacing.sm
@@ -281,30 +290,73 @@ Scope {
                         }
                     }
                     RowLayout {
+                        id: sampleRow
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         spacing: Theme.spacing.md
-                        ColumnLayout {
-                            Layout.preferredWidth: parent.width * 0.4
+                        // The same split as AppLauncher: the list gets gl% of what's
+                        // left after the separator and its gaps
+                        readonly property real splitWidth: width - spacing * 2 - 1
+                        // (an Item, not a layout: a layout inside a layout fills by
+                        // default, which would ignore this width and take all the room)
+                        Item {
+                            id: sampleList
+                            Layout.preferredWidth: Math.round(sampleRow.splitWidth * window.gl / 100)
                             Layout.fillHeight: true
-                            spacing: Theme.spacing.sm
-                            Repeater {
-                                model: 8
-                                Rectangle {
-                                    required property int index
-                                    Layout.fillWidth: true
-                                    implicitHeight: 36
-                                    radius: Theme.radius.md
-                                    color: index === 0 ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0.45)
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: Theme.spacing.sm
+                                Repeater {
+                                    model: 8
+                                    Rectangle {
+                                        required property int index
+                                        Layout.fillWidth: true
+                                        implicitHeight: 36
+                                        radius: Theme.radius.md
+                                        color: index === 0 ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0.45)
+                                    }
+                                }
+                                Item { Layout.fillHeight: true }
+                            }
+
+                            LabelPill { text: I18n.t("lista") + " " + Math.round(window.gl) + "%" }
+                        }
+                        // The separator: drag it to split the width
+                        Rectangle {
+                            Layout.fillHeight: true
+                            implicitWidth: 1
+                            color: divider.containsMouse || divider.pressed ? Theme.colors.primary : Qt.alpha(Theme.colors.outline, 0.5)
+
+                            // A grip in the middle, so it reads as draggable
+                            Rectangle {
+                                anchors.centerIn: parent
+                                width: 6
+                                height: 40
+                                radius: 3
+                                color: parent.color
+                            }
+
+                            MouseArea {
+                                id: divider
+                                anchors { fill: parent; leftMargin: -8; rightMargin: -8 }
+                                hoverEnabled: true
+                                cursorShape: Qt.SplitHCursor
+                                onPressed: keys.forceActiveFocus()
+                                onPositionChanged: mouse => {
+                                    if (!pressed) return;
+                                    const p = mapToItem(sampleRow, mouse.x, mouse.y);
+                                    window.setList((p.x - sampleRow.spacing) / sampleRow.splitWidth * 100);
                                 }
                             }
-                            Item { Layout.fillHeight: true }
                         }
                         Rectangle {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             radius: Theme.radius.md
                             color: Qt.alpha(Theme.colors.surfaceVariant, 0.45)
+
+                            LabelPill { text: I18n.t("prévia") + " " + (100 - Math.round(window.gl)) + "%" }
                         }
                     }
                 }
@@ -420,7 +472,7 @@ Scope {
                         }
                         BarText {
                             text: window.isLauncher
-                                ? I18n.t("arraste · bordas: tamanho · ←↑↓→ mover, Alt+←↑↓→ tamanho (⇧ 10)")
+                                ? I18n.t("arraste · bordas: tamanho · linha do meio: lista · ←↑↓→ mover, Alt+←↑↓→ tamanho (⇧ 10)")
                                 : I18n.t("arraste · ←↑↓→ 1 px (⇧ 10) · ⇧ ao arrastar: sem ímã")
                             bold: false
                             font.pixelSize: Theme.font.size.small
@@ -432,17 +484,17 @@ Scope {
 
                     // X and Y (+ width and height for the launcher)
                     Repeater {
-                        model: window.isLauncher ? ["x", "y", "w", "h"] : ["x", "y"]
+                        model: window.isLauncher ? ["x", "y", "w", "h", "list"] : ["x", "y"]
 
                         RowLayout {
                             id: coord
                             required property string modelData
-                            readonly property bool isSize: modelData === "w" || modelData === "h"
-                            readonly property real value: ({ x: window.gx, y: window.gy, w: window.gw, h: window.gh })[modelData]
+                            readonly property bool isSize: modelData === "w" || modelData === "h" || modelData === "list"
+                            readonly property real value: ({ x: window.gx, y: window.gy, w: window.gw, h: window.gh, list: window.gl })[modelData]
                             spacing: Theme.spacing.xs
 
                             BarText {
-                                text: ({ x: "X", y: "Y", w: I18n.t("L"), h: I18n.t("A") })[coord.modelData]
+                                text: ({ x: "X", y: "Y", w: I18n.t("L"), h: I18n.t("A"), list: I18n.t("Lista %") })[coord.modelData]
                                 color: Theme.colors.surfaceVariantText
                             }
 
@@ -476,6 +528,7 @@ Scope {
                                         if (coord.modelData === "x") window.moveTo(v, window.gy, false);
                                         else if (coord.modelData === "y") window.moveTo(window.gx, v, false);
                                         else if (coord.modelData === "w") window.resizeTo(v, window.gh, true);
+                                        else if (coord.modelData === "list") window.setList(v);
                                         else window.resizeTo(window.gw, v, true);
                                     }
                                     // Position: follows each key. Size: only when done typing
@@ -513,6 +566,7 @@ Scope {
                         onClicked: {
                             window.resizeTo(Math.min(Launcher.defaultWidth, window.width - 32),
                                             Math.min(Launcher.defaultHeight, window.height - 32), true);
+                            window.setList(Preferences.defaultLauncherList);
                         }
                     }
                     PillButton {

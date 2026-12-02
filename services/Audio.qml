@@ -46,8 +46,26 @@ Singleton {
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream)
     readonly property var sources: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream)
 
+    // Apps playing sound right now (Spotify, Firefox, Discord...): PipeWire's
+    // "Stream/Output/Audio" nodes, which Quickshell flags as stream + sink.
+    // Each has its own volume, on top of the output's.
+    // (type & 1 = PwNodeType's Audio flag: "n.audio" only exists once tracked)
+    readonly property var apps: Pipewire.nodes.values.filter(n => (n.type & 1) && n.isStream && n.isSink)
+
     function nodeName(node): string {
         return node?.nickname || node?.description || node?.name || "";
+    }
+
+    // "Spotify" (and what it's playing, when it says: "Firefox · YouTube")
+    function appName(node): string {
+        const p = node?.properties ?? {};
+        return p["application.name"] || p["application.process.binary"] || nodeName(node);
+    }
+    function appMedia(node): string {
+        const p = node?.properties ?? {};
+        const media = p["media.name"] ?? "";
+        // Many players just say "Playback" / "audio stream": not worth showing
+        return /^(playback|audio stream|output|reprodução)$/i.test(media) || media === appName(node) ? "" : media;
     }
 
     // "preferred" = the default WE ask for; Pipewire then updates defaultAudioSink.
@@ -73,7 +91,7 @@ Singleton {
     // "tracked". Without this, sink.audio has no data.
     // All devices are tracked so the Settings section can show each one's volume.
     PwObjectTracker {
-        objects: [root.sink, root.source, ...root.sinks, ...root.sources].filter(n => n)
+        objects: [root.sink, root.source, ...root.sinks, ...root.sources, ...root.apps].filter(n => n)
     }
 
     // ===== IPC =====
