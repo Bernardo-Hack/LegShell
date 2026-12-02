@@ -23,6 +23,13 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -w "${XDG_RUNTIME_DIR}" ]; then
 fi
 unset WAYLAND_DISPLAY
 
+# NVIDIA-only PCs: the same variables CachyOS's /etc/profile.d/Hyprland.sh sets
+# for the user session (this script isn't a login shell, so it never reads it)
+if [ -d /sys/module/nvidia ] && [ ! -d /sys/module/i915 ] && [ ! -d /sys/module/amdgpu ]; then
+    export GBM_BACKEND=nvidia-drm
+    export EGL_PLATFORM=wayland
+fi
+
 if [ -n "${QS_GREETER_LOG:-}" ]; then
     exec >>"$QS_GREETER_LOG" 2>&1
     exec dbus-run-session -- start-hyprland -- -c "$DIR/hypr/hyprland.lua"

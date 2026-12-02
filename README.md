@@ -27,38 +27,67 @@ Testado com: **CachyOS/Arch**, **Hyprland 0.57.2 (config em Lua)**, **Quickshell
 
 ## 1. Pacotes
 
+### Obrigatórios
+
 ```sh
-sudo pacman -S quickshell hyprland uwsm \
-    pipewire wireplumber networkmanager \
-    wl-clipboard cliphist \
-    kitty pavucontrol \
-    noto-fonts ttf-fantasque-nerd
+sudo pacman -S --needed quickshell hyprland uwsm xdg-desktop-portal-hyprland \
+    pipewire pipewire-pulse wireplumber networkmanager polkit \
+    wl-clipboard cliphist kitty pavucontrol \
+    noto-fonts noto-fonts-emoji ttf-fantasque-nerd
 ```
 
 | Pacote | Pra quê |
 |---|---|
 | `quickshell` | a shell em si (comando `qs`) |
 | `hyprland` (≥ 0.57, config **em Lua**) | workspaces, janela ativa, submap do launcher, colar automático (`hyprctl eval`) |
-| `uwsm` | o launcher abre os apps com `uwsm app --` (igual aos atalhos do Hyprland) |
-| `pipewire` + `wireplumber` | volume, mute do microfone, OSD de volume |
-| `networkmanager` | indicador de rede (e o `nmtui` do clique) |
-| `wl-clipboard` + `cliphist` | histórico do clipboard (gravado pelo `cliphist.service`, seção 3.1) |
+| `uwsm` | a sessão; o launcher abre os apps com `uwsm app --` (igual aos atalhos do Hyprland) |
+| `xdg-desktop-portal-hyprland` | portal do Hyprland (compartilhar tela, seletor de arquivos dos apps) |
+| `pipewire` + `pipewire-pulse` + `wireplumber` | volume, mute do microfone, OSD de volume, áudio na seção Hardware; o `pipewire-pulse` é o que o `pavucontrol` usa |
+| `networkmanager` | indicador de rede, seção Rede (e o `nmtui` do clique) |
+| `polkit` | agente de senha de administrador (a janela de senha da shell) |
+| `wl-clipboard` + `cliphist` | histórico do clipboard (gravado pelo `cliphist.service`, seção 3.1) e o "copiar" dos prints/emojis |
 | `kitty` | apps de terminal do launcher, `nmtui` da rede |
 | `pavucontrol` | clique direito no volume |
 | `noto-fonts` | fonte do texto (`Noto Sans Mono`) |
+| `noto-fonts-emoji` | emojis (aba Emojis, notificações, títulos de janela) |
 | `ttf-fantasque-nerd` | fonte mono (`FantasqueSansM Nerd Font`) |
 
 **Não precisa instalar:** a fonte de ícones **Lucide** já vem dentro da pasta
-(`assets/fonts/lucide.ttf`).
+(`assets/fonts/lucide.ttf`). As bibliotecas Qt que a shell usa (`qt6-svg`,
+`qt6-wayland`...) vêm como dependência do `quickshell`.
 
-Opcionais: `cava` (barras do visualizador na aba Mídia), `swash` (editor onde os prints abrem; sem ele, só o "copiar" do print funciona), `ddcutil` (brilho dos monitores externos na seção Hardware do
-launcher; o pacote já instala a regra de udev que libera o `/dev/i2c-*`),
-`hyprsunset` (luz noturna na seção Hardware), `bluez` + `bluez-utils` (Bluetooth na seção Hardware, com
-`systemctl enable --now bluetooth`), `matugen` (cores geradas a partir do wallpaper; sem ele, só as paletas
-manuais funcionam — veja "Tema e cores" na seção 6), `libnotify` (`notify-send`,
-pra testar notificações), `python` + `npm` (só pra atualizar o Lucide; veja a seção 9),
-`greetd` + `rsync` (tela de login, seção 6), `hypridle` (bloquear / desligar as telas / suspender sem uso, seção 3.1), `adw-gtk3` + `qt6ct` (os apps GTK/Qt
-seguirem as cores do tema, seção 6).
+### Opcionais
+
+Cada um liga um recurso; sem ele, a shell funciona e o recurso some ou mostra
+como instalar.
+
+| Pacote | Pra quê |
+|---|---|
+| `power-profiles-daemon` | perfil de energia (Economia / Equilibrado / Desempenho) em Hardware → Energia |
+| `upower` | bateria (notebooks) em Hardware → Energia |
+| `ddcutil` | brilho dos monitores externos em Hardware → Brilho (o pacote já instala a regra de udev que libera o `/dev/i2c-*`) |
+| `hyprsunset` | luz noturna em Hardware → Brilho |
+| `bluez` + `bluez-utils` | Bluetooth em Hardware (depois: `systemctl enable --now bluetooth`) |
+| `hypridle` | bloquear / desligar as telas / suspender sem uso (seção 3.1) |
+| `cava` | barras do visualizador na aba Mídia |
+| `swash` | editor onde os prints abrem (sem ele, só o "copiar" do print funciona). Vem do repositório do **CachyOS**; no Arch puro, do AUR |
+| `matugen` | cores geradas a partir do wallpaper (sem ele, só as paletas manuais; veja "Tema e cores" na seção 6) |
+| `adw-gtk-theme` + `qt6ct` | os apps GTK/Qt seguirem as cores do tema (seção 6) |
+| `qt6-imageformats` | wallpapers em `.webp` (`.png` e `.jpg` já funcionam sem ele) |
+| `greetd` + `rsync` | tela de login (seção 6) |
+| `libnotify` | `notify-send`, pra testar notificações |
+| `python` + `npm` | só pra atualizar o Lucide (seção 9) |
+
+Tudo de uma vez:
+
+```sh
+sudo pacman -S --needed power-profiles-daemon upower ddcutil hyprsunset bluez bluez-utils \
+    hypridle cava swash matugen adw-gtk-theme qt6ct qt6-imageformats greetd rsync libnotify
+```
+
+O cursor da tela de login é o `Bibata-Modern-Ice` (vem do AUR:
+`bibata-cursor-theme-bin`), se ele estiver em `~/.local/share/icons` ou
+`~/.icons`; sem ele, fica o cursor padrão.
 
 ---
 
@@ -226,29 +255,106 @@ A **força** do desfoque é a global do Hyprland (`decoration.blur.size` /
 
 ---
 
-## 4. Se o Noctalia também estiver instalado
+## 4. Substituir o Noctalia (CachyOS "Hyprland + Noctalia")
 
-Esta shell faz tudo o que o Noctalia fazia, então **não rode os dois juntos**.
-Só um programa por vez pode ser servidor de notificações, agente de polkit e
-"watcher" da bandeja; o primeiro a abrir fica com eles.
+Esta shell faz tudo o que o Noctalia fazia, então **não rode os dois juntos**:
+só um programa por vez pode ser servidor de notificações, agente de polkit e
+"watcher" da bandeja (o primeiro a abrir fica com eles).
 
-Pra trocar de vez:
+Faça **na ordem**: a shell nova funcionando primeiro, o Noctalia removido por
+último. Assim você nunca fica sem barra, sem tela de login ou sem sessão.
 
-1. Tire o `noctalia` do autostart do Hyprland (`autostart.lua`). A shell sobe
-   pelo serviço do systemd (seção 3.1).
-2. Desligue o que ele registra, pro caso de abri-lo à mão:
+### 4.1 Parar o Noctalia
+
+1. Siga as seções 1 a 3 (pacotes, pasta, serviço do systemd e atalhos).
+2. Tire o `noctalia` do autostart do Hyprland: em
+   `~/.config/hypr/config/autostart.lua`, apague a linha `hl.exec_cmd("noctalia")`.
+3. Troque os atalhos que ainda chamam o Noctalia (`noctalia msg ...`) pelos da
+   seção 3.2. Este comando não deve mostrar nada:
    ```sh
-   noctalia msg config-set notification.enable_daemon false
-   noctalia msg config-set shell.polkit_agent false
+   grep -n "noctalia" ~/.config/hypr/config/*.lua
    ```
-   (pra voltar: `... true`).
-3. Aponte os apps pros arquivos de cor desta shell (`quickshell.*` em vez de
-   `noctalia.*`; veja "Cores dos outros apps" na seção 6).
-4. Tela de login: veja "Tela de login" na seção 6 (o `noctalia-greeter` pode
-   ficar instalado como reserva).
+4. Feche o Noctalia e suba esta shell:
+   ```sh
+   pkill -x noctalia; systemctl --user restart quickshell
+   hyprctl reload
+   ```
 
-Pra voltar ao Noctalia: rode `noctalia` (ou devolva a linha do autostart) e
-pare esta shell (`systemctl --user stop quickshell`).
+### 4.2 Cores dos apps
+
+Aponte os apps pros arquivos de cor desta shell (`quickshell.*` em vez de
+`noctalia.*`): veja "Cores dos outros apps" na seção 6. No Dolphin, em
+`~/.config/dolphinrc`, troque `ColorScheme=noctalia` por `ColorScheme=quickshell`.
+
+### 4.3 Tela de login
+
+Instale a tela de login desta shell ("Tela de login" na seção 6) e **reinicie o
+PC**. Só siga em frente depois de entrar por ela: o `noctalia-greeter` é a
+reserva até lá.
+
+### 4.4 GPU NVIDIA: antes de remover os pacotes
+
+O pacote `cachyos-hypr-noctalia` instala o `/etc/profile.d/Hyprland.sh`, que
+define duas variáveis em PCs **só com NVIDIA**. Removido o pacote, ele vai
+junto. Veja que GPUs o PC tem:
+
+```sh
+ls -d /sys/module/nvidia /sys/module/i915 /sys/module/amdgpu 2>/dev/null
+```
+
+- Aparece **só** `/sys/module/nvidia`: passe as variáveis pra sessão, no fim de
+  `~/.config/uwsm/env` (o uwsm lê esse arquivo antes de abrir o Hyprland):
+  ```sh
+  export GBM_BACKEND=nvidia-drm
+  export EGL_PLATFORM=wayland
+  ```
+  A tela de login desta shell já define as duas sozinha nesses PCs
+  (`greeter/session.sh`).
+- Aparece `i915` ou `amdgpu` (Intel/AMD, com ou sem NVIDIA junto): **não faça
+  nada**. O arquivo do CachyOS também não fazia nada nesses PCs.
+
+### 4.5 Remover os pacotes
+
+O `cachyos-hypr-noctalia` instalou **como dependência** coisas que continuam em
+uso: a tela de login (`greetd`), a sessão (`uwsm`), o portal do Hyprland, o
+brilho (`ddcutil`), os prints (`swash`), o `qt6ct`, a calculadora... Um
+`pacman -Rns` direto levaria tudo isso junto. Por isso, primeiro marque o que
+fica como instalado de propósito:
+
+```sh
+sudo pacman -D --asexplicit greetd greetd-agreety uwsm xdg-desktop-portal-hyprland \
+    swash grim slurp ddcutil brightnessctl qt6ct wl-clipboard xorg-xhost \
+    gnome-keyring adw-gtk-theme nwg-look kde-cli-tools hyprpicker \
+    gnome-calculator gnome-text-editor qview cachyos-alacritty-config
+```
+
+Depois remova (o `pacman` mostra a lista antes de confirmar: devem ser só os três
+pacotes abaixo mais o `wlroots0.20` e o `libliftoff`, do greeter antigo):
+
+```sh
+sudo pacman -Rns noctalia cachyos-hypr-noctalia noctalia-greeter
+```
+
+O `greetd` continua funcionando: o `greetd-agreety` também cumpre a dependência
+que o `noctalia-greeter` cumpria.
+
+### 4.6 Arquivos que sobram
+
+Configurações, estado e temas do Noctalia, que nada usa mais (guarde um backup
+antes, se quiser):
+
+```sh
+rm -rf ~/.config/noctalia ~/.local/state/noctalia ~/.cache/noctalia
+rm -f ~/.config/gtk-3.0/noctalia*.css ~/.config/gtk-4.0/noctalia*.css \
+      ~/.config/qt5ct/colors/noctalia.conf ~/.config/qt6ct/colors/noctalia.conf \
+      ~/.local/share/color-schemes/noctalia.colors \
+      ~/.config/kitty/themes/noctalia.conf ~/.config/alacritty/themes/noctalia.toml \
+      ~/.config/btop/themes/noctalia.theme
+```
+
+E no Hyprland, em `~/.config/hypr/config/windowrules.lua`, apague a regra de
+janela `noctalia.Noctalia` e a `hl.layer_rule` chamada `noctalia`. Depois,
+`hyprctl reload`.
 
 ---
 
@@ -634,7 +740,7 @@ regrava os arquivos de cor dos outros apps:
 
 | App | Arquivo | Pra ele usar |
 |---|---|---|
-| GTK 3 / 4 (com o tema `adw-gtk3`) | `~/.config/gtk-3.0/quickshell.css`, `gtk-4.0/quickshell.css` | `@import url("quickshell.css");` no `gtk.css` de cada pasta |
+| GTK 3 / 4 (com o tema `adw-gtk3`, do pacote `adw-gtk-theme`) | `~/.config/gtk-3.0/quickshell.css`, `gtk-4.0/quickshell.css` | `@import url("quickshell.css");` no `gtk.css` de cada pasta |
 | kitty | `~/.config/kitty/themes/quickshell.conf` | `include themes/quickshell.conf` no `kitty.conf` |
 | alacritty | `~/.config/alacritty/themes/quickshell.toml` | `import = ["~/.config/alacritty/themes/quickshell.toml"]` |
 | btop | `~/.config/btop/themes/quickshell.theme` | `color_theme = "quickshell"` no `btop.conf` |
