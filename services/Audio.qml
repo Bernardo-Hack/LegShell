@@ -87,6 +87,17 @@ Singleton {
         if (ready) sink.audio.muted = !sink.audio.muted;
     }
 
+    // Any node's volume (a device, or an app in Audio.apps): unmutes it too
+    function setNodeVolume(node, value: real) {
+        const audio = node?.audio;
+        if (!audio) return;
+        audio.muted = false;
+        audio.volume = Math.round(Math.max(0, Math.min(1, value)) * 100) / 100;
+    }
+    function toggleNodeMute(node) {
+        if (node?.audio) node.audio.muted = !node.audio.muted;
+    }
+
     // IMPORTANT: Pipewire only fills volume/mute for nodes that are being
     // "tracked". Without this, sink.audio has no data.
     // All devices are tracked so the Settings section can show each one's volume.

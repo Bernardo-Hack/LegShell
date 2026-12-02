@@ -2,6 +2,7 @@ pragma Singleton
 
 import Quickshell
 import QtQuick
+import qs.config
 import qs.launcher
 import qs.launcher.providers
 
@@ -19,7 +20,7 @@ Singleton {
     property int defaultWidth: 1040
     property int defaultHeight: 590
 
-    // 0 = All; N = only providers[N - 1]
+    // 0 = All; N = only tabs[N - 1]
     property int filter: 0
 
     // The key that opens "All" (shown on its tab; must match binds.lua)
@@ -30,18 +31,45 @@ Singleton {
     // New section = one file in launcher/providers/ + one line here (+ a key in binds.lua).
     readonly property list<Provider> providers: [
         AppsProvider {},
-        ClipboardProvider {},
-        EmojiProvider {},
+        ClipboardProvider {},     // ┐ Colar
+        EmojiProvider {},         // ┘
+        MediaProvider {},         // ┐ Mídia
+        AppVolumeProvider {},     // ┘
         NotificationsProvider {},
-        HardwareProvider {},
-        SettingsProvider {},
-        MediaProvider {},
+        HardwareProvider {},      // ┐ Sistema
+        SettingsProvider {},      // ┘
         ShortcutsProvider {},
+        FilesProvider {},
         // Without a tab (always last: see Provider.inTabs)
         CalcProvider {}
     ]
-    // The providers that have a tab (the first N of the list)
-    readonly property var tabProviders: providers.filter(p => p.inTabs)
+    // ===== Tabs =====
+    // Providers with the same `tab` share one, with a header for each part:
+    readonly property var tabInfo: ({
+        system: { name: I18n.t("Sistema"), icon: "monitor-cog", shortcut: "Super+X" },
+        paste: { name: I18n.t("Colar"), icon: "clipboard-paste", shortcut: "Super+V" },
+        media: { name: I18n.t("Mídia"), icon: "music", shortcut: "Super+A" }
+    })
+    // [{ key, name, icon, shortcut, providers: [indexes in providers] }], in the
+    // providers' order (a shared tab sits where its first provider is)
+    readonly property var tabs: {
+        const list = [];
+        providers.forEach((p, i) => {
+            if (!p.inTabs) return;
+            const key = p.tab || p.key;
+            const existing = list.find(t => t.key === key);
+            if (existing) return existing.providers.push(i);
+            const info = p.tab ? tabInfo[p.tab] : { name: p.name, icon: p.icon, shortcut: p.shortcut };
+            list.push(Object.assign({ key, providers: [i] }, info));
+        });
+        return list;
+    }
+    // Index in tabs of a provider's tab (-1 = it has none)
+    function tabOf(providerIndex: int): int {
+        return tabs.findIndex(t => t.providers.includes(providerIndex));
+    }
+    // The first provider of the current tab (null on All)
+    readonly property var tabProvider: filter > 0 ? providers[tabs[filter - 1]?.providers[0]] ?? null : null
 
     function show(filterIndex: int) {
         filter = filterIndex;
@@ -49,18 +77,44 @@ Singleton {
     }
 
     // Opens straight into a section by its identifier ("apps", "clipboard"...),
-    // regardless of its position in the list.
+    // regardless of its position in the list. In a shared tab, the cursor
+    // goes to that provider's part (Super+Z → Sistema, on Configurações).
     function showSection(key: string) {
-        const i = providers.findIndex(p => p.key === key && p.inTabs);
-        show(i >= 0 ? i + 1 : 0); // not found → opens on All
+        const i = providers.findIndex(p => p.key === key);
+        const t = i >= 0 ? tabOf(i) : -1;
+        if (t < 0) return show(0);   // not found → opens on All
+        const shared = tabs[t].providers.length > 1;
+        // Picked up by AppLauncher when it puts the cursor at the top
+        pendingProvider = shared ? i : -1;
+        // Already showing this tab: nothing will reset the cursor, jump now
+        if (open && filter === t + 1 && shared) {
+            pendingProvider = -1;
+            jumpTo(i);
+        }
+        show(t + 1);
     }
 
-    // Opens on the section; if the launcher is already open ON IT, closes (toggle buttons/shortcuts).
+    // Opens on the section; if the launcher is already open ON IT, closes
+    // (toggle buttons/shortcuts). In a shared tab, "on it" = the cursor is in
+    // that provider's part, or in a part without a key of its own (Super+A on
+    // Volume dos apps closes too).
     function toggleSection(key: string) {
-        const i = providers.findIndex(p => p.key === key && p.inTabs);
-        if (open && filter === i + 1) close();
+        const i = providers.findIndex(p => p.key === key);
+        const t = i >= 0 ? tabOf(i) : -1;
+        // "all" (Super+Space) — or anything unknown — is the All tab
+        const here = open && (t < 0 ? filter === 0
+            : filter === t + 1 && (tabs[t].providers.length === 1 || currentProviderIndex === i
+                                   || (providers[currentProviderIndex]?.shortcut ?? "") === ""));
+        if (here) close();
         else showSection(key);
     }
+
+    // A shared tab's part to put the cursor on (-1 = the top), and the jump
+    // when the tab is already on screen. AppLauncher does both.
+    property int pendingProvider: -1
+    signal jumpTo(int providerIndex)
+    // The selected item's provider (AppLauncher keeps it up to date)
+    property int currentProviderIndex: -1
 
     function toggle() {
         if (open) close();
@@ -73,7 +127,7 @@ Singleton {
 
     // ⇧←/⇧→: moves to the neighboring section (All → Apps → Clipboard → All...)
     function cycleFilter(step: int) {
-        const total = tabProviders.length + 1; // +1 because of "All"
+        const total = tabs.length + 1; // +1 because of "All"
         filter = (filter + step + total) % total;
     }
 
@@ -124,18 +178,26 @@ Singleton {
     // header (header: true) followed by its items.
     function results(text: string): var {
         const list = [];
+        // "/…" / "?…" in All: only the provider with that prefix, all its items
+        const prefixed = filter === 0 ? providers.findIndex(p => p.prefix && text.startsWith(p.prefix)) : -1;
+        const tab = filter > 0 ? tabs[filter - 1] : null;
         // The "top" ones first (the calculator's result), then the list's order
-        const order = providers.map((p, i) => i).sort((a, b) => (providers[b].top ? 1 : 0) - (providers[a].top ? 1 : 0));
+        // (ties by position: QML's sort isn't stable, Configurações could come before Hardware)
+        const order = providers.map((p, i) => i).sort((a, b) => (providers[b].top ? 1 : 0) - (providers[a].top ? 1 : 0) || a - b);
         order.forEach(i => {
             const provider = providers[i];
-            if (filter !== 0 && filter !== i + 1) return;
+            if (tab && !tab.providers.includes(i)) return;
+            if (prefixed >= 0 && i !== prefixed) return;
+            // (no trimStart in QML's JavaScript)
+            const query = prefixed >= 0 ? text.slice(provider.prefix.length).replace(/^\s+/, "") : text;
 
-            if (filter === 0 && provider.allNeedsQuery && text.trim() === "") return;
-            let items = provider.search(text);
-            if (filter === 0) items = items.slice(0, provider.maxInAll);
+            if (filter === 0 && prefixed < 0 && provider.allNeedsQuery && text.trim() === "") return;
+            let items = provider.search(query);
+            if (filter === 0 && prefixed < 0) items = items.slice(0, provider.maxInAll);
             if (items.length === 0) return;
 
-            if (filter === 0)
+            // Headers: in All, and in a shared tab (one per part)
+            if (filter === 0 || tab.providers.length > 1)
                 list.push({ key: "header:" + provider.name, header: true, title: provider.name, icon: provider.icon, providerIndex: i });
 
             for (const item of items)
@@ -148,6 +210,10 @@ Singleton {
     // A menu (components/PopupMenu, e.g. a page's select) open over the
     // launcher: while it's open, the launcher's keys go to it.
     property var menu: null
+
+    // A page's text field (an "input" row) done editing: the search field
+    // takes the keyboard back (panels/AppLauncher.qml)
+    signal focusSearch()
 
     function activate(item, alt: bool) {
         if (!item || item.header) return;
@@ -170,13 +236,11 @@ Singleton {
 
     // Shift+Delete in the current section (the launcher asks for it twice first)
     function canRemoveAll(item): bool {
-        const provider = item && !item.header ? providers[item.providerIndex]
-                       : filter > 0 ? providers[filter - 1] : null;
+        const provider = item && !item.header ? providers[item.providerIndex] : tabProvider;
         return provider?.canRemoveAll ?? false;
     }
     function removeAll(item) {
-        const provider = item && !item.header ? providers[item.providerIndex]
-                       : filter > 0 ? providers[filter - 1] : null;
+        const provider = item && !item.header ? providers[item.providerIndex] : tabProvider;
         if (provider?.canRemoveAll) provider.removeAll();
     }
 

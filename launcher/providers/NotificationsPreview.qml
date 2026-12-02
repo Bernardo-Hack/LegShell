@@ -70,6 +70,9 @@ ColumnLayout {
     // ===== Empty =====
     ColumnLayout {
         Layout.fillWidth: true
+        // (only centered things inside: without this the layout is capped at
+        // the text's width and sits on the left)
+        Layout.maximumWidth: Number.POSITIVE_INFINITY
         Layout.topMargin: Theme.spacing.xl
         visible: Notifications.count === 0
         spacing: Theme.spacing.md

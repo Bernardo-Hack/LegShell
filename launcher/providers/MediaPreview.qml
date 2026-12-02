@@ -11,6 +11,8 @@ import qs.services
 //   │ cover │  progress (drag to seek)
 //   │       │  controls
 //   └───────┘  volume · app
+//   spectrum
+// (Each app's volume: AppVolumeProvider, under the players in the list)
 ColumnLayout {
     id: root
 
@@ -45,6 +47,9 @@ ColumnLayout {
     // ===== Nothing playing =====
     ColumnLayout {
         Layout.fillWidth: true
+        // (only centered things inside: without this the layout is capped at
+        // the text's width and sits on the left)
+        Layout.maximumWidth: Number.POSITIVE_INFINITY
         Layout.fillHeight: false
         visible: root.player === null
         spacing: Theme.spacing.md

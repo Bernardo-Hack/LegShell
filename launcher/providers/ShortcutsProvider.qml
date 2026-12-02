@@ -17,6 +17,9 @@ Provider {
     icon: "keyboard"
     maxInAll: 3
     allNeedsQuery: true
+    // No tab: in "All" (the best 3), or all of them after "?" ("?volume", "?" alone)
+    inTabs: false
+    prefix: "?"
     hint: I18n.t("lidos do binds.lua do Hyprland")
 
     readonly property string hyprDir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/config"

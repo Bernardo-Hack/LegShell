@@ -14,9 +14,12 @@ import QtQuick
 //   SystemTime.refresh()                         read the current settings
 //   SystemTime.setTimezone("America/Sao_Paulo")
 //   SystemTime.setNtp(true)  /  SystemTime.setLocalRtc(false)
+//   SystemTime.setTime("2026-12-02 14:30:00")   (automatic time off)
 Singleton {
     id: root
 
+    // The settings below were read at least once (before that they're defaults)
+    property bool loaded: false
     property string timezone: ""
     property bool ntp: false          // set the time from the internet
     property bool canNtp: true        // a time sync service is installed
@@ -47,6 +50,10 @@ Singleton {
     function setNtp(on: bool) {
         if (on !== ntp) run(["timedatectl", "set-ntp", on ? "true" : "false"]);
     }
+    // "2026-12-02 14:30:00" (only with automatic time off: timedated refuses it otherwise)
+    function setTime(when: string) {
+        run(["timedatectl", "set-time", when]);
+    }
     function setLocalRtc(on: bool) {
         if (on !== localRtc) run(["timedatectl", "set-local-rtc", on ? "1" : "0"]);
     }
@@ -74,6 +81,7 @@ Singleton {
                 root.canNtp = values.CanNTP !== "no";
                 root.synced = values.NTPSynchronized === "yes";
                 root.localRtc = values.LocalRTC === "yes";
+                root.loaded = true;
             }
         }
     }

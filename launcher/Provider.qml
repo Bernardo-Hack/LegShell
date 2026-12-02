@@ -24,10 +24,14 @@ Scope {
     // How many items show in "All" mode (with the section filter, all of them show)
     property int maxInAll: 5
 
-    // false = no tab of its own (e.g. the calculator, which only shows up in
-    // "All"). Such providers go at the END of Launcher.providers, so the tabs'
-    // positions still match the providers'.
+    // false = no tab (e.g. the calculator, which only shows up in "All")
     property bool inTabs: true
+    // Shares a tab with other providers ("system" = Hardware + Configurações,
+    // "paste" = Clipboard + Emojis: see Launcher.tabInfo). "" = a tab of its own.
+    property string tab: ""
+    // Typing this first in "All" searches only this provider, all its items
+    // (Arquivos: "/relatorio", Atalhos: "?volume"; "?" alone lists them all)
+    property string prefix: ""
     // true = its items come first in "All" (the calculator's result)
     property bool top: false
 

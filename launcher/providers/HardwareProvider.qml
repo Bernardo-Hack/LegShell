@@ -24,6 +24,7 @@ PagedProvider {
     name: I18n.t("Hardware")
     icon: "cpu"
     shortcut: "Super+X"
+    tab: "system"   // shares "Sistema" with Configurações
     maxInAll: 3
     allNeedsQuery: true   // on the empty "All" it would only be noise
 
@@ -119,11 +120,7 @@ PagedProvider {
         for (const node of Audio.sinks) list.push({
             key: "sink:" + node.id, type: "audio", kind: "sink", node, isDefault: node === Audio.sink
         });
-        // Each app's own volume (only while it's playing)
-        if (Audio.apps.length > 0) {
-            list.push({ key: "label:apps", type: "label", title: I18n.t("Apps") });
-            for (const node of Audio.apps) list.push({ key: "app:" + node.id, type: "audio", kind: "app", node });
-        }
+        // (Each app's own volume: in the Mídia tab, under the player)
         list.push({ key: "label:in", type: "label", title: I18n.t("Entrada") });
         for (const node of Audio.sources) list.push({
             key: "source:" + node.id, type: "audio", kind: "source", node, isDefault: node === Audio.source
@@ -431,16 +428,8 @@ PagedProvider {
         return false;
     }
 
-    function setNodeVolume(node, value: real) {
-        const audio = node?.audio;
-        if (!audio) return;
-        audio.muted = false;
-        audio.volume = Math.round(Math.max(0, Math.min(1, value)) * 100) / 100;
-    }
-
-    function toggleMute(node) {
-        if (node?.audio) node.audio.muted = !node.audio.muted;
-    }
+    function setNodeVolume(node, value: real) { Audio.setNodeVolume(node, value); }
+    function toggleMute(node) { Audio.toggleNodeMute(node); }
 
     // Search for Bluetooth devices / Wi-Fi networks only while the launcher is
     // open (it keeps the radio busy and drains battery on a laptop).

@@ -32,7 +32,7 @@ Testado com: **CachyOS/Arch**, **Hyprland 0.57.2 (config em Lua)**, **Quickshell
 ```sh
 sudo pacman -S --needed quickshell hyprland uwsm xdg-desktop-portal-hyprland \
     pipewire pipewire-pulse wireplumber networkmanager polkit \
-    wl-clipboard cliphist kitty pavucontrol \
+    wl-clipboard cliphist kitty pavucontrol fd libnotify \
     noto-fonts noto-fonts-emoji ttf-fantasque-nerd
 ```
 
@@ -75,14 +75,13 @@ como instalar.
 | `adw-gtk-theme` + `qt6ct` | os apps GTK/Qt seguirem as cores do tema (seção 6) |
 | `qt6-imageformats` | wallpapers em `.webp` (`.png` e `.jpg` já funcionam sem ele) |
 | `greetd` + `rsync` | tela de login (seção 6) |
-| `libnotify` | `notify-send`, pra testar notificações |
 | `python` + `npm` | só pra atualizar o Lucide (seção 9) |
 
 Tudo de uma vez:
 
 ```sh
 sudo pacman -S --needed power-profiles-daemon upower ddcutil hyprsunset bluez bluez-utils \
-    hypridle cava swash matugen adw-gtk-theme qt6ct qt6-imageformats greetd rsync libnotify
+    hypridle cava swash matugen adw-gtk-theme qt6ct qt6-imageformats greetd rsync
 ```
 
 O cursor da tela de login é o `Bibata-Modern-Ice` (vem do AUR:
@@ -399,7 +398,7 @@ Checklist rápido:
 | CPU / GPU / RAM (início) | | | fica vermelho quando passa do limite |
 | Workspaces | vai pro workspace | | rolar = próximo/anterior |
 | Janela ativa | | | título comprido rola com o mouse em cima |
-| Data · ícone do launcher · relógio (centro) | a data abre o **calendário** do mês (`‹`/`›`, a roda do mouse ou `←`/`→` trocam o mês; clicar no nome do mês ou `Home` volta pra hoje; `Esc` fecha); o ícone abre/fecha o launcher; o relógio abre um **relógio analógico** com a hora, a data por extenso e o fuso (UTC−03:00; `Esc` ou um clique fora fecha) | | |
+| Data · ícone do launcher · relógio (centro) | a data abre o **calendário** do mês (`‹`/`›`, a roda do mouse ou `←`/`→` trocam o mês; clicar no nome do mês ou `Home` volta pra hoje; `Esc` fecha); o ícone abre/fecha o launcher; o relógio abre um painel com três páginas (`Tab` ou `1`/`2`/`3`): **Relógio** (analógico, a hora, a data por extenso, o fuso e o **clima** da cidade escolhida em Configurações → Clima: agora + 3 dias, do Open-Meteo, atualizado ao abrir, no máximo a cada 15 min), **Timer** (atalhos de 1 a 60 min, `−`/`+` ou `↑/↓`/a roda = ±1 min, um anel que esvazia; no fim uma notificação crítica, que aparece até no Não perturbe, e o som de alarme) e **Cronômetro** (com voltas). `Espaço` inicia/pausa, `r` zera, `l` marca volta. Timer e cronômetro seguem rodando com o painel fechado e aparecem no relógio da barra (e sobrevivem a um reload da shell). `Esc` ou um clique fora fecha | | |
 | Privacidade | o microfone abre o `pavucontrol` na aba Gravação | | ícones **vermelhos** só enquanto o **microfone**, a **câmera** ou um **compartilhamento de tela** estão em uso, com o nome do app quando dá pra saber (câmera aberta direto, como no Discord/Chrome, aparece sem nome) |
 | Mídia | play/pause | próxima | capa da música ao lado do nome; clique do meio = anterior; rolar = avança (cima) / volta (baixo) 5 s; `Shift`+rolar = próxima / anterior; some sem player aberto |
 | Bandeja | abre o app | menu do app, no estilo do shell (submenus abrem no lugar, com "‹" pra voltar; ↑↓ ⏎ → ← esc; listas longas rolam) | clique do meio = ação secundária; rolar = repassa pro app |
@@ -411,11 +410,17 @@ Checklist rápido:
 
 ### Launcher (`Super+Space`)
 
-Digitar busca em todas as seções ao mesmo tempo (**All**).
+Digitar busca em todas as seções ao mesmo tempo (**All**). São 6 abas:
+**Todos**, **Apps**, **Colar** (Clipboard + Emojis), **Mídia** (players + volume
+dos apps), **Notificações** e **Sistema** (Hardware + Configurações). Numa aba dividida, cada
+parte tem um título na lista. **Atalhos**, **Arquivos** e a **Calculadora** não
+têm aba: aparecem na busca do Todos, e um prefixo busca só num deles, com todos
+os resultados: `/relatorio` = só arquivos (até 50), `?volume` = só atalhos (`?`
+sozinho lista todos).
 
 | Tecla | Faz |
 |---|---|
-| `Super+Space` / `D` / `V` / `.` / `N` / `X` / `Z` / `A` | Todos / Apps / Clipboard / Emojis / Notificações / Hardware / Configurações / Mídia — a tecla está escrita em cada aba (no topo). Já na aba, fecha. A aba **Atalhos** não tem tecla: `Shift+→` até ela, ou digite em Todos |
+| `Super+Space` / `D` / `V` / `.` / `A` / `N` / `X` / `Z` | Todos / Apps / Colar no Clipboard / Colar nos Emojis / Mídia / Notificações / Sistema no Hardware / Sistema nas Configurações — a tecla está escrita em cada aba (no topo; as divididas mostram a da 1ª parte). Numa aba dividida, a tecla leva o cursor para a sua parte (com o launcher já aberto na aba também). Já na aba (e na parte), fecha |
 | `Shift+←` / `Shift+→` | seção (aba) anterior/próxima |
 | `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | move o cursor (na lista, ou na página — veja abaixo) |
 | `Enter` | ação do item (tabela abaixo) |
@@ -435,18 +440,30 @@ Digitar busca em todas as seções ao mesmo tempo (**All**).
 | Mídia | tocar/pausar; **o launcher continua aberto** | próxima faixa |
 | Hardware / Configurações | na lista: entra na página; na página: usa o controle do cursor (abaixo); **o launcher continua aberto** | Hardware, áudio: muda/desmuta; Configurações, opções: volta uma |
 | Atalhos | nada (é consulta; o launcher continua aberto) | |
+| Arquivos | abre com o app padrão | abre a pasta onde ele está |
 | Calculadora | copia o resultado | cola o resultado na janela de antes |
 
 **Calculadora**: digitar uma conta em **Todos** mostra o resultado no topo (sem
 aba própria): `12*7+3`, `2^10`, `1,5 + 2`, `7 x 8`, `10 ÷ 4`, `15% de 80`,
 `100 + 10%` (soma 10% de 100), `sqrt(2)` / `raiz 9`, `sin cos tan log ln abs`,
 `pi`, `2(3+1)`. O resultado sai no formato do idioma (`1.234,5`); o que é
-copiado não tem separador de milhar (`1234,5`).
+copiado não tem separador de milhar (`1234,5`). Também **converte unidades**
+(sem internet): `10 km em mi`, `30 °C to F`, `2 GB em MB`, `1 GiB em MB`,
+`90 min em h`, `1,5 kg in lb`, `100 km/h em mph`, `1 acre em m2` — comprimento,
+massa, tempo, dados, velocidade, volume, área e temperatura (`em`, `in`, `to`
+ou `para`; resultado com até 4 casas).
+
+**Arquivos**: arquivos e pastas da pasta pessoal pelo nome (com o `fd`, a partir
+de 2 letras; várias palavras = nessa ordem no nome). Os ocultos (`~/.config`...)
+e o que um `.gitignore` deixa de fora não aparecem. Em **Todos** mostra os 3
+melhores; com `/` na frente (`/relatorio`), só arquivos, até 50. A prévia mostra a
+imagem (se for uma), a pasta, o tamanho e a data.
 
 **Atalhos**: os atalhos do Hyprland, lidos do `~/.config/hypr/config/binds.lua`
 (e os nomes do `variables.lua`), com o que cada um faz e o grupo do comentário
-acima dele no arquivo. Buscar por tecla (`super tab`), ação (`volume`) ou grupo.
-Muda sozinho quando o arquivo muda. (O `hyprctl binds` não serve: com a config
+acima dele no arquivo. Buscar por tecla (`super tab`), ação (`volume`) ou grupo;
+em Todos aparecem os 3 melhores, com `?` na frente todos (`?` sozinho = a lista
+inteira). Muda sozinho quando o arquivo muda. (O `hyprctl binds` não serve: com a config
 em Lua ele não diz o que cada atalho executa.)
 
 Na seção Clipboard, o botão **Limpar histórico** (no rodapé da prévia) apaga tudo;
@@ -461,7 +478,7 @@ O mouse também funciona: clicar num item = `Enter`, `Shift`+clique = `Shift+Ent
 clicar fora fecha. Na seção Notificações, a prévia tem os botões **Não perturbe**
 e **Limpar tudo**, além dos botões de ação do app.
 
-#### Hardware (`Super+X`)
+#### Sistema → Hardware (`Super+X`)
 
 Ajustes rápidos de hardware, como o painel do Noctalia. **À esquerda**, as
 categorias (Áudio, Brilho, Rede, Bluetooth, Energia); **à direita**, a página da categoria
@@ -480,7 +497,7 @@ com todos os controles dela. No **All** a seção só aparece quando você digit
 
 | Página | O que tem | `Enter` no controle |
 |---|---|---|
-| **Áudio** | **todas** as saídas e entradas, cada uma com slider e mudo; a padrão marcada "em uso". Em **Apps**, o volume **de cada app** tocando agora (Spotify, Firefox, Discord...), por cima do volume da saída | passa a ser a padrão (ou botão **Usar**) |
+| **Áudio** | **todas** as saídas e entradas, cada uma com slider e mudo; a padrão marcada "em uso". (O volume de cada app fica na aba **Mídia**) | passa a ser a padrão (ou botão **Usar**) |
 | **Brilho** | um slider por monitor + botões 0/25/50/75/100%; **luz noturna**: modo, temperatura e horário | luz noturna: Desligada → Ligada → Automática |
 | **Rede** | download/upload ao vivo, gráfico de 60 s, IP, velocidade do link; conexões | Cabo: abre o `nmtui`. Wi-Fi (se houver placa): liga/desliga, conecta/desconecta; rede nova protegida abre o `nmtui-connect` pra digitar a senha |
 | **Bluetooth** | ligar/desligar, procurar, dispositivos pareados (e os novos, durante a busca) | liga/desliga; conecta/desconecta; novo = pareia (e marca como confiável) |
@@ -499,7 +516,7 @@ A busca de dispositivos Bluetooth e de redes Wi-Fi só roda **enquanto o launche
 está aberto**. O brilho vai pelo cabo de vídeo (DDC/CI), então o monitor leva um
 instante pra aplicar.
 
-#### Configurações (`Super+Z`)
+#### Sistema → Configurações (`Super+Z`)
 
 As configurações **da própria shell** (a seção Hardware é a do computador).
 Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
@@ -511,7 +528,8 @@ Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
 | **Tema** | fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro), estilo do matugen (só com Wallpaper), e a lista das paletas com amostras de cor | opções: próxima (`←/→` também); paleta: passa a usar ela |
 | **Wallpaper** | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura | usa a imagem (se as cores vêm do wallpaper, acompanham) |
 | **Fonte** | o **tamanho** do texto (slider de 10 a 16 px + Pequeno / Padrão (12) / Grande: a barra, as linhas e abas do launcher e os botões crescem junto) e a **fonte** do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam | usa a fonte (`←/→` no tamanho: ±1 px) |
-| **Idioma e hora** | **Idioma**: Português (Brasil) / English, a interface inteira troca na hora. **Data e hora** (o relógio do computador, pelo `timedatectl`): a hora e o fuso atuais e se sincronizou; **Acertar o relógio** automático (pela internet, NTP) ou manual; **Região** + **Fuso horário** (dois selects: a região escolhe as cidades da lista); **Relógio da placa-mãe** em UTC ou hora local (hora local só com o Windows no mesmo PC). Essas mudanças pedem a senha de administrador (o diálogo do polkit, que toma o teclado do launcher enquanto aberto); por isso `←/→` não mexe nelas, só `⏎` ou o clique | usa o idioma / a opção |
+| **Clima** | a cidade do clima do painel do relógio: **Buscar** (`⏎` edita o campo, `⏎` de novo busca no Open-Meteo) lista as cidades com esse nome (estado e país), `⏎` escolhe; a escolhida aparece embaixo (`⏎` remove). **Unidade**: °C / °F. Só o nome buscado e as coordenadas da cidade saem do computador; não precisa de conta nem chave | usa a opção |
+| **Idioma e hora** | **Idioma**: Português (Brasil) / English, a interface inteira troca na hora. **Data e hora** (o relógio do computador, pelo `timedatectl`): a hora e o fuso atuais e se sincronizou; **Acertar o relógio** automático (pela internet, NTP) ou manual (no manual aparece **Ajustar**: um campo, `⏎` edita, `DD/MM/AAAA hh:mm` ou só `hh:mm` = hoje, `⏎` aplica); **Região** + **Fuso horário** (dois selects: a região escolhe as cidades da lista); **Relógio da placa-mãe** em UTC ou hora local (hora local só com o Windows no mesmo PC). Essas mudanças pedem a senha de administrador (o diálogo do polkit, que toma o teclado do launcher enquanto aberto); por isso `←/→` não mexe nelas, só `⏎` ou o clique | usa o idioma / a opção |
 
 Ficam salvas em `~/.local/state/quickshell/by-shell/<hash>/preferences.json`
 (idioma, cantos, transparência, fonte e tamanho, pasta de wallpapers) e `theme.json` (cores e wallpaper).
@@ -547,6 +565,12 @@ a capa e a faixa; à direita, o que está tocando: capa, título / artista / ál
 tocar-pausar / próxima / repetir (desligado → lista → faixa), um **visualizador**
 (barras do espectro, graves à esquerda e agudos à direita) e o volume do próprio
 player, quando ele tem.
+
+Na lista, abaixo dos players, **Volume dos apps**: cada app tocando som agora
+(Spotify, Firefox, Discord, um jogo… sendo player ou não), com o ícone e o volume.
+Selecionado, `←/→` muda ±5% e `⏎` muda/desmuta; a prévia mostra um slider grande
+e o mudo. É por cima do volume da saída (100% = o volume do sistema). `Super+A`
+com o cursor ali fecha o launcher, como nos players.
 
 O visualizador usa o `cava` (`assets/cava.conf`: 48 barras, 60 fps, entrada do
 PipeWire). Ele só roda **com a aba Mídia aberta e algo tocando**; pausou, trocou
@@ -797,7 +821,7 @@ shell que está rodando: `qs ipc show`.
 |---|---|---|
 | `launcher` | `toggle` / `open` / `close` | abre/fecha o launcher (seção Todos) |
 | | `toggleSection <seção>` | abre numa seção; se já está aberto **nela**, fecha (é o que as teclas das abas chamam) |
-| | `openSection <seção>` | só abre numa seção. Seções: `all`, `apps`, `clipboard`, `emoji`, `notifications`, `hardware`, `settings`, `media` |
+| | `openSection <seção>` | só abre numa seção. Seções: `all`, `apps`, `clipboard`, `emoji`, `notifications`, `hardware`, `settings`, `media` (`clipboard`/`emoji` abrem a aba Colar, `hardware`/`settings` a aba Sistema, cada um na sua parte) |
 | `clipboard` | `remove <id>` | apaga um item do histórico (o id vem do `list`) |
 | | `clear` | apaga **todo** o histórico (`cliphist wipe`, sem volta) |
 | | `list` | `id` e prévia de cada item, do mais novo pro mais velho |

@@ -9,6 +9,7 @@
 //   pi  π  e
 //
 // evaluate(text) → a number, or null when it isn't math (or isn't done yet).
+// convert(text) → { value, unit } for "10 km em mi" (see UNITS below).
 
 const FUNCTIONS = {
     sqrt: Math.sqrt, raiz: Math.sqrt, abs: Math.abs, round: Math.round, arred: Math.round,
@@ -146,18 +147,99 @@ function evaluate(text) {
     }
 }
 
-// 1234.5 → "1.234,5" (pt) / "1,234.5" (en), at most 10 decimals, no "0.30000000000000004"
-function format(value, language) {
-    const rounded = Math.round(value * 1e10) / 1e10;
+// ===== Unit conversion =====
+//   10 km em mi   30 °C to F   2 GB em MB   90 min em h   1,5 kg in lb   100 km/h em mph
+// "<math> <unit> em|in|to|para <unit>", both units of the same kind.
+// Each unit: [kind, factor to the kind's base unit]; temperatures convert
+// through Celsius (TEMPS). Names are matched lowercase.
+const UNITS = {
+    // length (m)
+    mm: ["length", 0.001], cm: ["length", 0.01], m: ["length", 1], km: ["length", 1000],
+    "in": ["length", 0.0254], pol: ["length", 0.0254], polegada: ["length", 0.0254], polegadas: ["length", 0.0254],
+    inch: ["length", 0.0254], inches: ["length", 0.0254],
+    ft: ["length", 0.3048], "pé": ["length", 0.3048], "pés": ["length", 0.3048], pe: ["length", 0.3048], pes: ["length", 0.3048],
+    feet: ["length", 0.3048], foot: ["length", 0.3048],
+    yd: ["length", 0.9144], jarda: ["length", 0.9144], jardas: ["length", 0.9144],
+    mi: ["length", 1609.344], milha: ["length", 1609.344], milhas: ["length", 1609.344], mile: ["length", 1609.344], miles: ["length", 1609.344],
+    // mass (g)
+    mg: ["mass", 0.001], g: ["mass", 1], kg: ["mass", 1000], t: ["mass", 1e6], ton: ["mass", 1e6], tonelada: ["mass", 1e6], toneladas: ["mass", 1e6],
+    lb: ["mass", 453.59237], lbs: ["mass", 453.59237], libra: ["mass", 453.59237], libras: ["mass", 453.59237],
+    oz: ["mass", 28.349523125], "onça": ["mass", 28.349523125], "onças": ["mass", 28.349523125],
+    // time (s)
+    ms: ["time", 0.001], s: ["time", 1], seg: ["time", 1], sec: ["time", 1], segundo: ["time", 1], segundos: ["time", 1],
+    min: ["time", 60], minuto: ["time", 60], minutos: ["time", 60], minute: ["time", 60], minutes: ["time", 60],
+    h: ["time", 3600], hr: ["time", 3600], hora: ["time", 3600], horas: ["time", 3600], hour: ["time", 3600], hours: ["time", 3600],
+    d: ["time", 86400], dia: ["time", 86400], dias: ["time", 86400], day: ["time", 86400], days: ["time", 86400],
+    sem: ["time", 604800], semana: ["time", 604800], semanas: ["time", 604800], week: ["time", 604800], weeks: ["time", 604800],
+    ano: ["time", 31557600], anos: ["time", 31557600], year: ["time", 31557600], years: ["time", 31557600],
+    // data (bytes): KB/MB... = 1000, KiB/MiB... = 1024
+    b: ["data", 1], byte: ["data", 1], bytes: ["data", 1], bit: ["data", 0.125], bits: ["data", 0.125],
+    kb: ["data", 1e3], mb: ["data", 1e6], gb: ["data", 1e9], tb: ["data", 1e12],
+    kib: ["data", 1024], mib: ["data", 1024 ** 2], gib: ["data", 1024 ** 3], tib: ["data", 1024 ** 4],
+    // speed (m/s)
+    "m/s": ["speed", 1], "km/h": ["speed", 1 / 3.6], kmh: ["speed", 1 / 3.6], mph: ["speed", 0.44704],
+    kn: ["speed", 0.514444], "nó": ["speed", 0.514444], "nós": ["speed", 0.514444], knot: ["speed", 0.514444], knots: ["speed", 0.514444],
+    // volume (l)
+    ml: ["volume", 0.001], l: ["volume", 1], litro: ["volume", 1], litros: ["volume", 1], liter: ["volume", 1], liters: ["volume", 1],
+    gal: ["volume", 3.785411784], "galão": ["volume", 3.785411784], "galões": ["volume", 3.785411784], gallon: ["volume", 3.785411784], gallons: ["volume", 3.785411784],
+    m3: ["volume", 1000], "m³": ["volume", 1000],
+    // area (m²)
+    m2: ["area", 1], "m²": ["area", 1], km2: ["area", 1e6], "km²": ["area", 1e6], ha: ["area", 1e4], hectare: ["area", 1e4], hectares: ["area", 1e4],
+    acre: ["area", 4046.8564224], acres: ["area", 4046.8564224], ft2: ["area", 0.09290304], "ft²": ["area", 0.09290304]
+};
+// Temperatures: to / from Celsius, and how the result is written
+const TEMPS = {
+    c: "C", "°c": "C", celsius: "C",
+    f: "F", "°f": "F", fahrenheit: "F",
+    k: "K", kelvin: "K"
+};
+const TEMP_TO_C = { C: v => v, F: v => (v - 32) * 5 / 9, K: v => v - 273.15 };
+const TEMP_FROM_C = { C: v => v, F: v => v * 9 / 5 + 32, K: v => v + 273.15 };
+const TEMP_LABEL = { C: "°C", F: "°F", K: "K" };
+
+// How the target unit is written in the result (the rest: as typed)
+const LABELS = { kib: "KiB", mib: "MiB", gib: "GiB", tib: "TiB", kb: "KB", mb: "MB", gb: "GB", tb: "TB", b: "B",
+                 "km/h": "km/h", kmh: "km/h", m2: "m²", km2: "km²", m3: "m³", ft2: "ft²" };
+
+// convert(text) → { value, unit } or null when it isn't a conversion
+function convert(text) {
+    if (!text) return null;
+    const m = text.trim().match(/^(.+?)\s*(°?[a-zA-Zçãõéêíóúµ²³/]+[23²³]?)\s+(?:em|in|to|para|->|→)\s+(°?[a-zA-Zçãõéêíóúµ²³/]+[23²³]?)$/);
+    if (!m) return null;
+    const amountText = m[1].replace(/\s+$/, "");
+    const from = m[2].toLowerCase();
+    const to = m[3].toLowerCase();
+
+    const tokens = tokenize(amountText);
+    if (!tokens || tokens.length === 0) return null;
+    let amount;
+    try { amount = parse(tokens); } catch (e) { return null; }
+    if (!Number.isFinite(amount)) return null;
+
+    if (from in TEMPS && to in TEMPS) {
+        const c = TEMP_TO_C[TEMPS[from]](amount);
+        return { value: TEMP_FROM_C[TEMPS[to]](c), unit: TEMP_LABEL[TEMPS[to]] };
+    }
+    const a = UNITS[from];
+    const b = UNITS[to];
+    if (!a || !b || a[0] !== b[0]) return null;
+    return { value: amount * a[1] / b[1], unit: LABELS[to] ?? m[3] };
+}
+
+// 1234.5 → "1.234,5" (pt) / "1,234.5" (en), at most 10 decimals (or `decimals`),
+// no "0.30000000000000004"
+function format(value, language, decimals) {
+    const places = decimals ?? 10;
+    const rounded = Math.round(value * 10 ** places) / 10 ** places;
     const [int, frac] = Math.abs(rounded).toString().includes("e")
         ? [Math.abs(rounded).toString(), ""]
-        : Math.abs(rounded).toFixed(10).replace(/0+$/, "").replace(/\.$/, "").split(".");
+        : Math.abs(rounded).toFixed(places).replace(/0+$/, "").replace(/\.$/, "").split(".");
     const groups = int.replace(/\B(?=(\d{3})+(?!\d))/g, language === "en" ? "," : ".");
     const sign = rounded < 0 ? "-" : "";
     return sign + groups + (frac ? (language === "en" ? "." : ",") + frac : "");
 }
 
 // What gets copied: no thousands separators ("1234,5" / "1234.5")
-function plain(value, language) {
-    return format(value, language).replace(language === "en" ? /,/g : /\./g, "");
+function plain(value, language, decimals) {
+    return format(value, language, decimals).replace(language === "en" ? /,/g : /\./g, "");
 }

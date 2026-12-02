@@ -32,8 +32,14 @@ PopupWindow {
 
     function open(item) {
         anchorItem = item;
+        animate = false;
         visible = true;
         opened();
+        // The window starts at the content's size; the size animates only
+        // from the next change on (not while opening)
+        roomWidth = targetWidth;
+        roomHeight = targetHeight;
+        Qt.callLater(() => animate = root.visible);
     }
     function close() {
         visible = false;
@@ -51,8 +57,24 @@ PopupWindow {
 
     visible: false
     color: "transparent"
-    implicitWidth: card.implicitWidth
-    implicitHeight: card.implicitHeight
+
+    // ===== Size =====
+    // The card follows its content's size, ANIMATED (a page switch in the
+    // clock panel). The window doesn't follow it frame by frame — resizing a
+    // popup window every frame is jumpy: it only grows, to the biggest size
+    // shown since it opened, and the card resizes inside it. The empty part
+    // lets clicks through (mask) and is see-through, so it doesn't show.
+    readonly property real targetWidth: body.implicitWidth + Theme.spacing.lg * 2
+    readonly property real targetHeight: body.implicitHeight + Theme.spacing.lg * 2
+    property real roomWidth: 0
+    property real roomHeight: 0
+    onTargetWidthChanged: roomWidth = Math.max(roomWidth, targetWidth)
+    onTargetHeightChanged: roomHeight = Math.max(roomHeight, targetHeight)
+    property bool animate: false
+
+    implicitWidth: Math.max(1, roomWidth)
+    implicitHeight: Math.max(1, roomHeight)
+    mask: Region { item: card }
 
     // Clicking anywhere else closes it (activated once the popup is mapped)
     HyprlandFocusGrab {
@@ -72,8 +94,14 @@ PopupWindow {
     Rectangle {
         id: card
 
-        implicitWidth: body.implicitWidth + Theme.spacing.lg * 2
-        implicitHeight: body.implicitHeight + Theme.spacing.lg * 2
+        // Centered over the widget; hanging from the bar's side of the window
+        x: Math.round((root.width - width) / 2)
+        y: root.upward ? root.height - height : 0
+        width: root.targetWidth
+        height: root.targetHeight
+        Behavior on width { enabled: root.animate; Anim {} }
+        Behavior on height { enabled: root.animate; Anim {} }
+        clip: true
         radius: Theme.radius.lg
         color: Theme.colors.panel
         border.width: 1
@@ -96,10 +124,11 @@ PopupWindow {
             }
         }
 
-        // The content, sized by its first item
+        // The content, sized by its first item. Pinned to the top: while the
+        // card resizes, what stays (the clock panel's tabs) doesn't move
         Item {
             id: body
-            anchors.centerIn: parent
+            anchors { top: parent.top; topMargin: Theme.spacing.lg; horizontalCenter: parent.horizontalCenter }
             implicitWidth: children.length > 0 ? children[0].implicitWidth : 0
             implicitHeight: children.length > 0 ? children[0].implicitHeight : 0
             width: implicitWidth

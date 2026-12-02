@@ -11,6 +11,7 @@ Provider {
     name: "Clipboard"
     icon: "clipboard"
     shortcut: "Super+V"
+    tab: "paste"    // shares "Colar" with Emojis
     maxInAll: 5
     hint: I18n.t("⏎ copiar   ⇧⏎ colar   ⌦ apagar   ⇧⌦ apagar tudo")
     canRemoveAll: true

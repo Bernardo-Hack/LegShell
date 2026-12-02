@@ -152,8 +152,8 @@ const QS_ACTIONS = {
     "keyboard refresh": "Ler Caps/Num Lock (para o aviso da shell)"
 };
 const SECTIONS = {
-    all: "Todos", apps: "Apps", clipboard: "Clipboard", emoji: "Emojis", notifications: "Notificações",
-    hardware: "Hardware", settings: "Configurações", media: "Mídia"
+    all: "Todos", apps: "Apps", clipboard: "Colar (clipboard)", emoji: "Colar (emojis)", notifications: "Notificações",
+    hardware: "Sistema (hardware)", settings: "Sistema (configurações)", media: "Mídia"
 };
 function describeCommand(cmd) {
     const qs = cmd.match(/^qs ipc call (.+)$/);

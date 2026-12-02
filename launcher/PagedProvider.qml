@@ -99,11 +99,20 @@ Provider {
     // draws it, so this asks the page (by the row's key).
     signal selectRequested(string key)
 
+    // ⏎ on an "input" row: the page starts editing it; ⏎ there calls submitRow
+    // with the text. Returns "" when it's done, or what's wrong (shown under it).
+    signal inputRequested(string key)
+    function submitRow(row, text: string): string { return ""; }
+
     // ===== Launcher hooks (act on the focused control) =====
     function activate(item, alt: bool) {
         const row = focusedRow(item);
         if (row?.type === "choice" && row.style === "select") {
             selectRequested(row.key);
+            return true;
+        }
+        if (row?.type === "input") {
+            inputRequested(row.key);
             return true;
         }
         return useRow(row, alt);

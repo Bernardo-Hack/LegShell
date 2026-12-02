@@ -14,6 +14,7 @@ import qs.theme
 //   Tema       color source (palette / wallpaper), dark / light, matugen style, palette list
 //   Wallpaper  pick an image from Preferences.wallpaperDir
 //   Fonte      font of the bar and panels
+//   Clima      the city for the clock panel's weather (Open-Meteo), °C / °F
 //   Idioma e hora  interface language; the computer's time zone, automatic
 //              time (NTP) and the motherboard clock (UTC / local)
 //
@@ -25,6 +26,7 @@ PagedProvider {
     name: I18n.t("Configurações")
     icon: "settings"
     shortcut: "Super+Z"
+    tab: "system"   // shares "Sistema" with Hardware
     maxInAll: 3
     allNeedsQuery: true
 
@@ -79,6 +81,16 @@ PagedProvider {
                 words: "fonte font letra tipografia typography texto text tamanho size"
             },
             {
+                key: "settings:weather",
+                kind: "weather",
+                title: I18n.t("Clima"),
+                subtitle: Preferences.weatherPlace
+                    ? `${Preferences.weatherPlace.name} · ${Preferences.weatherUnit === "f" ? "°F" : "°C"}`
+                    : I18n.t("nenhuma cidade"),
+                icon: "cloud-sun",
+                words: "clima tempo weather previsao forecast temperatura cidade city open-meteo"
+            },
+            {
                 key: "settings:language",
                 kind: "language",
                 title: I18n.t("Idioma e hora"),
@@ -102,6 +114,7 @@ PagedProvider {
         case "theme": return themeRows();
         case "wallpaper": return wallpaperRows();
         case "font": return fontRows();
+        case "weather": return weatherRows();
         case "language": return languageRows();
         }
         return [];
@@ -252,6 +265,51 @@ PagedProvider {
         ];
     }
 
+    // --- Clima ---
+    // "Porto Alegre, Rio Grande do Sul, Brasil"
+    function placeText(p): string {
+        return [p.name, p.region, p.country].filter(s => s).join(", ");
+    }
+
+    function weatherRows(): var {
+        const place = Preferences.weatherPlace;
+        const list = [
+            { key: "note:weather", type: "note", title: I18n.t("A previsão aparece no painel do relógio (clique no relógio da barra). Vem do Open-Meteo: gratuito, sem conta; só o nome buscado e as coordenadas da cidade saem do computador.") },
+            { key: "label:city", type: "label", title: I18n.t("Cidade") },
+            {
+                key: "input:weathercity", type: "input", kind: "weathercity", icon: "map-pin",
+                title: I18n.t("Buscar"),
+                value: "",
+                placeholder: place ? placeText(place) : I18n.t("nome da cidade"),
+                hint: I18n.t("⏎ editar · ⏎ de novo busca")
+            }
+        ];
+        // Search results: pick one
+        if (Weather.searching) list.push({ key: "note:searching", type: "note", title: I18n.t("Buscando…") });
+        else if (Weather.matches !== null && Weather.matches.length === 0)
+            list.push({ key: "note:nomatch", type: "note", title: I18n.t("Nenhuma cidade encontrada") });
+        for (const [i, m] of (Weather.matches ?? []).entries()) list.push({
+            key: `weatherplace:${i}:${m.lat},${m.lon}`, type: "action", kind: "weatherplace", place: m,
+            icon: "map-pin", title: m.name, subtitle: [m.region, m.country].filter(s => s).join(", "),
+            hint: ""
+        });
+        if (place && Weather.matches === null) list.push({
+            key: "weathercity:current", type: "action", kind: "weatherclear", icon: "circle-check",
+            title: place.name, subtitle: [place.region, place.country].filter(s => s).join(", ") + "   ·   " + I18n.t("⏎ remover"),
+            hint: ""
+        });
+        list.push(
+            { key: "label:unit", type: "label", title: I18n.t("Unidade") },
+            {
+                key: "choice:weatherunit", type: "choice", kind: "weatherunit", icon: "thermometer",
+                title: I18n.t("Temperatura"),
+                current: Preferences.weatherUnit,
+                options: [{ value: "c", label: "°C" }, { value: "f", label: "°F" }]
+            }
+        );
+        return list;
+    }
+
     // --- Idioma e hora ---
     function languageRows(): var {
         const list = [{ key: "label:language", type: "label", title: I18n.t("Idioma") }];
@@ -287,6 +345,46 @@ PagedProvider {
         return `UTC${off < 0 ? "−" : "+"}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
     }
 
+    // How the date is written to edit it: the language's order
+    readonly property string timeFormat: Preferences.language === "en" ? "yyyy-MM-dd hh:mm:ss" : "dd/MM/yyyy hh:mm:ss"
+
+    // Typed date/time → "2026-12-02 14:30:00" for timedatectl ("" = not a date).
+    // Takes "02/12/2026 14:30[:00]", "2026-12-02 14:30[:00]" or just "14:30[:00]" (today).
+    function parseTime(text: string): string {
+        const t = text.trim().replace(/\s+/g, " ");
+        let y, mo, d, rest;
+        let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4}) (.+)$/);
+        if (m) [y, mo, d, rest] = [+m[3], +m[2], +m[1], m[4]];
+        else if ((m = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2}) (.+)$/))) [y, mo, d, rest] = [+m[1], +m[2], +m[3], m[4]];
+        else {
+            const today = new Date(Time.date);
+            [y, mo, d, rest] = [today.getFullYear(), today.getMonth() + 1, today.getDate(), t];
+        }
+        const hm = rest.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+        if (!hm) return "";
+        const [h, mi, s] = [+hm[1], +hm[2], +(hm[3] ?? 0)];
+        const date = new Date(y, mo - 1, d, h, mi, s);
+        // (new Date rolls 31/02 over to March: a date that changed wasn't real)
+        if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d
+            || h > 23 || mi > 59 || s > 59) return "";
+        const pad = n => String(n).padStart(2, "0");
+        return `${y}-${pad(mo)}-${pad(d)} ${pad(h)}:${pad(mi)}:${pad(s)}`;
+    }
+
+    function submitRow(row, text: string): string {
+        if (row?.kind === "weathercity") {
+            if (!text) return I18n.t("Digite o nome da cidade");
+            Weather.findPlaces(text);
+            return "";
+        }
+        if (row?.kind === "settime") {
+            const when = parseTime(text);
+            if (!when) return I18n.t("Data ou hora inválida");
+            SystemTime.setTime(when);
+        }
+        return "";
+    }
+
     function timeRows(): var {
         const st = SystemTime;
         const cities = st.zones[root.shownRegion] ?? [];
@@ -308,6 +406,14 @@ PagedProvider {
                     { value: "manual", label: I18n.t("Manual") }
                 ]
             },
+            // Manual: the date and time to type in
+            ...(st.ntp || !st.loaded ? [] : [{
+                key: "input:settime", type: "input", kind: "settime", icon: "clock",
+                title: I18n.t("Ajustar"),
+                value: Qt.formatDateTime(Time.date, root.timeFormat),
+                placeholder: Qt.formatDateTime(Time.date, root.timeFormat),
+                hint: I18n.t("⏎ editar · DD/MM/AAAA hh:mm, ou só hh:mm (hoje)")
+            }]),
             {
                 key: "choice:tzregion", type: "choice", style: "select", kind: "tzregion", icon: "globe",
                 title: I18n.t("Região"),
@@ -360,6 +466,10 @@ PagedProvider {
             break;
         case "action":
             if (row.kind === "language") Preferences.setLanguage(row.code);
+            else if (row.kind === "weatherplace") {
+                Preferences.setWeatherPlace(row.place);
+                Weather.clearMatches();
+            } else if (row.kind === "weatherclear") Preferences.setWeatherPlace(null);
             else if (row.kind === "placement") Placement.edit(row.panel);
             break;
         }
@@ -384,6 +494,7 @@ PagedProvider {
     }
 
     function setChoice(kind: string, value: string) {
+        if (kind === "weatherunit") return Preferences.setWeatherUnit(value);
         // The computer's clock
         if (kind === "ntp") return SystemTime.setNtp(value === "auto");
         if (kind === "rtc") return SystemTime.setLocalRtc(value === "local");
@@ -411,6 +522,7 @@ PagedProvider {
                 SystemTime.loadZones();
             } else {
                 root.tzRegion = "";
+                Weather.clearMatches();
             }
         }
     }

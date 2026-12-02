@@ -87,11 +87,29 @@ Scope {
             // is still that section's (e.g. "Nenhuma notificação" + Do not disturb).
             readonly property var currentProvider: current
                 ? Launcher.providers[current.providerIndex]
-                : (Launcher.filter > 0 ? Launcher.providers[Launcher.filter - 1] : null)
+                : Launcher.tabProvider
+            // (Launcher.toggleSection needs it: in a shared tab, which part the cursor is in)
+            Binding { target: Launcher; property: "currentProviderIndex"; value: window.current?.providerIndex ?? -1 }
 
             // ===== Navigation (skipping the headers) =====
             function firstSelectable(): int {
                 return results.findIndex(r => !r.header);
+            }
+            // The first item of a provider (a shared tab's part), -1 = none
+            function firstOf(providerIndex: int): int {
+                return results.findIndex(r => !r.header && r.providerIndex === providerIndex);
+            }
+            // Super+Z with "Sistema" already open: the cursor jumps to Configurações
+            Connections {
+                target: Launcher
+                function onJumpTo(providerIndex) {
+                    const i = window.firstOf(providerIndex);
+                    if (i < 0) return;
+                    window.select(i);
+                    window.atTop = false;
+                    // Its header on top, so the part starts at the top of the list
+                    list.positionViewAtIndex(Math.max(0, i - 1), ListView.Beginning);
+                }
             }
 
             function move(step: int) {
@@ -151,6 +169,15 @@ Scope {
                     // Deferred too: if it ran now, the ListView would then apply the
                     // new model and shift currentIndex to "keep" the old item.
                     Qt.callLater(() => {
+                        // Opened on a shared tab's part (Super+Z → Sistema, Configurações)
+                        const part = Launcher.pendingProvider >= 0 ? firstOf(Launcher.pendingProvider) : -1;
+                        Launcher.pendingProvider = -1;
+                        if (part >= 0) {
+                            select(part);
+                            atTop = false;
+                            list.positionViewAtIndex(Math.max(0, part - 1), ListView.Beginning);
+                            return;
+                        }
                         select(firstSelectable());
                         atTop = true;
                         list.positionViewAtBeginning();   // scroll back to the top too
@@ -259,7 +286,7 @@ Scope {
 
                         // [All, Apps, Clipboard, ...] with the key that opens each one
                         readonly property var model: [{ name: I18n.t("Todos"), icon: "search", shortcut: Launcher.allShortcut }]
-                            .concat(Launcher.tabProviders.map(p => ({ name: p.name, icon: p.icon, shortcut: p.shortcut })))
+                            .concat(Launcher.tabs.map(t => ({ name: t.name, icon: t.icon, shortcut: t.shortcut })))
 
                         // The widest step that fits (from each tab's measured widths,
                         // not its current one: no loop)
@@ -610,7 +637,7 @@ Scope {
                             spacing: Theme.spacing.md
 
                             Icon {
-                                name: Launcher.filter === 0 ? "search" : Launcher.providers[Launcher.filter - 1].icon
+                                name: Launcher.filter === 0 ? "search" : Launcher.tabs[Launcher.filter - 1]?.icon ?? "search"
                                 color: Theme.colors.primary
                             }
 
@@ -618,6 +645,12 @@ Scope {
                                 id: search
                                 Layout.fillWidth: true
                                 focus: true
+
+                                // Back from a page's text field (an "input" row)
+                                Connections {
+                                    target: Launcher
+                                    function onFocusSearch() { search.forceActiveFocus(); }
+                                }
                                 color: Theme.colors.surfaceText
                                 selectionColor: Qt.alpha(Theme.colors.primary, 0.4)
                                 font.family: Theme.font.family
@@ -628,8 +661,8 @@ Scope {
                                     anchors.verticalCenter: parent.verticalCenter
                                     visible: search.text === ""
                                     text: Launcher.filter === 0
-                                        ? I18n.t("Buscar…")
-                                        : I18n.t("Buscar em %1…", Launcher.providers[Launcher.filter - 1].name)
+                                        ? I18n.t("Buscar…   / arquivos   ? atalhos")
+                                        : I18n.t("Buscar em %1…", Launcher.tabs[Launcher.filter - 1]?.name ?? "")
                                     bold: false
                                     font.pixelSize: Theme.font.size.large
                                     color: Theme.colors.outline

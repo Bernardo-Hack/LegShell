@@ -204,6 +204,32 @@ Singleton {
         return true;
     }
 
+    // Weather (services/Weather.qml): the city and the unit, in ONE property
+    // ({ name, region, country, lat, lon, unit: "c" | "f" }, as JSON)
+    readonly property var weather: {
+        try {
+            return adapter.weather ? JSON.parse(adapter.weather) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+    // The city (null = none chosen: the clock panel shows no weather)
+    readonly property var weatherPlace: weather.lat !== undefined ? weather : null
+    readonly property string weatherUnit: weather.unit === "f" ? "f" : "c"
+
+    // place: { name, region, country, lat, lon }, null = no city
+    function setWeatherPlace(place) {
+        const keep = { unit: weatherUnit };
+        adapter.weather = JSON.stringify(place ? Object.assign(keep, {
+            name: place.name, region: place.region ?? "", country: place.country ?? "",
+            lat: place.lat, lon: place.lon
+        }) : keep);
+    }
+    function setWeatherUnit(unit: string) {
+        if (unit !== "c" && unit !== "f") return;
+        adapter.weather = JSON.stringify(Object.assign({}, weather, { unit }));
+    }
+
     function setLanguage(code: string) {
         if (I18n.languages.some(l => l.code === code)) adapter.language = code;
     }
@@ -256,6 +282,7 @@ Singleton {
             property string osdPosition: "bottom"
             property string launcherPosition: "center"
             property string launcherSize: ""       // "1100x620", "" = default
+            property string weather: ""            // JSON: see weatherPlace
         }
     }
 

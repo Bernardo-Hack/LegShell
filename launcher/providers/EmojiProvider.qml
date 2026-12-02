@@ -17,6 +17,7 @@ Provider {
     name: "Emojis"
     icon: "smile"
     shortcut: "Super+."
+    tab: "paste"    // shares "Colar" with Clipboard
     maxInAll: 4
     allNeedsQuery: true
     hint: I18n.t("⏎ colar   ⇧⏎ copiar")

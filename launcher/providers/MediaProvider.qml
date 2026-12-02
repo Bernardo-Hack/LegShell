@@ -17,6 +17,7 @@ Provider {
     name: I18n.t("Mídia")
     icon: "music"
     shortcut: "Super+A"
+    tab: "media"   // shares "Mídia" with Volume dos apps (under the players)
     maxInAll: 2
     allNeedsQuery: true
     hint: I18n.t("⏎ tocar/pausar   ←→ 10 s   ⇧↑↓ faixa")
