@@ -55,25 +55,10 @@ Singleton {
     readonly property bool active: settings.mode === "on"
         || (settings.mode === "auto" && inSchedule(now))
 
-    // ===== hyprsunset =====
-    property bool installed: false
-
-    // Checked at startup and again whenever the launcher opens (detect()), so
-    // installing hyprsunset later is noticed without restarting the shell.
-    Process {
-        id: detector
-        running: true
-        command: ["sh", "-c", "command -v hyprsunset"]
-        onExited: code => root.installed = code === 0
-    }
-
-    function detect() {
-        if (!installed && !detector.running) detector.running = true;
-    }
-
+    // ===== hyprsunset ===== (a required package: README §1)
     Process {
         id: sunset
-        running: root.active && root.installed
+        running: root.active
         // The starting temperature; later changes go through the socket (below).
         command: ["hyprsunset", "--temperature", `${root.settings.temperature}`]
     }
@@ -123,7 +108,6 @@ Singleton {
     // Text for the UI: "Desligada", "Ligada", "Automática · ativa até 06:30"...
     readonly property string modeName: I18n.t(({ off: "Desligada", on: "Ligada", auto: "Automática" })[settings.mode] ?? "")
     readonly property string status: {
-        if (!installed) return I18n.t("hyprsunset não instalado");
         if (settings.mode !== "auto") return modeName;
         return active ? I18n.t("Automática · ativa até %1", formatTime(settings.end))
                       : I18n.t("Automática · começa às %1", formatTime(settings.start));

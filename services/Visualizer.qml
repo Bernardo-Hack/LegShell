@@ -23,21 +23,9 @@ Singleton {
     readonly property int count: 48
     property var bars: new Array(count).fill(0)
 
-    property bool installed: false
-
-    // Checked at startup, and again when someone starts watching (installed
-    // after the shell started)
-    onViewersChanged: if (!installed && viewers > 0) checker.running = true
-    Process {
-        id: checker
-        running: true
-        command: ["sh", "-c", "command -v cava"]
-        onExited: code => root.installed = code === 0
-    }
-
     Process {
         id: cava
-        running: root.wanted && root.installed
+        running: root.wanted   // (cava is a required package: README §1)
         command: ["cava", "-p", Quickshell.shellPath("assets/cava.conf")]
         stdout: SplitParser {
             onRead: line => {

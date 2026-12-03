@@ -120,7 +120,6 @@ Singleton {
         "Nenhum monitor respondeu ao DDC/CI. Ele precisa estar ligado no menu do monitor, e o ddcutil instalado.":
             "No monitor answered over DDC/CI. It must be enabled in the monitor's menu, and ddcutil installed.",
         "Luz noturna": "Night light",
-        "Precisa do hyprsunset: sudo pacman -S hyprsunset": "Needs hyprsunset: sudo pacman -S hyprsunset",
         "Temperatura": "Temperature",
         "quente ← → frio": "warm ← → cold",
         "Começa às": "Starts at",
@@ -130,7 +129,6 @@ Singleton {
         "Automática": "Automatic",
         "Automática · ativa até %1": "Automatic · on until %1",
         "Automática · começa às %1": "Automatic · starts at %1",
-        "hyprsunset não instalado": "hyprsunset not installed",
         "⏎ próximo modo": "⏎ next mode",
 
         // --- Hardware: power ---
@@ -336,7 +334,6 @@ Singleton {
         "Cores geradas do wallpaper": "Colors from the wallpaper",
         "Cores da paleta %1": "Colors from the %1 palette",
         "Gerando cores…": "Generating colors…",
-        "Precisa do matugen: sudo pacman -S matugen": "Needs matugen: sudo pacman -S matugen",
         "⏎ usar esta paleta": "⏎ use this palette",
         "⏎ usar este wallpaper": "⏎ use this wallpaper",
         "Pasta": "Folder",
@@ -370,7 +367,6 @@ Singleton {
         "tocando": "playing",
         "parado": "stopped",
         "Nada tocando": "Nothing playing",
-        "O visualizador precisa do cava: sudo pacman -S cava": "The visualizer needs cava: sudo pacman -S cava",
 
         // --- Polkit (admin password prompt) ---
         "Autenticação necessária": "Authentication required",

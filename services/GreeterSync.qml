@@ -19,8 +19,9 @@ Singleton {
     readonly property string dir: Preferences.greeterDir
     property bool ready: false
 
-    // The folder exists and we can write in it? (Checked again every minute
-    // until it does: install.sh may run while the shell is already up.)
+    // The folder exists and we can write in it? Checked once, at startup: the
+    // login screen is optional (greeter/install.sh), and after installing it
+    // you log in again anyway — the new shell finds it then.
     Process {
         id: check
         running: !Preferences.greeter
@@ -29,12 +30,6 @@ Singleton {
             root.ready = code === 0;
             if (root.ready) syncLater.restart();
         }
-    }
-    Timer {
-        running: !root.ready && !Preferences.greeter
-        interval: 60000
-        repeat: true
-        onTriggered: check.running = true
     }
 
     // Anything the login screen shows → sync (once things settle)

@@ -231,9 +231,7 @@ PagedProvider {
                     swatch: ColorScheme.schemePreviews[v]?.[s.mode] ?? null
                 }))
             });
-            const note = ColorScheme.generating ? I18n.t("Gerando cores…")
-                : ColorScheme.lastError.includes("not installed") ? I18n.t("Precisa do matugen: sudo pacman -S matugen")
-                : ColorScheme.lastError;
+            const note = ColorScheme.generating ? I18n.t("Gerando cores…") : ColorScheme.lastError;
             if (note) list.push({ key: "note:matugen", type: "note", title: note });
         }
 

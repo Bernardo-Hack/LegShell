@@ -169,11 +169,8 @@ Singleton {
             return;
         }
         matugen.key = wallpaperKey;
-        // Goes through sh so a missing matugen becomes a normal error (exit 127)
-        // instead of a process that silently never starts.
-        matugen.command = ["sh", "-c",
-            'command -v matugen >/dev/null || { echo "matugen is not installed" >&2; exit 127; }; exec matugen "$@"',
-            "sh", "image", settings.wallpaper,
+        // (matugen is a required package: README §1)
+        matugen.command = ["matugen", "image", settings.wallpaper,
             "--json", "hex", "--dry-run",
             "-t", settings.scheme,
             "--source-color-index", "0"];   // never ask "which color?" interactively
@@ -238,7 +235,7 @@ Singleton {
         previewer.forImage = settings.wallpaper;
         // One line per style: "<style><TAB><matugen's JSON on one line>"
         previewer.command = ["sh", "-c",
-            'command -v matugen >/dev/null || exit 127; img="$1"; shift; '
+            'img="$1"; shift; '
             + 'for s in "$@"; do printf "%s\t" "$s"; matugen image "$img" --json hex --dry-run -t "$s" --source-color-index 0 2>/dev/null | tr -d "\n"; echo; done',
             "sh", settings.wallpaper, ...schemes];
         previewer.running = true;

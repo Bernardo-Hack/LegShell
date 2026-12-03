@@ -33,7 +33,9 @@ Testado com: **CachyOS/Arch**, **Hyprland 0.57.2 (config em Lua)**, **Quickshell
 sudo pacman -S --needed quickshell hyprland uwsm xdg-desktop-portal-hyprland \
     pipewire pipewire-pulse wireplumber networkmanager polkit \
     wl-clipboard cliphist kitty pavucontrol fd libnotify \
-    noto-fonts noto-fonts-emoji ttf-fantasque-nerd
+    noto-fonts noto-fonts-emoji ttf-fantasque-nerd \
+    power-profiles-daemon upower ddcutil hyprsunset bluez bluez-utils \
+    hypridle cava swash matugen adw-gtk-theme qt6ct qt6-imageformats
 ```
 
 | Pacote | Pra quê |
@@ -51,6 +53,22 @@ sudo pacman -S --needed quickshell hyprland uwsm xdg-desktop-portal-hyprland \
 | `noto-fonts` | fonte do texto (`Noto Sans Mono`) |
 | `noto-fonts-emoji` | emojis (aba Emojis, notificações, títulos de janela) |
 | `ttf-fantasque-nerd` | fonte mono (`FantasqueSansM Nerd Font`) |
+| `fd` | busca de arquivos do launcher (`/`) |
+| `libnotify` | `notify-send` (o fim do timer, testar notificações) |
+| `power-profiles-daemon` | perfil de energia (Economia / Equilibrado / Desempenho) em Sistema → Hardware → Energia |
+| `upower` | bateria (notebooks) em Sistema → Hardware → Energia |
+| `ddcutil` | brilho dos monitores externos em Sistema → Hardware → Brilho (o pacote já instala a regra de udev que libera o `/dev/i2c-*`) |
+| `hyprsunset` | luz noturna em Sistema → Hardware → Brilho |
+| `bluez` + `bluez-utils` | Bluetooth em Sistema → Hardware (depois: `systemctl enable --now bluetooth`) |
+| `hypridle` | bloquear / desligar as telas / suspender sem uso (seção 3.1) |
+| `cava` | barras do visualizador na aba Mídia |
+| `swash` | editor onde os prints abrem. Vem do repositório do **CachyOS**; no Arch puro, do AUR |
+| `matugen` | cores geradas a partir do wallpaper e o estilo do matugen (Sistema → Aparência; "Tema e cores" na seção 6) |
+| `adw-gtk-theme` + `qt6ct` | os apps GTK/Qt seguirem as cores do tema (seção 6) |
+| `qt6-imageformats` | wallpapers em `.webp` |
+
+A shell **não verifica** se esses pacotes estão instalados: ela conta com eles.
+Faltando um, o recurso dele simplesmente não funciona (sem aviso na tela).
 
 **Não precisa instalar:** a fonte de ícones **Lucide** já vem dentro da pasta
 (`assets/fonts/lucide.ttf`). As bibliotecas Qt que a shell usa (`qt6-svg`,
@@ -58,30 +76,13 @@ sudo pacman -S --needed quickshell hyprland uwsm xdg-desktop-portal-hyprland \
 
 ### Opcionais
 
-Cada um liga um recurso; sem ele, a shell funciona e o recurso some ou mostra
-como instalar.
-
 | Pacote | Pra quê |
 |---|---|
-| `power-profiles-daemon` | perfil de energia (Economia / Equilibrado / Desempenho) em Hardware → Energia |
-| `upower` | bateria (notebooks) em Hardware → Energia |
-| `ddcutil` | brilho dos monitores externos em Hardware → Brilho (o pacote já instala a regra de udev que libera o `/dev/i2c-*`) |
-| `hyprsunset` | luz noturna em Hardware → Brilho |
-| `bluez` + `bluez-utils` | Bluetooth em Hardware (depois: `systemctl enable --now bluetooth`) |
-| `hypridle` | bloquear / desligar as telas / suspender sem uso (seção 3.1) |
-| `cava` | barras do visualizador na aba Mídia |
-| `swash` | editor onde os prints abrem (sem ele, só o "copiar" do print funciona). Vem do repositório do **CachyOS**; no Arch puro, do AUR |
-| `matugen` | cores geradas a partir do wallpaper (sem ele, só as paletas manuais; veja "Tema e cores" na seção 6 — escolhidos em Sistema → Aparência) |
-| `adw-gtk-theme` + `qt6ct` | os apps GTK/Qt seguirem as cores do tema (seção 6) |
-| `qt6-imageformats` | wallpapers em `.webp` (`.png` e `.jpg` já funcionam sem ele) |
-| `greetd` + `rsync` | tela de login (seção 6) |
+| `greetd` + `rsync` | tela de login (seção 6). A shell vê **uma vez, ao iniciar**, se ela está instalada (`/var/lib/qs-greeter`) para mandar o tema pra lá; depois de instalar, reinicie (o `install.sh` já pede isso) |
 | `python` + `npm` | só pra atualizar o Lucide (seção 9) |
 
-Tudo de uma vez:
-
 ```sh
-sudo pacman -S --needed power-profiles-daemon upower ddcutil hyprsunset bluez bluez-utils \
-    hypridle cava swash matugen adw-gtk-theme qt6ct qt6-imageformats greetd rsync
+sudo pacman -S --needed greetd rsync
 ```
 
 O cursor da tela de login é o `Bibata-Modern-Ice` (vem do AUR:
@@ -157,7 +158,7 @@ systemctl --user enable --now cliphist-images.service
 
 **Sem uso (bloquear, desligar as telas, suspender)**: quem conta o tempo é o
 `hypridle` (serviço que vem no pacote). A shell **escreve** o config dele
-(`~/.config/hypr/hypridle.conf`, a partir dos tempos em Hardware → Energia) e o
+(`~/.config/hypr/hypridle.conf`, a partir dos tempos em Sistema → Hardware → Energia) e o
 reinicia quando eles mudam. Não edite esse arquivo à mão: é sobrescrito.
 
 ```sh
@@ -684,7 +685,7 @@ opção, a transição esmaece pra preto.
 a senha é conferida de verdade (dá "Senha correta" no OSD) e `Esc` fecha.
 
 O menu de sessão (Bloquear, Suspender) usa a mesma tela, e o **bloqueio por
-falta de uso** também (Hardware → Energia → Sem uso; padrão: bloqueia em 10 min e
+falta de uso** também (Sistema → Hardware → Energia → Sem uso; padrão: bloqueia em 10 min e
 apaga as telas em 15 min). Esse passa pelo `hypridle`: `loginctl lock-session` →
 o `lock_cmd` dele → `qs ipc call lock lock`; então qualquer programa que bloqueie
 "pelo systemd" também abre esta tela. Antes de suspender, ele espera a tela de
@@ -795,7 +796,7 @@ As cores vêm de **uma de duas fontes**, e dá pra trocar a qualquer hora:
   Noctalia; a padrão é `Limine Splash`). Pra criar a sua, copie um desses JSON,
   renomeie e edite as cores; ele aparece sozinho na lista.
 - **Wallpaper** (dinâmico): o `matugen` gera as cores a partir de uma imagem
-  (Material You). Enquanto gera, ou se o `matugen` não estiver instalado, a paleta
+  (Material You). Enquanto gera (ou se o `matugen` falhar), a paleta
   continua valendo.
 
 Por cima de qualquer uma das duas, dá pra **forçar uma cor específica** à mão

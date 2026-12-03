@@ -144,10 +144,6 @@ PagedProvider {
     // Night light (services/NightLight.qml, through hyprsunset)
     function nightLightRows(): var {
         const list = [{ key: "label:night", type: "label", title: I18n.t("Luz noturna") }];
-        if (!NightLight.installed) return list.concat([{
-            key: "note:nohyprsunset", type: "note",
-            title: I18n.t("Precisa do hyprsunset: sudo pacman -S hyprsunset")
-        }]);
 
         list.push({
             key: "night:mode", type: "action", kind: "nightMode",
@@ -434,7 +430,6 @@ PagedProvider {
     Connections {
         target: Launcher
         function onOpenChanged() {
-            if (Launcher.open) NightLight.detect();
             if (!Launcher.open && root.adapter?.discovering) root.adapter.discovering = false;
             for (const dev of Network.devices.filter(d => d.type === Net.DeviceType.Wifi))
                 dev.scannerEnabled = Launcher.open;

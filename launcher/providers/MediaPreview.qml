@@ -248,7 +248,6 @@ ColumnLayout {
             id: spectrum
             anchors.fill: parent
             spacing: 3
-            visible: Visualizer.installed
 
             Repeater {
                 model: Visualizer.count
@@ -265,14 +264,6 @@ ColumnLayout {
             }
         }
 
-        BarText {
-            anchors.centerIn: parent
-            visible: !Visualizer.installed
-            text: I18n.t("O visualizador precisa do cava: sudo pacman -S cava")
-            bold: false
-            font.pixelSize: Theme.font.size.small
-            color: Theme.colors.outline
-        }
     }
 
     // ===== Player volume (some players have their own) + the app =====
