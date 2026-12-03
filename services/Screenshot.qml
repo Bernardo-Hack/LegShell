@@ -92,8 +92,7 @@ Singleton {
             Osd.show("clipboard-check", I18n.t("Print copiado"), -1, true, "");
         } else {
             const name = `swash-${Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH:mm:ss")}.png`;
-            Quickshell.execDetached(["uwsm", "app", "--",
-                "sh", "-c", 'swash --stdin --name "$1" < "$2"', "sh", name, tempFile]);
+            Run.app(["sh", "-c", 'swash --stdin --name "$1" < "$2"', "sh", name, tempFile]);
         }
     }
 

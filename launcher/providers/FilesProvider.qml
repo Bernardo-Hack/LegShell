@@ -142,6 +142,6 @@ Provider {
     function activate(item, alt: bool) {
         // ⇧⏎: the folder it's in (a folder: the folder itself)
         const target = alt && !item.isDir ? item.path.slice(0, item.path.lastIndexOf("/")) : item.path;
-        Quickshell.execDetached(["uwsm", "app", "--", "xdg-open", target]);
+        Run.app(["xdg-open", target]);
     }
 }

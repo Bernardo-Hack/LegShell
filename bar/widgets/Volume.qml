@@ -30,7 +30,7 @@ BarItem {
     onClicked: mouse => {
         if (mouse.button === Qt.RightButton)
             // "uwsm app": becomes its own systemd unit, so it survives a shell restart
-            Quickshell.execDetached(["uwsm", "app", "--", "pavucontrol"]);
+            Run.app(["pavucontrol"]);
         else
             Audio.toggleMute();
     }

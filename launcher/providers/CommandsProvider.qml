@@ -6,7 +6,7 @@ import qs.launcher
 import qs.services
 
 // Quick commands: ">" in "All" runs what follows.
-//   >htop          in a terminal (kitty; it stays open after the command ends)
+//   >htop          in a terminal (Run.terminal; it stays open after the command ends)
 //   >!notify-send oi   without a terminal (in the background)
 //   >              alone: the last commands, to run again
 //   ⏎ run   ⇧⏎ the other way (terminal ↔ background)   ⌦ forget it from the list
@@ -67,7 +67,7 @@ Provider {
         if (!command) return true;
         remember(item.command);
         if (bg) Quickshell.execDetached(["sh", "-c", command]);
-        else Quickshell.execDetached(["uwsm", "app", "--", "kitty", "--hold", "sh", "-c", command]);
+        else Run.terminal(["sh", "-c", command], true);
     }
 
     function remove(item): bool {

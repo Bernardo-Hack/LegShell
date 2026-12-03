@@ -35,7 +35,9 @@ Singleton {
     }
 
     // Interface language: "pt" (Português do Brasil) or "en" (English). See I18n.qml.
-    readonly property string language: appearance?.language ?? adapter.language
+    // Not chosen yet: the system's ($LANG: Portuguese → pt, anything else → en)
+    readonly property string systemLanguage: (Quickshell.env("LANG") ?? "").startsWith("pt") ? "pt" : "en"
+    readonly property string language: appearance?.language ?? (adapter.language || systemLanguage)
 
     // Corner radius in px for the "large" corners (panels, launcher, bar).
     // The smaller ones and the pills follow it (see Theme.radius).
@@ -327,6 +329,11 @@ Singleton {
         return true;
     }
 
+    // Terminal for terminal apps and commands (services/Run.qml): "" = automatic
+    // ($TERMINAL, else the first one installed)
+    readonly property string terminal: adapter.terminal
+    function setTerminal(name: string) { adapter.terminal = name; }
+
     // How the launcher's Notificações list is grouped: "none" | "time" | "app"
     // (its filter bar, or Ctrl+G there)
     readonly property string notificationGroup: ["time", "app"].includes(adapter.notificationGroup) ? adapter.notificationGroup : "none"
@@ -385,7 +392,7 @@ Singleton {
 
         JsonAdapter {
             id: adapter
-            property string language: "pt"
+            property string language: ""          // "" = the system's (systemLanguage)
             property int radius: 12
             property string wallpaperDir: "/usr/share/wallpapers"
             property real opacity: 1
@@ -402,6 +409,7 @@ Singleton {
             property string weather: ""            // JSON: see weatherPlace
             property string barScreens: ""         // JSON: see barScreens
             property string notificationGroup: "none"
+            property string terminal: ""
         }
     }
 

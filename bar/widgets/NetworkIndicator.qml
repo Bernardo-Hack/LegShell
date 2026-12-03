@@ -26,5 +26,5 @@ BarItem {
     }
 
     // "uwsm app": becomes its own systemd unit, so it survives a shell restart
-    onClicked: Quickshell.execDetached(["uwsm", "app", "--", "kitty", "-e", "nmtui"])
+    onClicked: Run.terminal(["nmtui"], false)
 }

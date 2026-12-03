@@ -81,11 +81,8 @@ Provider {
         counts[app.id] = (counts[app.id] ?? 0) + 1;
         usage.counts = counts;
 
-        // "uwsm app": the app becomes a systemd unit (same as your keybinds)
-        if (app.runInTerminal)
-            Quickshell.execDetached(["uwsm", "app", "--", "kitty", "-e", ...app.command]);
-        else
-            Quickshell.execDetached(["uwsm", "app", "--", `${app.id}.desktop`]);
+        // (through uwsm when it's there; terminal apps in the picked terminal)
+        Run.desktop(app);
     }
 
     // Usage counts saved to disk (same file as before: the counts carry over)

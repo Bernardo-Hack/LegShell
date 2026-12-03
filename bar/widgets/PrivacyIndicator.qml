@@ -30,7 +30,7 @@ RowLayout {
         text: Privacy.micApps
         textColor: Theme.colors.error
         maxTextWidth: 140
-        onClicked: Quickshell.execDetached(["uwsm", "app", "--", "pavucontrol", "--tab=2"])
+        onClicked: Run.app(["pavucontrol", "--tab=2"])
     }
 
     BarItem {

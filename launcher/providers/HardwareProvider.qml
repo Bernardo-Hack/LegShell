@@ -361,7 +361,7 @@ PagedProvider {
             else Audio.setDefaultSource(row.node);
             return true;
         case "wired":
-            Quickshell.execDetached(["uwsm", "app", "--", "kitty", "-e", "nmtui"]);
+            Run.terminal(["nmtui"], false);
             return false;   // closes the launcher (the terminal opens)
         case "wifiToggle":
             Net.Networking.wifiEnabled = !Net.Networking.wifiEnabled;
@@ -372,7 +372,7 @@ PagedProvider {
             else if (net.known || net.security === Net.WifiSecurityType.Open) net.connect();
             else {
                 // New protected network: the password is typed in nmtui
-                Quickshell.execDetached(["uwsm", "app", "--", "kitty", "-e", "nmtui-connect", net.name]);
+                Run.terminal(["nmtui-connect", net.name], false);
                 return false;
             }
             return true;

@@ -18,6 +18,7 @@ import "../../config/TimeUtil.js" as TimeUtil
 //   Wallpaper  pick an image from Preferences.wallpaperDir
 //   Fonte      font of the bar and panels
 //   Clima      the city for the clock panel's weather (Open-Meteo), °C / °F
+//   Aplicativos  the terminal for terminal apps / commands (services/Run.qml)
 //   Idioma e hora  interface language; the computer's time zone, automatic
 //              time (NTP) and the motherboard clock (UTC / local)
 //
@@ -103,6 +104,14 @@ PagedProvider {
                            zoneLabel(SystemTime.timezone)].filter(s => s).join(" · "),
                 icon: "languages",
                 words: "lingua language portugues english ingles hora horario relogio data fuso timezone time clock date ntp rtc"
+            },
+            {
+                key: "settings:apps",
+                kind: "apps",
+                title: I18n.t("Aplicativos"),
+                subtitle: I18n.t("Terminal") + ": " + Run.terminalName + (Run.pickedTerminal ? "" : " " + I18n.t("(automático)")),
+                icon: "square-terminal",
+                words: "aplicativos apps programas terminal kitty alacritty foot ghostty wezterm konsole xterm uwsm"
             }
         ];
 
@@ -121,6 +130,7 @@ PagedProvider {
         case "font": return fontRows();
         case "weather": return weatherRows();
         case "language": return languageRows();
+        case "apps": return appsRows();
         }
         return [];
     }
@@ -487,6 +497,32 @@ PagedProvider {
         return list;
     }
 
+    // --- Aplicativos ---
+    // Which terminal runs terminal apps, nmtui and the launcher's ">" commands
+    // (services/Run.qml); only the installed ones are offered
+    function appsRows(): var {
+        const auto = Run.envTerminal.split("/").pop() && Run.installed.includes(Run.envTerminal.split("/").pop())
+            ? Run.envTerminal.split("/").pop() : (Run.installed[0] ?? "");
+        return [
+            {
+                key: "choice:terminal", type: "choice", style: "select", kind: "terminal", icon: "square-terminal",
+                title: I18n.t("Terminal"),
+                current: Run.pickedTerminal,
+                options: [{ value: "", label: I18n.t("Automático (%1)", auto || "—") }]
+                    .concat(Run.installed.map(t => ({ value: t, label: t })))
+            },
+            {
+                key: "note:terminal", type: "note",
+                title: I18n.t("Usado pelos apps de terminal, pelo nmtui (Wi-Fi) e pelos comandos > do launcher. Automático: o $TERMINAL, senão o primeiro instalado.")
+            },
+            {
+                key: "note:uwsm", type: "note",
+                title: Run.hasUwsm ? I18n.t("Os apps abrem pelo uwsm (cada um no seu escopo do systemd).")
+                                   : I18n.t("uwsm não encontrado: os apps abrem direto.")
+            }
+        ];
+    }
+
     // --- Idioma e hora ---
     function languageRows(): var {
         const list = [{ key: "label:language", type: "label", title: I18n.t("Idioma") }];
@@ -682,6 +718,7 @@ PagedProvider {
             return SystemTime.setTimezone(value);
         }
         // The bar on each monitor
+        if (kind === "terminal") return Preferences.setTerminal(value);
         if (kind === "barposition") {
             Preferences.setBarPosition(shownBarScreen, value);
             return;
