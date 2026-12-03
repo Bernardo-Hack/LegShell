@@ -42,6 +42,13 @@ Scope {
     // Preview panel (optional). The component receives "property var entry"
     // with the selected item.
     property Component preview: null
+    // Bar above the list while this section's tab is open (filters: the
+    // Notificações one). It gets "property var provider"; hidden while its
+    // "wanted" is false.
+    property Component listBar: null
+    // A key pressed while this section's tab is open, before the launcher's
+    // own: true = used (Notificações: Ctrl+G / Ctrl+F)
+    function handleKey(event): bool { return false; }
 
     // Key hint for this section (shown in the footer).
     // An item can bring its own with "hint" (e.g. a slider: "←→ adjust").

@@ -707,6 +707,11 @@ Escolher a mesma ação de novo (ou `Esc`) cancela.
 - **Críticas** (ex.: bateria acabando) não somem sozinhas.
 - **Não perturbe**: só as críticas viram popup. As outras vão direto pro
   histórico (o sino e a seção Notificações).
+- Na **seção Notificações** do launcher, um botão acima da lista **agrupa** o
+  histórico; cada clique (ou `Ctrl+G`) passa para o próximo modo: Nenhum →
+  **Horário** (de 15 em 15 min até 1 h, de hora em hora até 6 h, depois hoje, ontem, esta semana, mais antigas) → **App**
+  (um grupo por aplicativo, o mais recente primeiro). A escolha fica salva.
+  Na aba Todos, sem grupos: as 3 mais recentes.
 
 ### OSD
 

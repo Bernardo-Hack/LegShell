@@ -435,159 +435,179 @@ Scope {
                         // Posição → Tamanho e posição…, the line between the two halves);
                         // the preview gets the rest. (From the panel's width, not this
                         // row's: no loop through the layout)
-                        ListView {
-                            id: list
-
+                        ColumnLayout {
                             Layout.preferredWidth: Math.round((panel.width - Theme.spacing.md * 2 - resultsRow.spacing * 2 - 1)
                                                               * Preferences.launcherList / 100)
+                            Layout.maximumWidth: Layout.preferredWidth
                             Layout.fillHeight: true
-                            clip: true
-                            boundsBehavior: Flickable.StopAtBounds
+                            spacing: Theme.spacing.sm
 
-                            // objectProp "key": the ScriptModel recognizes "the same item"
-                            // between searches by its key (and doesn't recreate it needlessly).
-                            model: ScriptModel {
-                                values: window.results
-                                objectProp: "key"
+                            // The tab's own bar above the list (Provider.listBar:
+                            // Notificações' grouping and filter)
+                            // (hidden while it has nothing to show: its "wanted")
+                            Loader {
+                                id: listBar
+                                Layout.fillWidth: true
+                                readonly property Component bar: Launcher.tabProvider?.listBar ?? null
+                                active: bar !== null
+                                visible: active && (item?.wanted ?? true)
+                                sourceComponent: bar
+                                Binding { target: listBar.item; property: "provider"; value: Launcher.tabProvider; when: listBar.item !== null }
                             }
 
-                            // The cursor. Hidden while it's in the page (only ONE shows).
-                            highlight: Rectangle {
-                                opacity: Launcher.inPage ? 0 : 1
-                                Behavior on opacity { Anim { duration: Theme.anim.fast } }
-                                radius: Theme.radius.md
-                                color: Theme.colors.surfaceVariant
-                                border.width: 1
-                                border.color: Qt.alpha(Theme.colors.primary, 0.5)
-                            }
-                            highlightMoveDuration: Theme.anim.fast
-                            highlightResizeDuration: 0
+                            ListView {
+                                id: list
 
-                            delegate: Item {
-                                id: row
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                clip: true
+                                boundsBehavior: Flickable.StopAtBounds
 
-                                required property var modelData
-                                required property int index
-
-                                readonly property bool isHeader: modelData.header
-                                readonly property string iconSource: modelData.iconSource ?? ""
-
-                                width: ListView.view.width
-                                height: isHeader ? window.headerHeight : window.rowHeight
-
-                                // --- Section header ---
-                                RowLayout {
-                                    visible: row.isHeader
-                                    anchors { fill: parent; leftMargin: Theme.spacing.sm; topMargin: Theme.spacing.sm }
-                                    spacing: Theme.spacing.sm
-
-                                    Icon {
-                                        name: row.modelData.icon ?? ""
-                                        size: 12
-                                        color: Theme.colors.outline
-                                    }
-                                    BarText {
-                                        Layout.fillWidth: true
-                                        text: (row.modelData.title ?? "").toUpperCase()
-                                        font.pixelSize: Theme.font.size.small
-                                        font.letterSpacing: 1
-                                        color: Theme.colors.outline
-                                    }
+                                // objectProp "key": the ScriptModel recognizes "the same item"
+                                // between searches by its key (and doesn't recreate it needlessly).
+                                model: ScriptModel {
+                                    values: window.results
+                                    objectProp: "key"
                                 }
 
-                                // --- Item ---
-                                RowLayout {
-                                    visible: !row.isHeader
-                                    anchors { fill: parent; leftMargin: Theme.spacing.md; rightMargin: Theme.spacing.md }
-                                    spacing: Theme.spacing.md
+                                // The cursor. Hidden while it's in the page (only ONE shows).
+                                highlight: Rectangle {
+                                    opacity: Launcher.inPage ? 0 : 1
+                                    Behavior on opacity { Anim { duration: Theme.anim.fast } }
+                                    radius: Theme.radius.md
+                                    color: Theme.colors.surfaceVariant
+                                    border.width: 1
+                                    border.color: Qt.alpha(Theme.colors.primary, 0.5)
+                                }
+                                highlightMoveDuration: Theme.anim.fast
+                                highlightResizeDuration: 0
 
-                                    // Fixed 28×28: the layout must never squeeze it. A squeezed
-                                    // icon gets drawn at 1-2 px, and SVGs with filters (e.g.
-                                    // Btrfs Assistant's) then make Qt warn "requested buffer
-                                    // size is too big".
-                                    Item {
-                                        implicitWidth: 28
-                                        implicitHeight: 28
-                                        Layout.minimumWidth: 28
-                                        Layout.minimumHeight: 28
+                                delegate: Item {
+                                    id: row
 
-                                        IconImage {
-                                            anchors.centerIn: parent
-                                            implicitSize: 28
-                                            visible: row.iconSource !== ""
-                                            source: row.iconSource
-                                        }
-                                        // A character instead of an icon (emojis)
-                                        Text {
-                                            anchors.centerIn: parent
-                                            visible: text !== ""
-                                            text: row.modelData.glyph ?? ""
-                                            font.family: "Noto Color Emoji"
-                                            font.pixelSize: 22
-                                        }
+                                    required property var modelData
+                                    required property int index
+
+                                    readonly property bool isHeader: modelData.header
+                                    readonly property string iconSource: modelData.iconSource ?? ""
+
+                                    width: ListView.view.width
+                                    height: isHeader ? window.headerHeight : window.rowHeight
+
+                                    // --- Section header ---
+                                    RowLayout {
+                                        visible: row.isHeader
+                                        anchors { fill: parent; leftMargin: Theme.spacing.sm; topMargin: Theme.spacing.sm }
+                                        spacing: Theme.spacing.sm
+
                                         Icon {
-                                            anchors.centerIn: parent
-                                            visible: row.iconSource === "" && !row.modelData.glyph
                                             name: row.modelData.icon ?? ""
-                                            size: 20
-                                            color: Theme.colors.primary
-                                        }
-                                    }
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 0
-
-                                        BarText {
-                                            Layout.fillWidth: true
-                                            text: row.modelData.title ?? ""
-                                            // The item whose page has the cursor: its name in the accent color
-                                            color: Launcher.inPage && row.ListView.isCurrentItem ? Theme.colors.primary : Theme.colors.surfaceText
-                                            textFormat: Text.PlainText
-                                            elide: Text.ElideRight
-                                            maximumLineCount: 1
+                                            size: 12
+                                            color: Theme.colors.outline
                                         }
                                         BarText {
                                             Layout.fillWidth: true
-                                            visible: text !== ""
-                                            text: row.modelData.subtitle ?? ""
-                                            bold: false
-                                            elide: Text.ElideRight
+                                            text: (row.modelData.title ?? "").toUpperCase()
                                             font.pixelSize: Theme.font.size.small
-                                            color: Theme.colors.surfaceVariantText
+                                            font.letterSpacing: 1
+                                            color: Theme.colors.outline
                                         }
                                     }
-                                }
 
-                                MouseArea {
-                                    id: rowMouse
-                                    anchors.fill: parent
-                                    enabled: !row.isHeader
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    // Only follows the mouse when it REALLY moves (see Launcher.pointerMoved)
-                                    onPositionChanged: mouse => {
-                                        if (Launcher.pointerMoved(rowMouse, mouse.x, mouse.y)) {
+                                    // --- Item ---
+                                    RowLayout {
+                                        visible: !row.isHeader
+                                        anchors { fill: parent; leftMargin: Theme.spacing.md; rightMargin: Theme.spacing.md }
+                                        spacing: Theme.spacing.md
+
+                                        // Fixed 28×28: the layout must never squeeze it. A squeezed
+                                        // icon gets drawn at 1-2 px, and SVGs with filters (e.g.
+                                        // Btrfs Assistant's) then make Qt warn "requested buffer
+                                        // size is too big".
+                                        Item {
+                                            implicitWidth: 28
+                                            implicitHeight: 28
+                                            Layout.minimumWidth: 28
+                                            Layout.minimumHeight: 28
+
+                                            IconImage {
+                                                anchors.centerIn: parent
+                                                implicitSize: 28
+                                                visible: row.iconSource !== ""
+                                                source: row.iconSource
+                                            }
+                                            // A character instead of an icon (emojis)
+                                            Text {
+                                                anchors.centerIn: parent
+                                                visible: text !== ""
+                                                text: row.modelData.glyph ?? ""
+                                                font.family: "Noto Color Emoji"
+                                                font.pixelSize: 22
+                                            }
+                                            Icon {
+                                                anchors.centerIn: parent
+                                                visible: row.iconSource === "" && !row.modelData.glyph
+                                                name: row.modelData.icon ?? ""
+                                                size: 20
+                                                color: Theme.colors.primary
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 0
+
+                                            BarText {
+                                                Layout.fillWidth: true
+                                                text: row.modelData.title ?? ""
+                                                // The item whose page has the cursor: its name in the accent color
+                                                color: Launcher.inPage && row.ListView.isCurrentItem ? Theme.colors.primary : Theme.colors.surfaceText
+                                                textFormat: Text.PlainText
+                                                elide: Text.ElideRight
+                                                maximumLineCount: 1
+                                            }
+                                            BarText {
+                                                Layout.fillWidth: true
+                                                visible: text !== ""
+                                                text: row.modelData.subtitle ?? ""
+                                                bold: false
+                                                elide: Text.ElideRight
+                                                font.pixelSize: Theme.font.size.small
+                                                color: Theme.colors.surfaceVariantText
+                                            }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: rowMouse
+                                        anchors.fill: parent
+                                        enabled: !row.isHeader
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        // Only follows the mouse when it REALLY moves (see Launcher.pointerMoved)
+                                        onPositionChanged: mouse => {
+                                            if (Launcher.pointerMoved(rowMouse, mouse.x, mouse.y)) {
+                                                window.select(row.index);
+                                                Launcher.leavePage();
+                                                window.atTop = false;
+                                            }
+                                        }
+                                        onClicked: mouse => {
                                             window.select(row.index);
                                             Launcher.leavePage();
-                                            window.atTop = false;
+                                            Launcher.activate(row.modelData, mouse.modifiers & Qt.ShiftModifier);
                                         }
                                     }
-                                    onClicked: mouse => {
-                                        window.select(row.index);
-                                        Launcher.leavePage();
-                                        Launcher.activate(row.modelData, mouse.modifiers & Qt.ShiftModifier);
-                                    }
                                 }
-                            }
 
-                            // Nothing found
-                            BarText {
-                                anchors.centerIn: parent
-                                visible: list.count === 0
-                                text: I18n.t("Nada encontrado")
-                                bold: false
-                                color: Theme.colors.outline
+                                // Nothing found
+                                BarText {
+                                    anchors.centerIn: parent
+                                    visible: list.count === 0
+                                    text: I18n.t("Nada encontrado")
+                                    bold: false
+                                    color: Theme.colors.outline
+                                }
                             }
                         }
 
@@ -706,6 +726,8 @@ Scope {
                                         if (Launcher.inPage) Launcher.leavePage();
                                         else if (search.text !== "") search.text = "";
                                         else Launcher.close();
+                                    } else if (!Launcher.inPage && Launcher.tabProvider?.handleKey(event)) {
+                                        // the tab's own keys (Notificações: Ctrl+G / Ctrl+F)
                                     } else if (shift && !ctrl && horizontal) {
                                         // ⇧←/⇧→ switch sections (the text cursor still moves with Home/End and the mouse)
                                         Launcher.cycleFilter(step);

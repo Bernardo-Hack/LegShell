@@ -327,6 +327,13 @@ Singleton {
         return true;
     }
 
+    // How the launcher's Notificações list is grouped: "none" | "time" | "app"
+    // (its filter bar, or Ctrl+G there)
+    readonly property string notificationGroup: ["time", "app"].includes(adapter.notificationGroup) ? adapter.notificationGroup : "none"
+    function setNotificationGroup(value: string) {
+        if (["none", "time", "app"].includes(value)) adapter.notificationGroup = value;
+    }
+
     // Weather (services/Weather.qml): the city and the unit, in ONE property
     // ({ name, region, country, lat, lon, unit: "c" | "f" }, as JSON)
     readonly property var weather: {
@@ -394,6 +401,7 @@ Singleton {
             property string launcherSize: ""       // "1100x620", "" = default
             property string weather: ""            // JSON: see weatherPlace
             property string barScreens: ""         // JSON: see barScreens
+            property string notificationGroup: "none"
         }
     }
 
