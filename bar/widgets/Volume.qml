@@ -3,13 +3,18 @@ import QtQuick
 import qs.theme
 import qs.components
 import qs.services
+import qs.config
 
 // Volume of the default output.
 //   scroll = ±5%   |   click = mute   |   right click = pavucontrol
 BarItem {
-    // Off on this monitor (Configurações → Barra; the bar sets it). Not
-    // "visible": this widget also hides itself (below)
-    property bool shown: true
+
+    // Floating hint (BarWidget shows it with the mouse over the widget)
+    readonly property string tip: (Audio.muted ? I18n.t("Mudo") : I18n.t("Volume %1%", Audio.percent))
+        + (Audio.sinkName ? "\n" + Audio.sinkName : "")
+    // Only shown when it has something to show (the bar reads it:
+    // bar/BarWidget.qml)
+    readonly property bool wanted: Audio.ready
     icon: {
         if (Audio.muted || Audio.percent === 0) return "volume-x";
         if (Audio.percent < 34) return "volume";
@@ -19,8 +24,6 @@ BarItem {
     iconColor: Audio.muted ? Theme.colors.outline : Theme.colors.secondary
     text: `${Audio.percent}%`
     textColor: Audio.muted ? Theme.colors.outline : Theme.colors.surfaceText
-
-    visible: shown && Audio.ready
 
     onScrolled: steps => Audio.changeVolume(steps * 0.05)
     onClicked: mouse => {

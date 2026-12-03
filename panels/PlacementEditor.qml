@@ -72,8 +72,9 @@ Scope {
             // Spots it sticks to: the edges (clear of the bar), and the center
             // (no bar on this monitor: nothing to keep clear of)
             readonly property int barHeight: Preferences.barShown(screen?.name ?? "") ? Theme.bar.height : 0
-            readonly property int barTop: Preferences.barPosition === "top" ? barHeight : 0
-            readonly property int barBottom: Preferences.barPosition === "bottom" ? barHeight : 0
+            readonly property string barAt: Preferences.barPositionOf(screen?.name ?? "")
+            readonly property int barTop: barAt === "top" ? barHeight : 0
+            readonly property int barBottom: barAt === "bottom" ? barHeight : 0
             // (the notifications' own margins, from Theme.panels)
             readonly property int edgeX: Theme.panels.notificationMarginX
             readonly property int edgeY: Theme.panels.notificationMarginY

@@ -3,14 +3,12 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.theme
-import qs.components
-import qs.services
-import qs.bar.widgets
 
 // The bar: one window per monitor, with 3 sections (start, center, end).
-// At the top or the bottom of the screen (Preferences.barPosition).
-// Each monitor can go without it, and turn each widget off (Configurações →
-// Barra: Preferences.barShown / barWidget).
+// Each monitor's bar is its own (Configurações → Barra): shown or not
+// (Preferences.barShown), at the top or the bottom (barPositionOf), its
+// widgets in their order (barLayoutOf: one BarWidget each), each on or off
+// (barWidget).
 Scope {
     Variants {
         model: Quickshell.screens.filter(s => Preferences.barShown(s.name))
@@ -21,12 +19,8 @@ Scope {
             required property var modelData
             screen: modelData
 
-            readonly property bool atBottom: Preferences.barPosition === "bottom"
-
-            // Is this widget on, on this monitor? Widgets that also hide
-            // themselves (no player, empty tray...) take it as "shown"; the
-            // rest as "visible"
-            function on(widget: string): bool { return Preferences.barWidget(modelData.name, widget); }
+            // (read by the popups that hang from it: BarPopup, the tray's menu)
+            readonly property bool atBottom: Preferences.barPositionOf(modelData.name) === "bottom"
 
             anchors {
                 top: !atBottom
@@ -41,6 +35,9 @@ Scope {
             // below, because it can round only the corners away from the screen's edge.
             color: "transparent"
 
+            // The floating hint of this bar's widgets (components/Tooltip.qml)
+            BarTooltip { bar: window }
+
             Rectangle {
                 anchors.fill: parent
                 color: Theme.colors.panel
@@ -48,6 +45,19 @@ Scope {
                 topRightRadius: window.atBottom ? Theme.bar.radius : 0
                 bottomLeftRadius: window.atBottom ? 0 : Theme.bar.radius
                 bottomRightRadius: window.atBottom ? 0 : Theme.bar.radius
+            }
+
+            // The sections, in this monitor's order (barLayoutOf). Small icon
+            // widgets side by side share a capsule (groupable)
+            readonly property var groupable: ["keepawake", "notifications", "network", "volume"]
+            function chunks(section: string): var {
+                const out = [];
+                for (const w of Preferences.barLayoutOf(modelData.name)[section]) {
+                    const last = out[out.length - 1];
+                    if (groupable.includes(w) && last?.grouped) last.widgets.push(w);
+                    else out.push({ widgets: [w], grouped: groupable.includes(w) });
+                }
+                return out;
             }
 
             // Left
@@ -59,14 +69,16 @@ Scope {
                 }
                 spacing: Theme.spacing.md
 
-                SystemStats { visible: window.on("stats") }
-
-                Workspaces {
-                    visible: window.on("workspaces")
-                    screen: window.screen
+                Repeater {
+                    model: window.chunks("left")
+                    BarChunk {
+                        required property var modelData
+                        widgets: modelData.widgets
+                        grouped: modelData.grouped
+                        screen: window.screen
+                        visible: wanted
+                    }
                 }
-
-                ActiveWindow { shown: window.on("window") }
             }
 
             // Center
@@ -74,17 +86,16 @@ Scope {
                 anchors.centerIn: parent
                 spacing: Theme.spacing.md
 
-                Date { visible: window.on("date") }
-
-                // Launcher
-                IconButton {
-                    visible: window.on("launcher")
-                    icon: "layout-grid"
-                    iconColor: Theme.colors.secondary
-                    onClicked: Launcher.toggle()
+                Repeater {
+                    model: window.chunks("center")
+                    BarChunk {
+                        required property var modelData
+                        widgets: modelData.widgets
+                        grouped: modelData.grouped
+                        screen: window.screen
+                        visible: wanted
+                    }
                 }
-
-                Clock { visible: window.on("clock") }
             }
 
             // Right
@@ -96,36 +107,15 @@ Scope {
                 }
                 spacing: Theme.spacing.md
 
-                PrivacyIndicator { shown: window.on("privacy") }
-
-                MediaPlayer { shown: window.on("media") }
-
-                Tray { shown: window.on("tray") }
-
-                // Notifications, Network + Volume close together, as a group
-                Capsule {
-                    // Gone with all of them off. (From the settings, not from
-                    // the items' "visible": inside a hidden capsule they all
-                    // read false, and it would never come back)
-                    visible: window.on("notifications") || window.on("network") || window.on("volume")
-                        || (window.on("keepawake") && Idle.keepAwake)
-                    padding: Theme.spacing.xs
-                    spacing: 0
-
-                    KeepAwake { shown: window.on("keepawake") }
-
-                    NotificationBell { visible: window.on("notifications") }
-
-                    NetworkIndicator { visible: window.on("network") }
-
-                    Volume { shown: window.on("volume") }
-                }
-
-                IconButton {
-                    visible: window.on("power")
-                    icon: "power"
-                    iconColor: Theme.colors.error
-                    onClicked: Session.toggleMenu()
+                Repeater {
+                    model: window.chunks("right")
+                    BarChunk {
+                        required property var modelData
+                        widgets: modelData.widgets
+                        grouped: modelData.grouped
+                        screen: window.screen
+                        visible: wanted
+                    }
                 }
             }
         }

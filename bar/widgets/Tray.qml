@@ -11,11 +11,10 @@ import qs.components
 Capsule {
     id: root
 
-    // Off on this monitor (Configurações → Barra; the bar sets it). Not
-    // "visible": this widget also hides itself (below)
-    property bool shown: true
+    // Only shown when it has something to show (the bar reads it:
+    // bar/BarWidget.qml)
+    readonly property bool wanted: SystemTray.items.values.length > 0
 
-    visible: shown && SystemTray.items.values.length > 0
     padding: Theme.spacing.xs
     spacing: 0
 
@@ -23,7 +22,7 @@ Capsule {
     // the icons: it opens under (bar at the bottom: above) the one that was right-clicked.
     PopupMenu {
         id: popup
-        upward: Preferences.barPosition === "bottom"
+        upward: root.QsWindow.window?.atBottom ?? false   // (this monitor's bar: Bar.qml)
     }
 
     Repeater {
@@ -64,6 +63,12 @@ Capsule {
                 }
 
                 onWheel: wheel => trayItem.modelData.scroll(wheel.angleDelta.y, false)
+
+                // Floating hint: what the app calls itself
+                BarTip {
+                    anchor: trayItem
+                    text: trayItem.modelData.tooltipTitle || trayItem.modelData.title || trayItem.modelData.id
+                }
             }
         }
     }

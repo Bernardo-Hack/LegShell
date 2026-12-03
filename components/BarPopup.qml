@@ -19,7 +19,8 @@ import qs.components
 AnchoredPopup {
     id: root
 
-    upward: Preferences.barPosition === "bottom"
+    // Opens away from its bar's edge (each monitor's bar has its own: Bar.qml's atBottom)
+    upward: anchorItem?.QsWindow.window?.atBottom ?? false
 
     // The content goes in here (replaces AnchoredPopup's: it's sized from this)
     default property alias content: body.data

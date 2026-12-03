@@ -63,9 +63,11 @@ Provider {
 
     // ===== Option cursor (choice rows, segmented or tiles) =====
     // Which option ⏎ would apply. Starts on the current value.
+    // Other rows can have one too (optionCursor: true, with "options"): ⏎
+    // then goes to useRow, which reads focusOption (Barra: the widgets)
     property int focusOption: -1
     function hasOptions(row): bool {
-        return row?.type === "choice" && row.style !== "select";
+        return (row?.type === "choice" && row.style !== "select") || row?.optionCursor === true;
     }
     function resetOption(row) {
         focusOption = hasOptions(row) ? Math.max(0, row.options.findIndex(o => o.value === row.current)) : -1;
@@ -85,6 +87,13 @@ Provider {
         return { row: side, option: step > 0 ? 0 : other.options.length - 1 };
     }
 
+    // ===== Holding something =====
+    // A control can take the arrow keys for a while (Barra: a widget picked up
+    // to move it): ←/→ and ↑/↓ then go to moveHeld(row, dx, dy), not to the
+    // cursor. The subclass sets it and lets go of it.
+    property bool holding: false
+    function moveHeld(row, dx: int, dy: int) {}
+
     // ===== Launcher hooks for the cursor =====
     function hasPage(item): bool {
         return rowsOf(item.kind).some(r => focusable(r));
@@ -97,6 +106,7 @@ Provider {
     }
     // ←/→ (step) does something here (else ← goes back to the list)
     function canAdjust(item, step: int): bool {
+        if (holding) return true;
         const list = rowsOf(item.kind);
         return adjustable(list[focusRow]) || optionStep(list, step) !== null;
     }
@@ -111,6 +121,7 @@ Provider {
 
     // ↑/↓ inside the page
     function navigate(item, step: int) {
+        if (holding) return moveHeld(focusedRow(item), 0, step);
         const list = rowsOf(item.kind);
         const n = list.length;
         let i = focusRow;
@@ -158,7 +169,7 @@ Provider {
             inputRequested(row.key);
             return true;
         }
-        if (hasOptions(row)) {
+        if (row?.type === "choice" && hasOptions(row)) {
             const option = row.options[focusOption];
             if (option && option.value !== row.current) setChoice(row.kind, option.value);
             return true;
@@ -166,6 +177,7 @@ Provider {
         return useRow(row, alt);
     }
     function adjust(item, step: int) {
+        if (holding) return moveHeld(focusedRow(item), step, 0);
         const list = rowsOf(item.kind);
         const to = optionStep(list, step);
         if (to) {

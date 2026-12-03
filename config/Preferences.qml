@@ -111,7 +111,8 @@ Singleton {
     }
 
     // Where the panels sit on screen (Configurações → Posição):
-    //   bar            "top" | "bottom"
+    //   bar            "top" | "bottom" (the default: each monitor can have its
+    //                  own, barPositionOf)
     //   notifications  "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "custom"
     //   osd            "top" | "center" | "bottom" | "custom"
     //   launcher       "center" | "top" | "custom"
@@ -181,18 +182,24 @@ Singleton {
         return true;
     }
 
-    // ===== The bar on each monitor =====
-    // Which monitors show it, and which of its widgets each one shows
-    // (Configurações → Barra). By the monitor's connector name (screen.name:
-    // "DP-3", "HDMI-A-1"). A monitor not listed shows the bar with everything:
-    // only what was turned off is stored, so a new monitor starts complete.
-    // ONE property (JSON) for it all: { "DP-3": { hidden: true, off: ["tray"] } }
-    readonly property var barWidgets: [
-        "stats", "workspaces", "window",                  // left
-        "date", "launcher", "clock",                      // center
-        "privacy", "media", "tray", "keepawake",          // right
-        "notifications", "network", "volume", "power"
-    ]
+    // ===== The bar, on each monitor =====
+    // Each monitor's bar is its own (Configurações → Barra), by the monitor's
+    // connector name (screen.name: "DP-3", "HDMI-A-1"):
+    //   shown or not          barShown(screen)
+    //   top or bottom         barPositionOf(screen) (not set: barPosition)
+    //   its widgets' order    barLayoutOf(screen): { left: [...], center: [...], right: [...] }
+    //   which ones are on     barWidget(screen, widget)
+    // Only what differs from the default is stored, so a new monitor starts
+    // with the whole bar. ONE property (JSON) for it all:
+    //   { "DP-3": { hidden: true, position: "bottom", off: ["tray"], layout: {...} } }
+    readonly property var barSectionNames: ["left", "center", "right"]
+    readonly property var defaultBarLayout: ({
+        left: ["stats", "workspaces", "window"],
+        center: ["date", "launcher", "clock"],
+        right: ["privacy", "media", "tray", "keepawake", "notifications", "network", "volume", "power"]
+    })
+    readonly property var barWidgets: [].concat(...barSectionNames.map(s => defaultBarLayout[s]))   // (no flatMap in QML)
+
     readonly property var barScreens: {
         try {
             return adapter.barScreens ? JSON.parse(adapter.barScreens) : {};
@@ -200,13 +207,39 @@ Singleton {
             return {};
         }
     }
+
     function barShown(screen: string): bool { return !barScreens[screen]?.hidden; }
     function barWidget(screen: string, widget: string): bool {
         return !(barScreens[screen]?.off ?? []).includes(widget);
     }
+    function barPositionOf(screen: string): string {
+        const pos = barScreens[screen]?.position;
+        return positionOptions.bar.includes(pos) ? pos : barPosition;
+    }
+
+    // The saved order, cleaned: unknown names out, each widget once, and a
+    // widget missing from it (a new one) back in its default section, at the end
+    function barLayoutOf(screen: string): var {
+        const saved = barScreens[screen]?.layout ?? {};
+        const seen = new Set();
+        const out = {};
+        for (const sec of barSectionNames) {
+            const list = Array.isArray(saved[sec]) ? saved[sec] : defaultBarLayout[sec];
+            out[sec] = list.filter(w => barWidgets.includes(w) && !seen.has(w) && seen.add(w));
+        }
+        for (const sec of barSectionNames)
+            for (const w of defaultBarLayout[sec]) if (!seen.has(w)) out[sec].push(w);
+        return out;
+    }
+    function barLayoutIsDefault(screen: string): bool { return !barScreens[screen]?.layout; }
 
     function setBarShown(screen: string, shown: bool) {
         editBarScreen(screen, s => s.hidden = !shown);
+    }
+    function setBarPosition(screen: string, position: string): bool {
+        if (!positionOptions.bar.includes(position)) return false;
+        editBarScreen(screen, s => s.position = position);
+        return true;
     }
     function setBarWidget(screen: string, widget: string, on: bool): bool {
         if (!barWidgets.includes(widget)) return false;
@@ -216,16 +249,53 @@ Singleton {
         });
         return true;
     }
-    // Changes one monitor's entry; an entry back to "everything on" is dropped
+    // Puts a widget in a section at a position (counted without the widget
+    // itself: the list as it is once it's taken out)
+    function moveBarWidget(screen: string, widget: string, section: string, index: int): bool {
+        if (!barWidgets.includes(widget) || !barSectionNames.includes(section)) return false;
+        const layout = barLayoutOf(screen);
+        const out = {};
+        for (const sec of barSectionNames) out[sec] = layout[sec].filter(w => w !== widget);
+        out[section].splice(Math.max(0, Math.min(index, out[section].length)), 0, widget);
+        editBarScreen(screen, s => s.layout = out);
+        return true;
+    }
+    function resetBarLayout(screen: string) {
+        editBarScreen(screen, s => delete s.layout);
+    }
+    // This monitor's order and widgets (on / off) on the others too
+    function copyBarLayout(screen: string) {
+        const from = barScreens[screen] ?? {};
+        const all = Object.assign({}, barScreens);
+        for (const s of Quickshell.screens) {
+            if (s.name === screen) continue;
+            const entry = Object.assign({}, all[s.name] ?? {});
+            entry.layout = from.layout;
+            entry.off = from.off;
+            all[s.name] = entry;
+        }
+        saveBarScreens(all);
+    }
+
+    // Changes one monitor's entry (a copy), then saves
     function editBarScreen(screen: string, change) {
         if (!screen) return;
         const all = Object.assign({}, barScreens);
-        const entry = Object.assign({}, all[screen] ?? {});
-        change(entry);
-        if (!entry.hidden) delete entry.hidden;
-        if (!entry.off?.length) delete entry.off;
-        if (Object.keys(entry).length) all[screen] = entry;
-        else delete all[screen];
+        all[screen] = Object.assign({}, all[screen] ?? {});
+        change(all[screen]);
+        saveBarScreens(all);
+    }
+    // What's the default isn't kept; a monitor back to all-default is dropped
+    function saveBarScreens(all) {
+        for (const name of Object.keys(all)) {
+            const e = all[name];
+            if (!e.hidden) delete e.hidden;
+            if (!e.off?.length) delete e.off;
+            if (!positionOptions.bar.includes(e.position) || e.position === barPosition) delete e.position;
+            if (!e.layout || barSectionNames.every(sec => (e.layout[sec] ?? []).join() === defaultBarLayout[sec].join()))
+                delete e.layout;
+            if (Object.keys(e).length === 0) delete all[name];
+        }
         adapter.barScreens = Object.keys(all).length ? JSON.stringify(all) : "";
     }
 
@@ -331,7 +401,9 @@ Singleton {
     //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens
     //                         | setPosition notifications top-right | setCustomPosition osd 800 120
     //                         | setLauncherSize 1100 600 | setLauncherList 45
-    //                         | setBarShown DP-3 false | setBarWidget DP-3 tray false | get
+    //                         | setBarShown DP-3 false | setBarPosition DP-3 bottom
+    //                         | setBarWidget DP-3 tray false | moveBarWidget DP-3 clock left 0
+    //                         | resetBarLayout DP-3 | get
     IpcHandler {
         target: "preferences"
 
@@ -407,11 +479,24 @@ Singleton {
             if (!root.setBarWidget(screen, widget, on)) return `unknown widget "${widget}". Valid: ${root.barWidgets.join(", ")}`;
             return "ok";
         }
+        function setBarPosition(screen: string, position: string): string {
+            if (!Quickshell.screens.some(s => s.name === screen)) return `no monitor "${screen}". Valid: ${Quickshell.screens.map(s => s.name).join(", ")}`;
+            if (!root.setBarPosition(screen, position)) return `position must be one of ${root.positionOptions.bar.join(", ")}`;
+            return "ok";
+        }
+        // Section: left | center | right; index: position in it (0 = first)
+        function moveBarWidget(screen: string, widget: string, section: string, index: int): string {
+            if (!Quickshell.screens.some(s => s.name === screen)) return `no monitor "${screen}". Valid: ${Quickshell.screens.map(s => s.name).join(", ")}`;
+            if (!root.moveBarWidget(screen, widget, section, index))
+                return `widget must be one of ${root.barWidgets.join(", ")}; section one of ${root.barSectionNames.join(", ")}`;
+            return "ok";
+        }
+        function resetBarLayout(screen: string): void { root.resetBarLayout(screen); }
         function listFonts(): string {
             return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
         }
         function get(): string {
-            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%, barScreens: ${adapter.barScreens || "all"}`;
+            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%, barScreens: ${adapter.barScreens || "all default"}`;
         }
     }
 }

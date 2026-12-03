@@ -14,6 +14,7 @@ import qs.components
 //     too — that one must not open it again
 //   - the keyboard: keyPressed(event) for each key (the grab gives the window
 //     the keyboard)
+// No floating hints (Tooltip) while it's open.
 // The content goes inside the card; place and size the card with cardX /
 // cardY / cardWidth / cardHeight.
 PopupWindow {
@@ -52,6 +53,7 @@ PopupWindow {
 
     visible: false
     color: "transparent"
+    Component.onDestruction: Tooltip.popupOpened(root, false)
 
     // A click anywhere outside closes it. The grab only takes once the popup's
     // surface exists: turned on in the same step as "visible", Hyprland gets
@@ -62,6 +64,7 @@ PopupWindow {
         onCleared: if (root.visible) root.close()
     }
     onVisibleChanged: {
+        Tooltip.popupOpened(root, visible);
         if (visible) {
             opening.restart();
             Qt.callLater(() => grab.active = root.visible);

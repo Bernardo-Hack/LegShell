@@ -2,11 +2,21 @@ import QtQuick
 import qs.theme
 import qs.components
 import qs.services
+import qs.config
 
 // Capsule with CPU usage, GPU usage and used RAM.
 // Values turn red when they go over the limit.
 Capsule {
     id: root
+
+    // Floating hint (BarWidget shows it with the mouse over the widget)
+    readonly property string tip: [
+        I18n.t("Processador: %1%", Math.round(SysInfo.cpuUsage * 100)) + (SysInfo.cpuTemp > 0 ? ` · ${Math.round(SysInfo.cpuTemp)} °C` : ""),
+        SysInfo.hasGpu ? I18n.t("Placa de vídeo: %1%", Math.round(SysInfo.gpuUsage * 100)) : "",
+        I18n.t("Memória: %1 de %2 GiB", gib(SysInfo.memUsed), gib(SysInfo.memTotal))
+    ].filter(t => t).join("\n")
+    // 16.4 → "16,4" in Portuguese
+    function gib(value: real): string { return value.toLocaleString(Qt.locale(I18n.locale), "f", 1); }
 
     spacing: Theme.spacing.md
 

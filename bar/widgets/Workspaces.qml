@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import QtQuick
 import qs.theme
 import qs.components
+import qs.config
 
 // Hyprland workspaces that belong to THIS bar's monitor.
 //   - long pill = active workspace on the monitor
@@ -101,6 +102,17 @@ Capsule {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.go(pill.modelData)
+
+                // Floating hint: which one, and how many windows
+                BarTip {
+                    anchor: pill
+                    text: {
+                        const ws = pill.modelData;
+                        const n = ws.toplevels.values.length;
+                        return [ws.id > 0 ? I18n.t("Área de trabalho %1", ws.id) : ws.name,
+                                n === 0 ? I18n.t("vazia") : n === 1 ? I18n.t("1 janela") : I18n.t("%1 janelas", n)].join(" · ");
+                    }
+                }
             }
         }
     }

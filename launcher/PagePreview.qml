@@ -105,7 +105,8 @@ ColumnLayout {
                         meters: metersRow,
                         audio: audioRow,
                         brightness: brightnessRow,
-                        action: actionRow
+                        action: actionRow,
+                        barorder: barOrderRow
                     })[modelData.type] ?? null
 
                     // Hand the row data (and the provider) to the loaded row
@@ -135,6 +136,7 @@ ColumnLayout {
     Component { id: choiceRow; ChoiceRow {} }
     Component { id: selectRow; SelectRow {} }
     Component { id: tilesRow; TilesRow {} }
+    Component { id: barOrderRow; BarOrderRow {} }
     Component { id: paletteRow; PaletteRow {} }
     Component { id: wallpaperRow; WallpaperRow {} }
     Component { id: fontRow; FontRow {} }

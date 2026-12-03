@@ -247,8 +247,8 @@ Scope {
 
                 // Centered / near the top (clear of the bar) / where it was dragged to
                 readonly property var custom: Preferences.launcherPosition === "custom" ? Preferences.customPosition("launcher") : null
-                readonly property int barTop: Preferences.barPosition === "top" && Preferences.barShown(window.screen?.name ?? "")
-                    ? Theme.bar.height : 0
+                readonly property int barTop: Preferences.barShown(window.screen?.name ?? "")
+                    && Preferences.barPositionOf(window.screen?.name ?? "") === "top" ? Theme.bar.height : 0
                 x: custom ? window.clamp(custom.x, 0, window.width - width) : Math.round((window.width - width) / 2)
                 y: custom ? window.clamp(custom.y, 0, window.height - height)
                     : Preferences.launcherPosition === "top" ? barTop + Theme.panels.launcherTopOffset
