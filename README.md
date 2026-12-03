@@ -545,7 +545,8 @@ como não tem volta, ele pede um segundo clique em até 3 segundos.
 Existe **um cursor só**: ele está na lista **ou** num controle da página, nunca
 nos dois (o item da lista cuja página tem o cursor fica com o nome colorido).
 O mouse move o mesmo cursor: passar por cima de um item ou de um controle leva o
-cursor até ele.
+cursor até ele. Ao abrir o launcher, o **ponteiro do mouse fica escondido** (e
+não mexe no cursor) até você mexer o mouse.
 
 O mouse também funciona: clicar num item = `Enter`, `Shift`+clique = `Shift+Enter`,
 clicar fora fecha. Na seção Notificações, a prévia tem os botões **Não perturbe**

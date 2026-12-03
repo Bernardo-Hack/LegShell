@@ -221,6 +221,28 @@ Scope {
                 }
             }
 
+            // ===== The mouse pointer, hidden while it doesn't move =====
+            // Opened from the keyboard, the pointer would sit over the list:
+            // rows scrolling under it would take the hover. So it starts
+            // hidden, with this on top of everything (nothing under it gets
+            // the hover); the first REAL move brings it back and this goes
+            // away. (Clicks go through it: it takes no buttons.)
+            MouseArea {
+                id: pointerHider
+                property var first: null   // where the pointer was when it got here
+                anchors.fill: parent
+                z: 1000
+                visible: true
+                acceptedButtons: Qt.NoButton
+                hoverEnabled: true
+                cursorShape: Qt.BlankCursor
+                // Arriving (the window opening under it) isn't moving
+                onPositionChanged: mouse => {
+                    if (first === null) first = Qt.point(mouse.x, mouse.y);
+                    else if (mouse.x !== first.x || mouse.y !== first.y) visible = false;
+                }
+            }
+
             // ===== Panel =====
             Rectangle {
                 id: panel
