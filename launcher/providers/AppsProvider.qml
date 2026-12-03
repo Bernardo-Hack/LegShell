@@ -3,6 +3,7 @@ import Quickshell.Io
 import QtQuick
 import qs.launcher
 import qs.config
+import qs.services
 
 // "Apps" section: the installed .desktop files. Remembers which ones you open most.
 Provider {
