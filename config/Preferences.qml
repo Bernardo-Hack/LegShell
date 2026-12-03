@@ -181,6 +181,54 @@ Singleton {
         return true;
     }
 
+    // ===== The bar on each monitor =====
+    // Which monitors show it, and which of its widgets each one shows
+    // (Configurações → Barra). By the monitor's connector name (screen.name:
+    // "DP-3", "HDMI-A-1"). A monitor not listed shows the bar with everything:
+    // only what was turned off is stored, so a new monitor starts complete.
+    // ONE property (JSON) for it all: { "DP-3": { hidden: true, off: ["tray"] } }
+    readonly property var barWidgets: [
+        "stats", "workspaces", "window",                  // left
+        "date", "launcher", "clock",                      // center
+        "privacy", "media", "tray", "keepawake",          // right
+        "notifications", "network", "volume", "power"
+    ]
+    readonly property var barScreens: {
+        try {
+            return adapter.barScreens ? JSON.parse(adapter.barScreens) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+    function barShown(screen: string): bool { return !barScreens[screen]?.hidden; }
+    function barWidget(screen: string, widget: string): bool {
+        return !(barScreens[screen]?.off ?? []).includes(widget);
+    }
+
+    function setBarShown(screen: string, shown: bool) {
+        editBarScreen(screen, s => s.hidden = !shown);
+    }
+    function setBarWidget(screen: string, widget: string, on: bool): bool {
+        if (!barWidgets.includes(widget)) return false;
+        editBarScreen(screen, s => {
+            const off = (s.off ?? []).filter(w => w !== widget);
+            s.off = on ? off : off.concat([widget]);
+        });
+        return true;
+    }
+    // Changes one monitor's entry; an entry back to "everything on" is dropped
+    function editBarScreen(screen: string, change) {
+        if (!screen) return;
+        const all = Object.assign({}, barScreens);
+        const entry = Object.assign({}, all[screen] ?? {});
+        change(entry);
+        if (!entry.hidden) delete entry.hidden;
+        if (!entry.off?.length) delete entry.off;
+        if (Object.keys(entry).length) all[screen] = entry;
+        else delete all[screen];
+        adapter.barScreens = Object.keys(all).length ? JSON.stringify(all) : "";
+    }
+
     // Launcher size, FIXED (it doesn't follow its content: growing and shrinking
     // under the mouse got in the way). Stored as "1100x620"; 0 / "" = the default,
     // which AppLauncher works out from the text size. Kept inside the screen.
@@ -275,13 +323,15 @@ Singleton {
             property string launcherPosition: "center"
             property string launcherSize: ""       // "1100x620", "" = default
             property string weather: ""            // JSON: see weatherPlace
+            property string barScreens: ""         // JSON: see barScreens
         }
     }
 
     // qs ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setFont "Open Sans"
     //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens
     //                         | setPosition notifications top-right | setCustomPosition osd 800 120
-    //                         | setLauncherSize 1100 600 | setLauncherList 45 | get
+    //                         | setLauncherSize 1100 600 | setLauncherList 45
+    //                         | setBarShown DP-3 false | setBarWidget DP-3 tray false | get
     IpcHandler {
         target: "preferences"
 
@@ -346,11 +396,22 @@ Singleton {
                 return `percent must be ${root.minLauncherList}–${root.maxLauncherList} (default ${root.defaultLauncherList})`;
             return "ok";
         }
-                function listFonts(): string {
+        // The bar on one monitor (by its name: hyprctl monitors)
+        function setBarShown(screen: string, shown: bool): string {
+            if (!Quickshell.screens.some(s => s.name === screen)) return `no monitor "${screen}". Valid: ${Quickshell.screens.map(s => s.name).join(", ")}`;
+            root.setBarShown(screen, shown);
+            return "ok";
+        }
+        function setBarWidget(screen: string, widget: string, on: bool): string {
+            if (!Quickshell.screens.some(s => s.name === screen)) return `no monitor "${screen}". Valid: ${Quickshell.screens.map(s => s.name).join(", ")}`;
+            if (!root.setBarWidget(screen, widget, on)) return `unknown widget "${widget}". Valid: ${root.barWidgets.join(", ")}`;
+            return "ok";
+        }
+        function listFonts(): string {
             return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
         }
         function get(): string {
-            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%`;
+            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%, barScreens: ${adapter.barScreens || "all"}`;
         }
     }
 }

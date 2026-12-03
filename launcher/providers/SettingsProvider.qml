@@ -11,8 +11,10 @@ import "../../config/TimeUtil.js" as TimeUtil
 // language: services/SystemTime.qml).
 //   Aparência  colors (palette / wallpaper, dark / light / automatic, matugen
 //              style), rounded corners, transparency, and the palette list
-//   Posição    where the bar, the notifications and the OSD sit (presets, or
-//              dragged anywhere: services/Placement.qml)
+//   Barra      where it sits; which monitors show it, and which widgets
+//              each one shows
+//   Posição    where the notifications, the OSD and the launcher sit
+//              (presets, or dragged anywhere: services/Placement.qml)
 //   Wallpaper  pick an image from Preferences.wallpaperDir
 //   Fonte      font of the bar and panels
 //   Clima      the city for the clock panel's weather (Open-Meteo), °C / °F
@@ -51,13 +53,21 @@ PagedProvider {
                     + "cantos arredondados raio radius corners transparencia transparency " + ColorScheme.palettes.join(" ")
             },
             {
+                key: "settings:bar",
+                kind: "bar",
+                title: I18n.t("Barra"),
+                subtitle: positionLabel("bar", Preferences.barPosition) + " · " + barScreensText(),
+                icon: Preferences.barPosition === "bottom" ? "panel-bottom" : "panel-top",
+                words: "barra bar topbar painel panel monitor monitores tela telas screens widgets itens icones mostrar ocultar esconder show hide posicao cima baixo position top bottom"
+            },
+            {
                 key: "settings:position",
                 kind: "position",
                 title: I18n.t("Posição"),
-                subtitle: I18n.t("Barra") + " " + positionLabel("bar", Preferences.barPosition).toLowerCase()
-                    + " · " + I18n.t("Notificações") + " " + positionLabel("notifications", Preferences.notificationPosition).toLowerCase(),
+                subtitle: I18n.t("Notificações") + " " + positionLabel("notifications", Preferences.notificationPosition).toLowerCase()
+                    + " · " + I18n.t("Launcher") + " " + positionLabel("launcher", Preferences.launcherPosition).toLowerCase(),
                 icon: "layout-dashboard",
-                words: "posicao lugar painel paineis barra bar notificacoes notifications osd volume canto topo base cima baixo position panels launcher tamanho largura altura size"
+                words: "posicao lugar painel paineis notificacoes notifications osd volume canto topo base cima baixo position panels launcher tamanho largura altura size"
             },
             {
                 key: "settings:wallpaper",
@@ -105,6 +115,7 @@ PagedProvider {
     function rows(kind: string): var {
         switch (kind) {
         case "appearance": return themeRows();
+        case "bar": return barRows();
         case "position": return positionRows();
         case "wallpaper": return wallpaperRows();
         case "font": return fontRows();
@@ -115,16 +126,114 @@ PagedProvider {
     }
 
 
+    // --- Barra ---
+    // Where it sits; on which monitors; which widgets each monitor shows
+    // (Preferences.barShown / barWidget; bar/Bar.qml)
+
+    // The bar's widgets, as its 3 sections show them (keys: Preferences.barWidgets)
+    readonly property var barSections: [
+        { key: "left", title: I18n.t("Esquerda"), icon: "align-left", widgets: [
+            { key: "stats", label: I18n.t("Uso do sistema") },
+            { key: "workspaces", label: I18n.t("Áreas de trabalho") },
+            { key: "window", label: I18n.t("Janela ativa") }
+        ] },
+        { key: "center", title: I18n.t("Centro"), icon: "align-center", widgets: [
+            { key: "date", label: I18n.t("Data") },
+            { key: "launcher", label: I18n.t("Launcher") },
+            { key: "clock", label: I18n.t("Relógio") }
+        ] },
+        { key: "right", title: I18n.t("Direita"), icon: "align-right", widgets: [
+            { key: "privacy", label: I18n.t("Privacidade") },
+            { key: "media", label: I18n.t("Mídia") },
+            { key: "tray", label: I18n.t("Bandeja") },
+            { key: "keepawake", label: I18n.t("Manter acordado") },
+            { key: "notifications", label: I18n.t("Notificações") },
+            { key: "network", label: I18n.t("Rede") },
+            { key: "volume", label: I18n.t("Volume") },
+            { key: "power", label: I18n.t("Energia") }
+        ] }
+    ]
+
+    // The monitor whose widgets the page shows (picked in its "Monitor"
+    // choice). "" = the focused one
+    property string barScreen: ""
+    readonly property string shownBarScreen: Quickshell.screens.some(s => s.name === barScreen) ? barScreen
+        : (Screens.focused?.name ?? "")
+
+    // "DP-3 · LG ULTRAGEAR (atual)": the focused one marked (two of the same
+    // model can't be told apart by name)
+    function screenLabel(screen): string {
+        return [screen.name, screen.model].filter(s => s).join(" · ")
+            + (screen === Screens.focused ? " " + I18n.t("(atual)") : "");
+    }
+
+    // "em todos os monitores" / "em 1 de 2 monitores"
+    function barScreensText(): string {
+        const all = Quickshell.screens;
+        const shown = all.filter(s => Preferences.barShown(s.name)).length;
+        return shown === all.length ? I18n.t("em todos os monitores")
+            : I18n.t("em %1 de %2 monitores", shown, all.length);
+    }
+
+    function barRows(): var {
+        const screens = Quickshell.screens;
+        const name = shownBarScreen;
+        const list = [
+            positionSelect("bar", Preferences.barPosition === "bottom" ? "panel-bottom" : "panel-top",
+                           I18n.t("Posição"), Preferences.barPosition),
+            { key: "label:barscreens", type: "label", title: I18n.t("Monitores") }
+        ];
+        for (const s of screens) list.push({
+            key: "barscreen:" + s.name, type: "choice", kind: "barscreen:" + s.name,
+            icon: Preferences.barShown(s.name) ? "monitor" : "monitor-off",
+            title: screenLabel(s),
+            current: Preferences.barShown(s.name) ? "show" : "hide",
+            options: [{ value: "show", label: I18n.t("Mostrar") }, { value: "hide", label: I18n.t("Ocultar") }]
+        });
+        if (!screens.some(s => Preferences.barShown(s.name))) list.push({
+            key: "note:nobar", type: "note",
+            title: I18n.t("Sem barra em nenhum monitor. Os atalhos continuam valendo: Super+Espaço abre o launcher.")
+        });
+
+        list.push({ key: "label:barwidgets", type: "label", title: I18n.t("Widgets") });
+        // Several monitors: which one's widgets
+        if (screens.length > 1) list.push({
+            key: "choice:barwidgetscreen", type: "choice", kind: "barwidgetscreen", icon: "monitor",
+            title: I18n.t("Monitor"),
+            current: name,
+            options: screens.map(s => ({ value: s.name, label: s.name }))
+        });
+        if (!Preferences.barShown(name)) list.push({
+            key: "note:barhidden", type: "note",
+            title: I18n.t("A barra está oculta neste monitor: os widgets valem quando ela voltar.")
+        });
+        // On/off pills: "on" instead of "current" (several can be on); ⏎ flips
+        // the one under the cursor
+        for (const sec of barSections) list.push({
+            key: "barwidgets:" + sec.key, type: "choice", kind: "barwidget",
+            icon: sec.icon, title: sec.title,
+            options: sec.widgets.map(w => ({ value: w.key, label: w.label, on: Preferences.barWidget(name, w.key) }))
+        });
+        list.push({
+            key: "note:barwidgets", type: "note",
+            title: I18n.t("⏎ liga ou desliga o widget sob o cursor. Mídia, bandeja, privacidade e manter acordado só aparecem quando têm o que mostrar.")
+        });
+        return list;
+    }
+
     // --- Posição ---
     // A "select" per panel (one line each; ⏎ opens the list)
-    function positionRows(): var {
-        const select = (panel, icon, title, current) => ({
+    function positionSelect(panel: string, icon: string, title: string, current: string): var {
+        return {
             key: "position:" + panel, type: "choice", style: "select", kind: "position:" + panel,
             icon, title, current,
             options: Preferences.positionOptions[panel].map(v => ({ value: v, label: positionLabel(panel, v) }))
-        });
+        };
+    }
+
+    function positionRows(): var {
+        const select = positionSelect;
         return [
-            select("bar", Preferences.barPosition === "bottom" ? "panel-bottom" : "panel-top", I18n.t("Barra"), Preferences.barPosition),
             select("notifications", "bell", I18n.t("Notificações"), Preferences.notificationPosition),
             select("osd", "volume-2", I18n.t("Indicador de volume/brilho"), Preferences.osdPosition),
             { key: "label:launcher", type: "label", title: I18n.t("Launcher") },
@@ -516,6 +625,16 @@ PagedProvider {
             tzRegion = "";
             return SystemTime.setTimezone(value);
         }
+        // The bar on each monitor
+        if (kind.startsWith("barscreen:")) return Preferences.setBarShown(kind.slice(10), value === "show");
+        if (kind === "barwidgetscreen") {
+            barScreen = value;
+            return;
+        }
+        if (kind === "barwidget") {
+            Preferences.setBarWidget(shownBarScreen, value, !Preferences.barWidget(shownBarScreen, value));
+            return;
+        }
         // Picking "Personalizado" (again) opens the editor: drag it there
         if (kind.startsWith("position:") && value === "custom") Placement.edit(kind.slice(9));
         else if (kind.startsWith("position:")) Preferences.setPosition(kind.slice(9), value);
@@ -533,6 +652,7 @@ PagedProvider {
                 SystemTime.loadZones();
             } else {
                 root.tzRegion = "";
+                root.barScreen = "";
                 Weather.clearMatches();
             }
         }

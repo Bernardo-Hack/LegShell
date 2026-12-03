@@ -11,7 +11,11 @@ import qs.components
 Capsule {
     id: root
 
-    visible: SystemTray.items.values.length > 0
+    // Off on this monitor (Configurações → Barra; the bar sets it). Not
+    // "visible": this widget also hides itself (below)
+    property bool shown: true
+
+    visible: shown && SystemTray.items.values.length > 0
     padding: Theme.spacing.xs
     spacing: 0
 

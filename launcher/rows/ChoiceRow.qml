@@ -11,6 +11,8 @@ import qs.launcher.rows
 
 // --- choice: one option out of a few (segmented buttons) ---
 // row: { title, icon, kind, current, options: [{ value, label }] }
+// On/off pills instead (several can be on): no "current", each option has
+// "on" (⏎ / a click calls setChoice with its value: the provider flips it)
 PageRow {
     id: choice
     body: choiceBody
@@ -32,7 +34,7 @@ PageRow {
                 PillButton {
                     required property var modelData
                     required property int index
-                    readonly property bool selected: modelData.value === choice.row.current
+                    readonly property bool selected: modelData.on ?? modelData.value === choice.row.current
                     // The option cursor (←/→; ⏎ applies it)
                     readonly property bool cursor: choice.focused && choice.provider.focusOption === index
                     text: modelData.label

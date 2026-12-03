@@ -70,8 +70,10 @@ Scope {
             function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
             // Spots it sticks to: the edges (clear of the bar), and the center
-            readonly property int barTop: Preferences.barPosition === "top" ? Theme.bar.height : 0
-            readonly property int barBottom: Preferences.barPosition === "bottom" ? Theme.bar.height : 0
+            // (no bar on this monitor: nothing to keep clear of)
+            readonly property int barHeight: Preferences.barShown(screen?.name ?? "") ? Theme.bar.height : 0
+            readonly property int barTop: Preferences.barPosition === "top" ? barHeight : 0
+            readonly property int barBottom: Preferences.barPosition === "bottom" ? barHeight : 0
             // (the notifications' own margins, from Theme.panels)
             readonly property int edgeX: Theme.panels.notificationMarginX
             readonly property int edgeY: Theme.panels.notificationMarginY

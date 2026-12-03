@@ -11,6 +11,10 @@ import qs.components
 RowLayout {
     id: root
 
+    // Off on this monitor (Configurações → Barra; the bar sets it). Not
+    // "visible": this widget also hides itself (below)
+    property bool shown: true
+
     property int maxWidth: 300
 
     // Focused window (null if there is none).
@@ -28,7 +32,7 @@ RowLayout {
     readonly property string iconSource: Quickshell.iconPath(entry?.icon ?? appId, true)
 
     // Hidden from the bar when there is no window (and the layout closes the gap).
-    visible: title !== ""
+    visible: shown && title !== ""
     spacing: Theme.spacing.sm
 
     IconImage {

@@ -10,7 +10,11 @@ import qs.services
 BarItem {
     id: root
 
-    visible: Media.hasPlayer && Media.label !== ""
+    // Off on this monitor (Configurações → Barra; the bar sets it). Not
+    // "visible": this widget also hides itself (below)
+    property bool shown: true
+
+    visible: shown && Media.hasPlayer && Media.label !== ""
 
     icon: Media.isPlaying ? "pause" : "play"
     iconColor: Theme.colors.secondary

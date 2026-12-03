@@ -9,7 +9,10 @@ import qs.services
 // in use (services/Privacy.qml), with the app's name when it's known.
 // Click on the microphone = pavucontrol's "Recording" tab (who is recording).
 RowLayout {
-    visible: Privacy.active
+    // Off on this monitor (Configurações → Barra; the bar sets it). Not
+    // "visible": this widget also hides itself (below)
+    property bool shown: true
+    visible: shown && Privacy.active
     spacing: 0
 
     BarItem {
