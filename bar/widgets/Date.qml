@@ -4,6 +4,8 @@ import qs.components
 import qs.services
 import qs.config
 import "../../config/TimeUtil.js" as TimeUtil
+import qs.bar.parts
+import qs.bar.popups
 
 // Today's date; a click opens the month calendar (CalendarPopup).
 Capsule {

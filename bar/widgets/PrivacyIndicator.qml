@@ -5,6 +5,7 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.config
+import qs.bar.parts
 
 // Red icons on the bar while the microphone, the camera or a screen share is
 // in use (services/Privacy.qml), with the app's name when it's known.

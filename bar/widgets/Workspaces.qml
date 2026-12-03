@@ -4,6 +4,7 @@ import QtQuick
 import qs.theme
 import qs.components
 import qs.config
+import qs.bar.parts
 
 // Hyprland workspaces that belong to THIS bar's monitor.
 //   - long pill = active workspace on the monitor

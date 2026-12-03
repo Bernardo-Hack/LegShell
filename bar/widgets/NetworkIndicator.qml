@@ -4,6 +4,7 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.config
+import qs.bar.parts
 
 // Network icon: cable / Wi-Fi strength / disconnected.
 //   click = opens nmtui in a terminal

@@ -3,6 +3,7 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.config
+import qs.bar.parts
 
 // Capsule with CPU usage, GPU usage and used RAM.
 // Values turn red when they go over the limit.

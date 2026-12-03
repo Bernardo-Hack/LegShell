@@ -5,7 +5,7 @@ import qs.config
 import qs.theme
 import qs.components
 import qs.services
-import "../config/TimeUtil.js" as TimeUtil
+import "../../config/TimeUtil.js" as TimeUtil
 
 // The bar clock's panel (above it, with the bar at the bottom), in three pages:
 //   Relógio     analog clock, the time, today's date, the UTC offset and the

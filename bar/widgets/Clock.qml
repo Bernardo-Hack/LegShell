@@ -3,6 +3,8 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.config
+import qs.bar.parts
+import qs.bar.popups
 
 // The time (and a running timer / stopwatch); a click opens the clock panel
 // (ClockPopup: clock, timer, stopwatch).

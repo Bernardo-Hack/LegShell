@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Layouts
 import qs.theme
 import qs.components
+import qs.bar.parts
 
 // App icon + title of the focused window.
 // Long titles are cut with "…" and scroll on hover.

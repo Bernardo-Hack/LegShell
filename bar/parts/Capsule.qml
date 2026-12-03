@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.components
 
 // "Pill" with a background that groups items side by side.
 //

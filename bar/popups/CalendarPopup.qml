@@ -5,7 +5,7 @@ import qs.config
 import qs.theme
 import qs.components
 import qs.services
-import "../config/TimeUtil.js" as TimeUtil
+import "../../config/TimeUtil.js" as TimeUtil
 
 // Month calendar that opens under the bar's date (above it, with the bar at
 // the bottom). Lives in components/ on purpose: next to bar/widgets/Date.qml,

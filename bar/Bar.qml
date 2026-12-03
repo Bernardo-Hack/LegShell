@@ -35,7 +35,7 @@ Scope {
             // below, because it can round only the corners away from the screen's edge.
             color: "transparent"
 
-            // The floating hint of this bar's widgets (components/Tooltip.qml)
+            // The floating hint of this bar's widgets (services/Tooltip.qml)
             BarTooltip { bar: window }
 
             Rectangle {

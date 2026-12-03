@@ -5,6 +5,7 @@ import QtQuick
 import qs.config
 import qs.theme
 import qs.components
+import qs.bar.parts
 
 // System tray icons (Discord, Steam, nm-applet...).
 //   click = opens the app   |   right click = menu   |   middle click = secondary action

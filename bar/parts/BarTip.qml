@@ -1,7 +1,8 @@
 import QtQuick
 import qs.components
+import qs.services
 
-// A floating hint for the item it's in (components/Tooltip.qml): shown while
+// A floating hint for the item it's in (services/Tooltip.qml): shown while
 // the mouse is over it. "" = none.
 //
 //   BarTip { text: I18n.t("Volume %1%", Audio.percent) }

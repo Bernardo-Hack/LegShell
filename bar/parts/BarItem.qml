@@ -2,6 +2,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
+import qs.components
 
 // Clickable bar item: icon + optional text, with hover, click and scroll.
 // Base for the volume, network, media... widgets.

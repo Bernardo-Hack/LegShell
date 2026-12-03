@@ -3,6 +3,7 @@ import Quickshell.Hyprland
 import QtQuick
 import qs.theme
 import qs.components
+import qs.services
 
 // A card hanging a few px under an item (above it, with `upward`): the base of
 // the bar's popups (BarPopup: calendar, clock) and of the menus (PopupMenu:

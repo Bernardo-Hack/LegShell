@@ -629,11 +629,19 @@ desenhar a saída: uma notificação que sai enquanto outras continuam na tela.
 
 **Peças para reaproveitar** (em código novo, use estas em vez de repetir):
 
+- Pastas: `components/` só tem peças usadas por **mais de uma** parte da shell
+  (barra, launcher, painéis). As que só a barra usa ficam em `bar/`:
+  `bar/parts/` (`BarItem`, `Capsule`, `BarTip`, `MarqueeText`) e `bar/popups/`
+  (`BarPopup`, `CalendarPopup`, `ClockPopup`); os widgets em `bar/widgets/`.
+  Uma subpasta nova vira um módulo (`qs.bar.parts`) e só funciona importada
+  (`import qs.bar.parts`) em algum arquivo.
 - `components/AnchoredPopup.qml`: cartão preso a um item (âncora, clique fora
-  fecha, animação de entrada, teclas). Em cima dela: `BarPopup` (painéis da
-  barra: calendário, relógio — o cartão anima de tamanho) e `PopupMenu` (menus).
-- `components/Capsule.qml` com `clickable: true` + `onClicked`: cápsula da barra
-  que muda de cor no hover.
+  fecha, animação de entrada, teclas). Em cima dela: `bar/popups/BarPopup.qml`
+  (painéis da barra: calendário, relógio — o cartão anima de tamanho) e
+  `PopupMenu` (menus).
+- `bar/parts/Capsule.qml` com `clickable: true` + `onClicked`: cápsula da barra
+  que muda de cor no hover. `bar/parts/BarTip.qml`: dica flutuante de um item
+  da barra (o estado fica em `services/Tooltip.qml`).
 - `config/JsonStore.qml`: arquivo de estado/configuração em JSON (salva uma vez
   por mudança, ignora a própria escrita, cria o arquivo na 1ª vez).
 - `config/TimeUtil.js`: `pad2`, `formatMinutes`, `stepMinutes`, `inRange`,

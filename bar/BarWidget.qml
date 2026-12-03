@@ -5,6 +5,7 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.bar.widgets
+import qs.bar.parts
 
 // One of the bar's widgets, by its name (Preferences.barWidgets: "clock",
 // "tray"...). The bar places them in its monitor's order (Preferences.barLayoutOf).

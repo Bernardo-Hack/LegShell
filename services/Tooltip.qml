@@ -5,7 +5,7 @@ import QtQuick
 
 // The bar's floating hints: a small box under (above, with the bar at the
 // bottom) the widget the mouse is over, saying what it is / its details.
-//   BarTip (components/BarTip.qml)   reports the hover: show / hide
+//   BarTip (bar/parts/BarTip.qml)   reports the hover: show / hide
 //   bar/BarTooltip.qml               draws the box, one per bar
 // It shows after a short wait; moving on to the next widget while one is
 // shown switches at once. No hints while a popup of the bar is open (the

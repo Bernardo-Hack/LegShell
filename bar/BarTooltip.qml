@@ -2,8 +2,9 @@ import Quickshell
 import QtQuick
 import qs.theme
 import qs.components
+import qs.services
 
-// This bar's floating hint (components/Tooltip.qml): a small box under the
+// This bar's floating hint (services/Tooltip.qml): a small box under the
 // widget the mouse is over (above it, with the bar at the bottom). Doesn't
 // take clicks.
 PopupWindow {

@@ -3,6 +3,7 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.config
+import qs.bar.parts
 
 // Coffee cup on the bar, only while "Manter acordado" is on (the PC won't lock,
 // turn the screens off or suspend by itself). Click = turn it off.

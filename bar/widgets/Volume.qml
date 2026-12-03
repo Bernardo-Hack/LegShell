@@ -4,6 +4,7 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.config
+import qs.bar.parts
 
 // Volume of the default output.
 //   scroll = ±5%   |   click = mute   |   right click = pavucontrol

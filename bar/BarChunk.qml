@@ -1,6 +1,7 @@
 import QtQuick
 import qs.theme
 import qs.components
+import qs.bar.parts
 
 // A piece of a bar section: one widget, or a run of small icon widgets side
 // by side (notifications, network, volume, keep awake) sharing one capsule.

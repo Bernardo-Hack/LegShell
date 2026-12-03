@@ -3,6 +3,7 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.config
+import qs.bar.parts
 
 // Bell on the bar: how many notifications are in the history.
 //   click = opens the launcher's Notifications section   |   right click = Do not disturb
