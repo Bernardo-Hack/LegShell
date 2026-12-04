@@ -34,6 +34,12 @@ function splitTop(text, sep) {
 }
 
 function evalExpr(expr, vars) {
+    // a or b (legshell/variables.lua: X = X or "default"): the first one known
+    const alternatives = splitTop(expr.trim(), " or ");
+    if (alternatives.length > 1) {
+        const known = alternatives.find(a => /^["']/.test(a) || a in vars);
+        return evalExpr(known ?? alternatives[alternatives.length - 1], vars);
+    }
     return splitTop(expr.trim(), "..").map(part => {
         const str = part.match(/^"((?:[^"\\]|\\.)*)"$|^'((?:[^'\\]|\\.)*)'$/);
         if (str) return str[1] ?? str[2];
@@ -172,7 +178,9 @@ function describeCommand(cmd) {
 // ===== The file =====
 
 function parse(bindsText, variablesText) {
-    const vars = collectVars(variablesText ?? "", {});
+    // LAUNCH (the binds' "start a program" prefix): shown as uwsm's, which
+    // describeCommand turns into the app's name, unless the variables say otherwise
+    const vars = collectVars(variablesText ?? "", { LAUNCH: "uwsm app -- " });
     collectVars(bindsText, vars);
 
     const lines = bindsText.split("\n");

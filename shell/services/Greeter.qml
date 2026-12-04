@@ -19,8 +19,8 @@ import qs.config
 //   the password is checked with PAM like the lock screen; right = fade and quit.
 //   Power buttons do nothing.
 //
-//   QS_GREETER=1 qs -p ~/.config/quickshell/greeter.qml   (with your synced look)
-//   qs -p ~/.config/quickshell/greeter.qml                 (with your normal look)
+//   QS_GREETER=1 qs -p ~/.config/quickshell/legshell/greeter.qml   (with your synced look)
+//   qs -p ~/.config/quickshell/legshell/greeter.qml                 (with your normal look)
 Singleton {
     id: root
 

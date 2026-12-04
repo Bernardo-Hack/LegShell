@@ -20,13 +20,15 @@ Provider {
     // No tab: in "All" (the best 3), or all of them after "?" ("?volume", "?" alone)
     inTabs: false
     prefix: "?"
-    hint: I18n.t("lidos do binds.lua do Hyprland")
+    hint: I18n.t("lidos dos binds do Hyprland (legshell/ e user/)")
 
-    readonly property string hyprDir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/config"
+    // LegShell's Hyprland config (hypr/hyprland.lua): its binds, then yours;
+    // your variables, then LegShell's defaults for the missing ones
+    readonly property string hyprDir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr"
 
     FileView {
         id: bindsFile
-        path: root.hyprDir + "/binds.lua"
+        path: root.hyprDir + "/legshell/binds.lua"
         blockLoading: true   // a few KB: read right away
         watchChanges: true
         printErrors: false
@@ -34,8 +36,26 @@ Provider {
         onLoaded: root.reparse()
     }
     FileView {
+        id: userBindsFile
+        path: root.hyprDir + "/user/binds.lua"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.reparse()
+    }
+    FileView {
+        id: userVarsFile
+        path: root.hyprDir + "/user/variables.lua"
+        blockLoading: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.reparse()
+    }
+    FileView {
         id: varsFile
-        path: root.hyprDir + "/variables.lua"
+        path: root.hyprDir + "/legshell/variables.lua"
         blockLoading: true
         watchChanges: true
         printErrors: false
@@ -52,7 +72,7 @@ Provider {
         if (!text) return;
         try {
             // + what the search compares against, made once per read of the file
-            binds = Binds.parse(text, varsFile.text())
+            binds = Binds.parse(text + "\n" + userBindsFile.text(), userVarsFile.text() + "\n" + varsFile.text())
                 .map(b => Object.assign(b, { hay: normalize([b.keys, b.action, b.group, b.section].join(" ")) }));
         } catch (e) {
             console.warn("Atalhos: couldn't read binds.lua:", e);

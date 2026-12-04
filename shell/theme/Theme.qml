@@ -2,6 +2,7 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import QtQuick
 import qs.config
 
@@ -110,56 +111,49 @@ Singleton {
         readonly property string curveName: root.motion.name
     }
 
-    // ===== Curve from Hyprland's config =====
-    // Reads the bezier curves from animations.lua and takes the one the "global"
-    // animation uses. A Hyprland bezier is two control points between (0,0) and
-    // (1,1) — exactly what QML's Easing.BezierSpline takes, so it's the same curve.
-    // Spring curves have no exact QML equivalent and are ignored.
-    // Also understands the old hyprland.conf syntax (bezier = name, x1, y1, x2, y2).
-    // The file is watched: change the curve in Hyprland and the shell follows.
-    readonly property string hyprAnimationsFile:
-        (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr/config/animations.lua"
+    // ===== Curve from Hyprland =====
+    // Asks Hyprland (hyprctl animations -j) which bezier curve the "global"
+    // animation uses, and its points. A Hyprland bezier is two control points
+    // between (0,0) and (1,1) — exactly what QML's Easing.BezierSpline takes,
+    // so it's the same curve. Spring curves have no exact QML equivalent: the
+    // bezier is used. Asked again whenever Hyprland reloads its config: change
+    // the curve (hypr/legshell/animations.lua, or yours in user/) and the shell follows.
 
-    // Used when the file or the curve can't be found (a gentle ease-out)
+    // Used until Hyprland answers, or if it can't (a gentle ease-out)
     readonly property var fallbackMotion: ({ name: "fallback", curve: [0.25, 1, 0.5, 1, 1, 1], duration: 300 })
     property var motion: fallbackMotion
 
-    FileView {
-        path: root.hyprAnimationsFile
-        blockLoading: true   // read before the first frame (no fallback "flash")
-        watchChanges: true
-        onFileChanged: reload()
-        onLoaded: {
-            root.motion = root.parseMotion(text());
-            console.info(`Theme: animation curve "${root.motion.name}" [${root.motion.curve.slice(0, 4).join(", ")}], ${root.motion.duration} ms`);
+    Process {
+        id: animationsQuery
+        running: true
+        command: ["hyprctl", "-j", "animations"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.motion = root.parseMotion(text);
+                console.info(`Theme: animation curve "${root.motion.name}" [${root.motion.curve.slice(0, 4).join(", ")}], ${root.motion.duration} ms`);
+            }
         }
-        onLoadFailed: root.motion = root.fallbackMotion
+    }
+    Connections {
+        target: Hyprland
+        function onRawEvent(event) {
+            if (event.name === "configreloaded") animationsQuery.running = true;
+        }
     }
 
+    // hyprctl -j animations → [[animations], [curves]]
     function parseMotion(text: string): var {
-        const curves = {};
-        const patterns = [
-            // hl.curve("prnBezier", { type = "bezier", points = { {0.5, 0}, {0.25, 1} } })
-            /hl\.curve\(\s*"([^"]+)"\s*,[^\n]*?type\s*=\s*"bezier"[^\n]*?\{\s*\{\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\}\s*,\s*\{\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*\}/g,
-            // bezier = prnBezier, 0.5, 0, 0.25, 1
-            /^\s*bezier\s*=\s*([\w.-]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*,\s*(-?[\d.]+)/gm
-        ];
-        for (const re of patterns) {
-            let m;
-            while ((m = re.exec(text)) !== null)
-                curves[m[1]] = [+m[2], +m[3], +m[4], +m[5], 1, 1];
+        try {
+            const [animations, curves] = JSON.parse(text);
+            const global = animations.find(a => a.name === "global");
+            const curve = curves.find(c => c.name === global?.bezier);
+            // Hyprland counts in 100 ms steps (speed = 3 → 300 ms)
+            const duration = global?.speed > 0 ? Math.round(global.speed * 100) : 300;
+            if (curve) return { name: curve.name, curve: [curve.X0, curve.Y0, curve.X1, curve.Y1, 1, 1], duration };
+            console.warn(`Theme: Hyprland's "global" animation has no bezier curve; using the fallback`);
+        } catch (e) {
+            console.warn("Theme: couldn't read hyprctl animations:", e);
         }
-
-        // Which curve "global" uses (Lua or hyprland.conf syntax)
-        const global = text.match(/leaf\s*=\s*"global"[^\n]*?bezier\s*=\s*"([^"]+)"/)
-            ?? text.match(/^\s*animation\s*=\s*global\s*,\s*\d+\s*,\s*[\d.]+\s*,\s*([\w.-]+)/m);
-        const name = global?.[1] ?? "";
-        // Its speed: Hyprland counts in 100 ms steps (speed = 3 → 300 ms)
-        const speed = text.match(/leaf\s*=\s*"global"[^\n]*?speed\s*=\s*([\d.]+)/)
-            ?? text.match(/^\s*animation\s*=\s*global\s*,\s*\d+\s*,\s*([\d.]+)/m);
-        const duration = speed ? Math.round(+speed[1] * 100) : 300;
-        if (curves[name]) return { name, curve: curves[name], duration };
-        console.warn(`Theme: bezier curve "${name}" not found in ${hyprAnimationsFile}; using the fallback`);
         return fallbackMotion;
     }
 

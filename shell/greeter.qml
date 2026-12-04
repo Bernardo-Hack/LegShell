@@ -11,7 +11,7 @@ import qs.services
 // installed and started: greeter/README.md.
 //
 // Test inside your session (preview: checks your password, starts nothing):
-//   qs -p ~/.config/quickshell/greeter.qml
+//   qs -p ~/.config/quickshell/legshell/greeter.qml
 ShellRoot {
     Variants {
         model: Quickshell.screens

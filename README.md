@@ -1,8 +1,8 @@
-# Quickshell: instalação num computador novo
+# LegShell: instalação num computador novo
 
-Barra, launcher, notificações, OSD, prints, bloqueio de tela, **tela de login**,
+A **LegShell**: barra, launcher, notificações, OSD, prints, bloqueio de tela, **tela de login**,
 agente de senha (polkit) e as cores dos outros apps, feitos em
-[Quickshell](https://quickshell.org) para **Hyprland**. Pode substituir o Noctalia por completo (seção 4.10).
+[Quickshell](https://quickshell.org) para **Hyprland** — junto com uma config do Hyprland (em Lua) pronta para eles. Pode substituir o Noctalia por completo (seção 4.10).
 
 Testado com: **CachyOS/Arch**, **Hyprland 0.57.2 (config em Lua)**, **Quickshell 0.3.2**.
 
@@ -22,6 +22,25 @@ Testado com: **CachyOS/Arch**, **Hyprland 0.57.2 (config em Lua)**, **Quickshell
 | **Tela de bloqueio** (`Super+L`)                                              | **Tela de login** (greetd): sessão e botões de energia               |
 
 (Os prints ficam em `docs/screenshots/`.)
+
+### Estrutura do repositório
+
+```
+legshell/                   clonado em ~/.local/share/legshell
+  shell/                    a shell (QML)        → link em ~/.config/quickshell/legshell
+  hypr/
+    hyprland.lua            entrada da config     → link em ~/.config/hypr/hyprland.lua
+    legshell/*.lua          padrões da LegShell   → link em ~/.config/hypr/legshell
+    user/*.lua              modelos: copiados UMA vez para ~/.config/hypr/user (seus)
+  greeter/                  tela de login (greetd): install.sh, update.sh
+  systemd/                  legshell.service (qs -c legshell), cliphist-images.service
+  tools/  docs/
+```
+
+A config do Hyprland carrega `user/variables.lua`, depois todos os
+`legshell/*` e por fim os seus `user/*` (que podem mudar qualquer coisa). Os
+`legshell/*` são atualizados junto com a LegShell: não edite, sobrescreva em
+`user/`. Um arquivo de `user/` que não existe é pulado.
 
 ---
 
@@ -97,10 +116,10 @@ A pasta está no repositório **privado** `Bernardo-Hack/quickshell` no GitHub:
 
 ```sh
 gh auth login            # se ainda não estiver logado (repositório privado)
-gh repo clone Bernardo-Hack/quickshell ~/.config/quickshell
+gh repo clone Bernardo-Hack/quickshell ~/.local/share/legshell
 ```
 
-(Sem git: copie a pasta inteira pra `~/.config/quickshell/` com `rsync`, pendrive...)
+(Sem git: copie a pasta inteira pra `~/.local/share/legshell/` com `rsync`, pendrive...) Depois, os links da seção "Estrutura do repositório".
 
 - **Não copie** o `.qmlls.ini`: é um link que o próprio Quickshell gera
   (aponta pra `/run/user/...` e seria um link quebrado na outra máquina).
@@ -110,18 +129,18 @@ gh repo clone Bernardo-Hack/quickshell ~/.config/quickshell
 
 ## 3. Hyprland
 
-Os caminhos abaixo são os da config atual (`~/.config/hypr/config/*.lua`).
+A LegShell já traz isto pronto em `hypr/legshell/` (veja "Estrutura do repositório"); esta seção explica cada parte, para quem prefere integrar na própria config.
 
 ### 3.1 Iniciar a shell: serviço do systemd (recomendado)
 
 A shell roda como **serviço de usuário do systemd**, não pelo autostart do Hyprland.
-Uma cópia do serviço está em `systemd/quickshell.service` nesta pasta:
+Uma cópia do serviço está em `systemd/legshell.service` no repositório:
 
 ```sh
 mkdir -p ~/.config/systemd/user
-cp ~/.config/quickshell/systemd/quickshell.service ~/.config/systemd/user/
+cp ~/.local/share/legshell/systemd/legshell.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now quickshell.service
+systemctl --user enable --now legshell.service
 ```
 
 Por que systemd:
@@ -129,7 +148,7 @@ Por que systemd:
 - **`Restart=on-failure`**: se a shell travar/crashar, volta sozinha em 1s
   (e, ao voltar, tira o Hyprland do submap do launcher se ele tiver ficado preso).
 - **`PartOf=graphical-session.target`**: sobe com a sessão gráfica e para no logout.
-- Logs no journal: `journalctl --user -u quickshell -f`.
+- Logs no journal: `journalctl --user -u legshell -f`.
 - `systemctl --user restart quickshell` pra reiniciar.
 
 > **Requisito**: a sessão precisa ativar o `graphical-session.target`. Com o
@@ -153,7 +172,7 @@ entram no histórico: eles oferecem a imagem também como um "texto" falso
 (`text/ico`, só uma quebra de linha), que é o que o `cliphist.service` pega.
 
 ```sh
-cp ~/.config/quickshell/systemd/cliphist-images.service ~/.config/systemd/user/
+cp ~/.local/share/legshell/systemd/cliphist-images.service ~/.config/systemd/user/
 systemctl --user enable --now cliphist-images.service
 ```
 
@@ -276,7 +295,7 @@ CachyOS)? Faça também o passo 4.10, depois deste resto.
 ### 4.1 Antes de começar
 
 - **Arch** com **Hyprland ≥ 0.57 com a config em Lua**, em
-  `~/.config/hypr/config/*.lua` (os exemplos da seção 3 usam esses arquivos).
+  `~/.config/hypr/` no formato da LegShell (`hyprland.lua` + `legshell/` + `user/`).
 - Entrar no Hyprland **pelo uwsm** (sessão "Hyprland (uwsm-managed)"): é o que
   sobe a shell pelo systemd (seção 3.1).
 - **Nenhuma outra barra ou shell** rodando junto (waybar, Noctalia, dunst,
@@ -290,7 +309,7 @@ O comando de **Obrigatórios** da seção 1. A tela de login (`greetd` + `rsync`
 
 ### 4.3 Baixar a shell
 
-Para `~/.config/quickshell`, como na seção 2.
+Para `~/.local/share/legshell`, como na seção 2.
 
 ### 4.4 Serviços
 
@@ -298,10 +317,10 @@ A shell e o que roda ao lado dela (detalhes na seção 3.1):
 
 ```sh
 mkdir -p ~/.config/systemd/user
-cp ~/.config/quickshell/systemd/quickshell.service \
-   ~/.config/quickshell/systemd/cliphist-images.service ~/.config/systemd/user/
+cp ~/.local/share/legshell/systemd/legshell.service \
+   ~/.local/share/legshell/systemd/cliphist-images.service ~/.config/systemd/user/
 systemctl --user daemon-reload
-systemctl --user enable --now quickshell.service cliphist.service \
+systemctl --user enable --now legshell.service cliphist.service \
     cliphist-images.service hypridle.service
 ```
 
@@ -436,7 +455,7 @@ sem sessão.
 ```sh
 systemctl --user status quickshell   # deve estar "active (running)"
 qs log                  # erros e avisos (WARN/ERROR)
-journalctl --user -u quickshell -b   # histórico do serviço (crashes, reinícios)
+journalctl --user -u legshell -b   # histórico do serviço (crashes, reinícios)
 qs ipc show             # deve listar: launcher, notifications, session
 notify-send "Teste" "Olá"   # deve aparecer um popup no canto inferior esquerdo (o padrão)
 systemctl --user status cliphist   # deve estar "active (running)"
@@ -532,7 +551,7 @@ e o que um `.gitignore` deixa de fora não aparecem. Em **Todos** mostra os 3
 melhores; com `/` na frente (`/relatorio`), só arquivos, até 50. A prévia mostra a
 imagem (se for uma), a pasta, o tamanho e a data.
 
-**Atalhos**: os atalhos do Hyprland, lidos do `~/.config/hypr/config/binds.lua`
+**Atalhos**: os atalhos do Hyprland, lidos de `~/.config/hypr/legshell/binds.lua` e `~/.config/hypr/user/binds.lua`
 (e os nomes do `variables.lua`), com o que cada um faz e o grupo do comentário
 acima dele no arquivo. Buscar por tecla (`super tab`), ação (`volume`) ou grupo;
 em Todos aparecem os 3 melhores, com `?` na frente todos (`?` sozinho = a lista
@@ -610,12 +629,12 @@ Ficam salvas em `~/.local/state/quickshell/by-shell/<hash>/preferences.json`
 (idioma, cantos, transparência, fonte e tamanho, pasta de wallpapers) e `theme.json` (cores e wallpaper).
 
 **Animações:** usam a **mesma curva de velocidade das janelas do Hyprland**. O
-tema lê `~/.config/hypr/config/animations.lua`, pega a curva bezier da animação
-`global` (ex.: `prnBezier`) e aplica em todas as animações da shell (é a mesma
-curva: o `Easing.BezierSpline` do QML usa os mesmos dois pontos de controle).
-Mudou a curva no Hyprland, a shell acompanha na hora. Curvas `spring` não têm
-equivalente exato e são ignoradas; sem o arquivo, vale uma curva de reserva. O
-log diz qual está em uso (`journalctl --user -u quickshell | grep "animation curve"`).
+tema pergunta ao Hyprland (`hyprctl animations -j`) qual curva bezier a animação
+`global` usa e aplica em todas as animações da shell (é a mesma curva: o
+`Easing.BezierSpline` do QML usa os mesmos dois pontos de controle). Mudou a curva
+(em `hypr/legshell/animations.lua`, ou na sua em `user/`), a shell acompanha ao
+recarregar o Hyprland. Curvas `spring` não têm equivalente exato: vale a bezier.
+O log diz qual está em uso (`journalctl --user -u legshell | grep "animation curve"`).
 Pra código novo: `Anim` / `ColorAnim` (em `components/`) no lugar de
 `NumberAnimation` / `ColorAnimation`.
 
@@ -811,15 +830,15 @@ a sessão escolhida (`/usr/share/wayland-sessions`).
 nada; `Esc` fecha):
 
 ```sh
-qs -p ~/.config/quickshell/greeter.qml
+qs -p ~/.config/quickshell/legshell/greeter.qml
 ```
 
 **Instalar** (precisa de `greetd` já sendo o gerenciador de login):
 
 ```sh
-sudo ~/.config/quickshell/greeter/install.sh          # cria /var/lib/qs-greeter
-~/.config/quickshell/greeter/update.sh                # copia a shell pra lá (sem sudo)
-sudo ~/.config/quickshell/greeter/install.sh enable   # o greetd passa a usar
+sudo ~/.local/share/legshell/greeter/install.sh          # cria /var/lib/qs-greeter
+~/.local/share/legshell/greeter/update.sh                # copia a shell pra lá (sem sudo)
+sudo ~/.local/share/legshell/greeter/install.sh enable   # o greetd passa a usar
 ```
 
 O greetd só lê a configuração quando inicia, então vale depois de **reiniciar o
@@ -831,7 +850,7 @@ aparência não precisa disso.
 **Se a tela de login não abrir**: `Ctrl+Alt+F2`, entre pelo terminal e rode
 
 ```sh
-sudo ~/.config/quickshell/greeter/install.sh disable && sudo systemctl restart greetd
+sudo ~/.local/share/legshell/greeter/install.sh disable && sudo systemctl restart greetd
 ```
 
 O `disable` volta o `/etc/greetd/config.toml` que estava antes. Os logs da tela
@@ -1043,7 +1062,7 @@ com `npm pack`, copia a fonte e regenera `theme/Icons.qml`).
   launcher aberto (submap ativo). Aperte **`Super+Esc`**. A shell também sai do
   submap sozinha toda vez que inicia (e o systemd a reinicia se ela crashar).
 - **A barra não apareceu no login** → `systemctl --user status quickshell` e
-  `journalctl --user -u quickshell -b`. Se o serviço nem tentou subir, a sessão
+  `journalctl --user -u legshell -b`. Se o serviço nem tentou subir, a sessão
   provavelmente não ativou o `graphical-session.target` (veja a seção 3.1).
 - **`qs ipc` responde "Not ready to accept queries yet"** → salve qualquer `.qml`
   com uma mudança real pra forçar um reload. (`touch` não basta: o Quickshell

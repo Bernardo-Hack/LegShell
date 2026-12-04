@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Generates theme/Icons.qml from the codepoints.json of the lucide-static package.
+"""Generates shell/theme/Icons.qml from the codepoints.json of the lucide-static package.
 
 To update Lucide:
     cd /tmp && npm pack lucide-static && tar xzf lucide-static-*.tgz
-    cp package/font/lucide.ttf ~/.config/quickshell/assets/fonts/
-    python3 ~/.config/quickshell/tools/gen-lucide-icons.py package/font/codepoints.json
+    cp package/font/lucide.ttf <legshell>/shell/assets/fonts/
+    python3 <legshell>/tools/gen-lucide-icons.py package/font/codepoints.json
 """
 import json
 import sys
@@ -14,7 +14,7 @@ if len(sys.argv) < 2:
     sys.exit(__doc__)
 
 codepoints = json.loads(Path(sys.argv[1]).read_text())
-out = Path(__file__).resolve().parent.parent / "theme" / "Icons.qml"
+out = Path(__file__).resolve().parent.parent / "shell" / "theme" / "Icons.qml"
 version = sys.argv[2] if len(sys.argv) > 2 else "?"
 
 entries = ",\n".join(

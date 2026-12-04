@@ -1,17 +1,17 @@
 #!/bin/sh
 # Login screen (greetd) — the parts that need root. Run with sudo FROM YOUR USER:
 #
-#   sudo ~/.config/quickshell/greeter/install.sh           1. creates /var/lib/qs-greeter
-#   ~/.config/quickshell/greeter/update.sh                 2. copies the shell there (no sudo)
-#   sudo ~/.config/quickshell/greeter/install.sh enable    3. greetd starts using it
-#   sudo ~/.config/quickshell/greeter/install.sh disable      back to the previous login screen
+#   sudo <legshell>/greeter/install.sh           1. creates /var/lib/qs-greeter
+#   <legshell>/greeter/update.sh                 2. copies the shell there (no sudo)
+#   sudo <legshell>/greeter/install.sh enable    3. greetd starts using it
+#   sudo <legshell>/greeter/install.sh disable      back to the previous login screen
 #
 # enable/disable only edit /etc/greetd/config.toml. greetd reads it only when it
 # starts, so they take effect after a REBOOT (or: log out, Ctrl+Alt+F2, log in
 # there and run sudo systemctl restart greetd). Do NOT restart greetd from inside
 # your graphical session: it ends it.
 # If the new login screen fails: Ctrl+Alt+F2, log in on the text console, run
-#   sudo ~/.config/quickshell/greeter/install.sh disable && sudo systemctl restart greetd
+#   sudo <legshell>/greeter/install.sh disable && sudo systemctl restart greetd
 set -eu
 
 DIR=/var/lib/qs-greeter

@@ -4,7 +4,8 @@
 -- it again).
 --
 -- Installed to /var/lib/qs-greeter/hypr/ by greeter/update.sh, next to copies
--- of your variables.lua and monitors.lua (same monitor layout as your session).
+-- of your ~/.config/hypr/user/variables.lua and monitors.lua (same monitor
+-- layout as your session).
 
 require("variables")
 require("monitors")
