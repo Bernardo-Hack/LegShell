@@ -8,29 +8,20 @@ import qs.components
 import qs.services
 import qs.launcher.rows
 
-// Page of a "paged" section (Hardware, Configurações): every control of the
-// selected category (the rows come from the provider's rows(), see PagedProvider).
-//
-// When the launcher's cursor is in the page (→ / ⏎ from the list), the control
-// it's on gets the highlight; ↑↓ move it, ←→ and ⏎ act on it.
-// With the mouse: move over a row to put the cursor there, drag the sliders, use the buttons.
 ColumnLayout {
     id: root
 
-    property var entry // selected category (from the launcher)
+    property var entry
 
     readonly property var provider: entry?.provider ?? null
     readonly property string kind: entry?.kind ?? ""
-    // The provider needs to know which page is on screen (focusAt from the mouse)
     Binding { target: root.provider; property: "pageKind"; value: root.kind; when: root.provider !== null }
 
-    // New category → focus its first control
     onKindChanged: provider?.resetFocus(kind)
     Component.onCompleted: provider?.resetFocus(kind)
 
     spacing: Theme.spacing.md
 
-    // ===== Page title =====
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.md
@@ -48,20 +39,15 @@ ColumnLayout {
         }
     }
 
-    // ===== Rows (scrolls if they don't fit) =====
     Flickable {
         id: flick
         Layout.fillWidth: true
         Layout.fillHeight: true
-        // Wants all its rows (so the launcher can grow to fit them); if there's
-        // less room, it scrolls.
         Layout.preferredHeight: column.implicitHeight
         contentHeight: column.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
 
-        // A Flow, not a column: rows with `half: "left" | "right"` take half the
-        // width and sit side by side (Aparência: Fonte das cores | Modo)
         Flow {
             id: column
             width: flick.width
@@ -70,8 +56,6 @@ ColumnLayout {
             Repeater {
                 id: repeater
 
-                // objectProp "key": the same row (same device) keeps its delegate
-                // when the list is recalculated, so a slider being dragged survives.
                 model: ScriptModel {
                     values: root.provider ? root.provider.rowsOf(root.kind) : []
                     objectProp: "key"
@@ -83,11 +67,7 @@ ColumnLayout {
                     required property var modelData
                     required property int index
 
-                    // (floor: two halves + the gap never add up to more than the width)
                     width: modelData.half ? Math.floor((column.width - column.spacing) / 2) : column.width
-                    // One type per row type (launcher/rows/). "choice" rows with style
-                    // "tiles" are drawn as big buttons, with style "select" as one line
-                    // with a drop-down list
                     sourceComponent: modelData.type === "choice" && modelData.style === "tiles" ? tilesRow
                         : modelData.type === "choice" && modelData.style === "select" ? selectRow : ({
                         label: labelRow,
@@ -109,7 +89,6 @@ ColumnLayout {
                         barorder: barOrderRow
                     })[modelData.type] ?? null
 
-                    // Hand the row data (and the provider) to the loaded row
                     Binding { target: rowLoader.item; property: "provider"; value: root.provider; when: rowLoader.item !== null && rowLoader.item.provider !== undefined }
                     Binding { target: rowLoader.item; property: "row"; value: rowLoader.modelData; when: rowLoader.item !== null }
                     Binding { target: rowLoader.item; property: "rowIndex"; value: rowLoader.index; when: rowLoader.item !== null }
@@ -117,7 +96,6 @@ ColumnLayout {
             }
         }
 
-        // Keep the focused control on screen when moving with ↑/↓
         Connections {
             target: root.provider
             function onFocusRowChanged() {
@@ -130,7 +108,6 @@ ColumnLayout {
         }
     }
 
-    // ===== Row types (each in launcher/rows/) =====
     Component { id: labelRow; LabelRow {} }
     Component { id: noteRow; NoteRow {} }
     Component { id: choiceRow; ChoiceRow {} }

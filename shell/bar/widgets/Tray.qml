@@ -7,23 +7,17 @@ import qs.theme
 import qs.components
 import qs.bar.parts
 
-// System tray icons (Discord, Steam, nm-applet...).
-//   click = opens the app   |   right click = menu   |   middle click = secondary action
 Capsule {
     id: root
 
-    // Only shown when it has something to show (the bar reads it:
-    // bar/BarWidget.qml)
     readonly property bool wanted: SystemTray.items.values.length > 0
 
     padding: Theme.spacing.xs
     spacing: 0
 
-    // The apps' menus (they come over D-Bus), in the shell's style. One for all
-    // the icons: it opens under (bar at the bottom: above) the one that was right-clicked.
     PopupMenu {
         id: popup
-        upward: root.QsWindow.window?.atBottom ?? false   // (this monitor's bar: Bar.qml)
+        upward: root.QsWindow.window?.atBottom ?? false
     }
 
     Repeater {
@@ -65,7 +59,6 @@ Capsule {
 
                 onWheel: wheel => trayItem.modelData.scroll(wheel.angleDelta.y, false)
 
-                // Floating hint: what the app calls itself
                 BarTip {
                     anchor: trayItem
                     text: trayItem.modelData.tooltipTitle || trayItem.modelData.title || trayItem.modelData.id

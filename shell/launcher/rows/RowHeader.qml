@@ -3,10 +3,6 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 
-// A row's icon + title, on top of its control (choices, sliders...).
-// Hidden when the row has no title.
-//
-//   RowHeader { row: choice.row }
 RowLayout {
     property var row: null
 

@@ -5,10 +5,6 @@ import qs.theme
 import qs.components
 import qs.services
 
-// The Notificações tab's bar above the list (Provider.listBar): ONE button,
-// as wide as the list, showing how the list is grouped; a click (or Ctrl+G) goes to the next way:
-//   Agrupar: Nenhum → Horário → App → Nenhum
-// Hidden with no notifications ("wanted": the launcher's Loader reads it).
 ColumnLayout {
     id: root
 
@@ -18,7 +14,6 @@ ColumnLayout {
 
     spacing: Theme.spacing.sm
 
-    // The whole list's width; the key on the right, inside it
     Rectangle {
         id: button
         Layout.fillWidth: true
@@ -64,7 +59,6 @@ ColumnLayout {
         }
     }
 
-    // A line between the bar and the list
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: 1

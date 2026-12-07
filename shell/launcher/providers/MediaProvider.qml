@@ -5,11 +5,6 @@ import qs.config
 import qs.launcher
 import qs.services
 
-// "Mídia" section: the open media players (Spotify, Firefox, mpv... anything
-// that speaks MPRIS) on the left, and what's playing on the right (cover,
-// progress, controls — MediaPreview.qml).
-//   ⏎ play/pause   ⇧⏎ next track   ←/→ back/forward 10 s   ⇧↑/⇧↓ previous/next track
-// Enter keeps the launcher open, so you can keep controlling it.
 Provider {
     id: root
 
@@ -17,7 +12,7 @@ Provider {
     name: I18n.t("Mídia")
     icon: "music"
     shortcut: "Super+A"
-    tab: "media"   // shares "Mídia" with Volume dos apps (under the players)
+    tab: "media"
     maxInAll: 2
     allNeedsQuery: true
     hint: I18n.t("⏎ tocar/pausar   ←→ 10 s   ⇧↑↓ faixa")
@@ -33,7 +28,7 @@ Provider {
                 subtitle: [p.trackArtist, p.identity, stateName(p)].filter(t => t).join(" · "),
                 iconSource: p.trackArtUrl,
                 icon: "music",
-                player: p   // MprisPlayer (QObject: the reference survives the copy)
+                player: p
             }));
     }
 
@@ -43,20 +38,17 @@ Provider {
              : I18n.t("parado");
     }
 
-    // ===== Actions (keyboard; the page's buttons call the player directly) =====
     function activate(item, alt: bool) {
         const p = item.player;
         if (alt) { if (p.canGoNext) p.next(); }
         else Media.togglePlaying(p);
-        return true;   // keep the launcher open
+        return true;
     }
 
-    // ←/→: 10 seconds back/forward
     function adjust(item, step: int) {
         Media.seek(step * 10, item.player);
     }
 
-    // ⇧↑/⇧↓: previous/next track
     function navigate(item, step: int) {
         const p = item.player;
         if (step < 0 && p.canGoPrevious) p.previous();

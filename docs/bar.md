@@ -1,0 +1,318 @@
+# Bar: how it works
+
+The code lives in `shell/bar/`:
+
+```
+bar/
+  Bar.qml           one window per monitor, with the 3 sections
+  BarChunk.qml      a piece of a section: one widget, or small icons sharing one capsule
+  BarWidget.qml     one widget by name ("clock", "tray"...): the Loader for each
+  BarTooltip.qml    this bar's floating tooltip
+  parts/            bar-only parts: BarItem, Capsule, BarTip, MarqueeText
+  popups/           cards that open from a widget: BarPopup, CalendarPopup, ClockPopup
+  widgets/          the widgets
+```
+
+Parts that other panels use too (`Icon`, `IconButton`, `PopupMenu`,
+`AnchoredPopup`...) live in `shell/components/`. `bar/` imports `components/`,
+never the other way around. The `parts/` and `popups/` subfolders exist to avoid
+a module cycle: `qs.bar` imports `qs.bar.widgets`, and the widgets import
+`qs.bar.parts` and `qs.bar.popups`.
+
+---
+
+## 1. From monitor to widget
+
+```
+Bar.qml  (Variants: one PanelWindow per monitor with the bar on)
+ └─ 3 sections: left · center · right  (Preferences.barLayoutOf(monitor))
+     └─ BarChunk  (each widget alone, or a run of small icons together)
+         └─ BarWidget  (Loader: creates the widget by name, if it is on)
+             └─ widgets/Clock.qml, widgets/Tray.qml, ...
+```
+
+### Bar.qml
+
+- A `Variants` over `Quickshell.screens`, filtered by
+  `Preferences.barShown(name)`. Turning the bar off on a monitor destroys its
+  window.
+- `atBottom` comes from `Preferences.barPositionOf(name)`. The window anchors to
+  the top or the bottom. Popups and the tray menu read `atBottom` from the
+  window they hang from (`QsWindow.window.atBottom`) to open upward.
+- The window is transparent. The background is a `Rectangle` inside it, because
+  that is the only way to round just the corners away from the screen edge.
+- `chunks(section)` splits a section's widget list into pieces. "Groupable"
+  icons (`keepawake`, `notifications`, `network`, `volume`) that sit next to
+  each other become a single piece and share a capsule.
+- Each bar has its own `BarTooltip`.
+
+### BarChunk.qml
+
+A `Capsule` (transparent when not grouped) with one `BarWidget` per name.
+`wanted` is true while any of its widgets wants to show, and the bar hides the
+whole piece when none does.
+
+### BarWidget.qml
+
+A `Loader` with one `Component` per widget name (the map in `sourceComponent`:
+`stats`, `workspaces`, `window`, `date`, `launcher`, `clock`, `privacy`, `media`,
+`tray`, `keepawake`, `notifications`, `network`, `volume`, `power`). The
+`launcher` and `power` buttons are `IconButton`s defined right there; the rest
+come from `widgets/`.
+
+- `on`: the widget is turned on for this monitor (`Preferences.barWidget`).
+  When off, it is not even created (`active: on`).
+- `wanted`: read from the widget itself (`item.wanted`). A widget with nothing
+  to show (no player, no tray icons) says so here.
+- `visible: wanted`. **Don't** use the widget's own `visible` for this: inside
+  something hidden, `visible` always reads `false`, and the widget would never
+  show up again. Hence the separate `wanted` property.
+- `BarTip { text: item.tip }`: every widget's floating tooltip comes from its
+  `tip` property.
+
+### Per-monitor preferences
+
+All in `shell/config/Preferences.qml`, in the `barScreens` JSON:
+
+```json
+{ "DP-3": { "hidden": false, "position": "bottom", "off": ["tray"],
+            "layout": { "left": [...], "center": [...], "right": [...] } } }
+```
+
+- It only stores what differs from the default (`saveBarScreens` cleans up the
+  rest). A new monitor starts with `defaultBarLayout`.
+- Functions: `barShown`, `barPositionOf`, `barLayoutOf`, `barWidget`,
+  `setBarShown`, `setBarPosition`, `setBarWidget`,
+  `moveBarWidget(monitor, widget, section, index)`, `resetBarLayout`,
+  `copyBarLayout`.
+- The same ones over IPC, for example
+  `qs -c legshell ipc call preferences setBarWidget DP-3 tray false`.
+- The UI for all this is the launcher's **Settings → Bar** page (see
+  [launcher.md](launcher.md), "Bar").
+
+---
+
+## 2. Parts (`parts/`)
+
+| Part | What it is |
+|---|---|
+| `BarItem` | Clickable item: icon, optional text and optional thumbnail (`image`). Icon only becomes a round button; with text it becomes a pill. Signals `clicked(mouse)` and `scrolled(steps)`. The base of volume, network and the like. |
+| `Capsule` | Pill with a background that groups items side by side (a `RowLayout` inside). With `clickable: true`, it gets tinted on hover and shows the hand cursor. |
+| `BarTip` | A `HoverHandler` that shows the `text` tooltip while the mouse is over it (`""` = no tooltip). Inner items, such as a tray icon or a workspace, can have their own. |
+| `MarqueeText` | One line of text up to `maxWidth`. If it doesn't fit, it is cut with "…", or scrolls from side to side while `scrolling` is true. |
+
+**Wheel scrolling:** `BarItem`, `Workspaces` and `MediaPlayer` accumulate
+`angleDelta` and count one step every 120. That way a touchpad, which sends many
+small deltas, doesn't jump ten steps at once.
+
+---
+
+## 3. The floating tooltip
+
+```
+BarTip (in the widget) ──show/hide──▶ services/Tooltip.qml (singleton) ◀── BarTooltip (one per bar)
+```
+
+- `Tooltip` holds the current item and text. It opens after 500 ms of hovering
+  and closes 300 ms after leaving, so it doesn't flicker when going from one
+  widget to the next.
+- Each bar has a `BarTooltip` (`PopupWindow`), which only shows when the
+  `Tooltip` item is on it (`item.QsWindow.window === bar`). When the widget
+  changes, it closes and reopens at the new spot.
+- The tooltip takes no clicks (`mask: Region {}`), fades in and wraps lines
+  from 420 px.
+- Opening a bar popup (calendar, clock, tray menu) hides the tooltip:
+  `AnchoredPopup` calls `Tooltip.popupOpened`.
+
+---
+
+## 4. Popups (`popups/`)
+
+### BarPopup
+
+The card that opens from a widget: the date's calendar and the clock panel.
+Underneath it is an `AnchoredPopup` (`components/`), which handles the anchor,
+the grab (clicking outside or Esc closes it) and the animation.
+
+```qml
+Capsule { id: capsule; clickable: true; onClicked: popup.toggle(capsule) }
+BarPopup {
+    id: popup
+    onKeyPressed: event => { ...; event.accepted = true }   // keys besides Esc
+    ColumnLayout { ... }                                    // the content
+}
+```
+
+- Opens away from the bar's edge (`upward` reads the window's `atBottom`).
+- **Size:** the card follows the content's size, **animated** (switching pages
+  in the clock). The window doesn't follow frame by frame, because resizing a
+  popup window every frame stutters. It only grows, up to the largest size
+  shown since it opened, and the card resizes inside it. The empty part is
+  transparent and lets clicks through (`mask`).
+- On opening, the initial size is not animated. The pages' content is created
+  on open (Loaders), and its size arrives a moment later.
+
+### CalendarPopup
+
+The month of the bar's date.
+
+- `‹`/`›`, the wheel or `←`/`→` change the month; clicking the month name or
+  `Home` goes back to today.
+- The grid always has 42 days (6 weeks) and starts on the week of the 1st.
+  Names follow the UI language, with Sunday first.
+- It lives in `popups/` and not in `widgets/` on purpose: next to
+  `widgets/Date.qml`, the name `Date` would refer to that widget and shadow
+  JavaScript's `Date`.
+
+### ClockPopup
+
+The clock panel, in three pages:
+
+- **Clock**: analog face, time, date, UTC offset and the weather
+  (Settings → Weather).
+- **Timer**: presets, −/+ one minute, start, pause and reset. At the end there
+  is a notification and the alarm sound (`services/Timers.qml`).
+- **Stopwatch**: with laps.
+
+Keys: `Tab` or `1` `2` `3` switch pages, space starts/pauses, `r` resets, `l`
+marks a lap, `↑`/`↓` add ±1 min to a stopped timer.
+
+The timer and the stopwatch keep running with the panel closed, and the bar
+shows them. Details:
+
+- **On open:** with a timer running, it opens on the timer's page, unless the
+  stopwatch is the one in use.
+- **Page switch:** the content fades out, the page switches, `BarPopup`
+  animates the size and the content fades back in.
+- **Pages only exist while the panel is open on them.** Each monitor has its
+  own copy of the panel, and a hidden page would keep updating its bindings
+  (timer text, ring, hundredths) in every copy.
+- **Hands:** always turn clockwise (59 s → 0 s moves forward instead of back).
+- **Digits:** `font.features: { "tnum": 1 }` gives every digit the same width,
+  so the text doesn't jitter.
+
+---
+
+## 5. The widgets (`widgets/`)
+
+Conventions for every widget:
+
+- `readonly property string tip`: the floating tooltip text.
+- `readonly property bool wanted`: only on those that hide when they have
+  nothing to show.
+- Launch programs with `Run.app([...])` or `Run.terminal([...])`
+  (`services/Run.qml`). They go through `uwsm app --` when it exists, and each
+  program becomes its own systemd unit, which lets it survive a shell restart.
+
+| Widget (name) | Shows | Actions |
+|---|---|---|
+| `SystemStats` (`stats`) | CPU, GPU and RAM usage; red above the limit | — |
+| `Workspaces` (`workspaces`) | **this** monitor's workspaces; long pill = active | click goes there; wheel = next/previous |
+| `ActiveWindow` (`window`) | focused window's icon and title; a long title scrolls on hover | — |
+| `Date` (`date`) | the date | click opens the calendar |
+| `launcher` | button (in `BarWidget.qml`) | opens the launcher |
+| `Clock` (`clock`) | the time, and a running timer/stopwatch (paused = dimmed) | click opens the clock panel |
+| `PrivacyIndicator` (`privacy`) | red microphone, camera and screen-share icons, with the app | clicking the microphone opens pavucontrol's Recording tab |
+| `MediaPlayer` (`media`) | play/pause and the cover spinning like a record, with progress on the rim | see below |
+| `Tray` (`tray`) | tray icons | click opens; right = menu; middle = secondary action |
+| `KeepAwake` (`keepawake`) | a cup, only while "Keep awake" is on | click turns it off |
+| `NotificationBell` (`notifications`) | how many notifications are in the history | click opens the Notifications tab; right = Do not disturb |
+| `NetworkIndicator` (`network`) | cable / Wi-Fi strength / disconnected | click opens `nmtui` in the terminal |
+| `Volume` (`volume`) | default output volume | wheel = ±5%; click = mute; right = pavucontrol |
+| `power` | button (in `BarWidget.qml`) | session menu |
+
+### Non-obvious details
+
+**Workspaces**
+- Only the bar's monitor ones (`Hyprland.monitorFor(screen)`): numbered ones
+  first, in order, then named ones.
+- Hyprland 0.57 doesn't send an `id` for named workspaces (`name:gaming`) or
+  special ones, and Quickshell gives both `-1`. Special ones are filtered out by
+  name, not by `id > 0`, otherwise the named ones would disappear too.
+- To go to a workspace: `Hyprland.dispatch` with the Lua dispatcher
+  (`hl.dsp.focus({ workspace = "name" })`), not `ws.activate()`. That one sends
+  `workspace 2`, which the Lua config rejects, and for a named one it would use
+  id `-1`.
+- Color priority: urgent > active > hover > has windows > empty. The click area
+  is bigger than the pill, which is only 8 px.
+
+**ActiveWindow**
+- Uses the Wayland toplevel protocol (`ToplevelManager.activeToplevel`), not
+  `Hyprland.activeToplevel`. That one is only filled on the **first** focus
+  event, and after every reload the bar would stay empty until you switched
+  windows.
+- The icon goes from the `appId` to the `.desktop` file and from there to the
+  icon name.
+
+**MediaPlayer**
+- Click = play/pause; right = next; middle = previous; wheel = ±5 s;
+  `Shift`+wheel = next/previous track.
+- **The record spins with a Timer**, 10 steps per second (6° per step, one turn
+  every 6 s), not with a 60 fps animation. Each step redraws the whole bar on
+  every monitor. Measured with music playing, shell CPU, 2 monitors:
+
+  | How | CPU |
+  |---|---|
+  | 60 fps | 7.3% |
+  | 20 steps/s | 4% |
+  | 10 steps/s | 2.5% |
+  | stopped | 0.8% |
+
+  When paused, the record stops where it is, and the Timer only runs while the
+  widget is visible.
+- **The progress arc** doesn't spin with the record. MPRIS doesn't announce
+  when the position moves, so a 1 s Timer calls `positionChanged()` while
+  playing.
+- **Shift:** the bar never has keyboard focus, and on Wayland only the focused
+  window knows about Shift. Qt would always say "no". So the widget asks
+  Hyprland (`hyprctl eval` with `hl.is_key_down`), which returns the answer as
+  an error message: `error: true` / `error: false`. Wheel steps wait for the
+  answer in `pendingSteps`.
+- **Changing tracks with the wheel:** one track per scroll, then a short pause,
+  so a fast spin (or a touchpad gesture) doesn't skip several songs.
+- **The cover** is decoded at the size it is shown (×2 for HiDPI) with
+  `cache: false`, because some players reuse the same file name for the new
+  cover.
+
+**Tray**
+- A single `PopupMenu` for every icon, with the apps' menus (they come over
+  D-Bus) in the shell's style. Opens below (or above) the clicked icon.
+
+**SystemStats**
+- Numbers use `padStart(2, "0")`, so the width doesn't change from 9% to 10%.
+  The font has equal-width digits.
+
+**PrivacyIndicator**
+- Through PipeWire the shell knows who is recording. Apps that open the device
+  directly (Discord, Chrome...) show up without a name.
+
+---
+
+## 6. Redraw cost (important)
+
+Any visual change inside a bar window redraws **the whole bar**, on every
+monitor, which costs about 0.16% CPU per frame per second. So:
+
+- **Motion that is always on:** a slow Timer (the record: 10/s; the clock:
+  1/s).
+- **Smooth animation (60 fps):** only briefly or on hover. `MarqueeText` only
+  scrolls with the mouse over it: always scrolling, it would cost about 7% CPU
+  with two monitors.
+- **Measuring:** `top -p $(pgrep -f "qs -c legshell")` with and without the
+  widget, with no shell reloads in between, which skew the numbers.
+
+---
+
+## 7. Creating a new widget
+
+1. Create `shell/bar/widgets/MyWidget.qml`, with a `BarItem`, a `Capsule` or
+   whatever it needs, plus `readonly property string tip` (and `wanted`, if it
+   sometimes hides).
+2. In `shell/bar/BarWidget.qml`, add a `Component` for it to the name map.
+3. In `shell/config/Preferences.qml`, put the name in a section of
+   `defaultBarLayout`. `barWidgets`, the list of valid names, is derived from it.
+4. In `shell/launcher/providers/SettingsProvider.qml`, give it a name and an
+   icon in `barWidgetInfo` (the chips in Settings → Bar).
+5. If it is a small icon that should share a capsule with its neighbors, add
+   its name to `groupable` in `Bar.qml`.
+6. Keep the redraw cost in mind (section 6).

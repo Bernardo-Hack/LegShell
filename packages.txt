@@ -1,0 +1,50 @@
+# LegShell packages (Arch and derivatives). install.sh reads this file; the
+# README (section 1) explains each one.
+#
+#   <package>        # what for
+#
+# [required]: installed by install.sh. [greeter]: only for the login screen
+# (install.sh --greeter). [terminal]: one is installed only if no terminal is
+# found (the shell uses whichever you have: $TERMINAL, kitty, alacritty, foot...).
+# Not in the official repos (CachyOS has them; on plain Arch they come from the
+# AUR): install.sh says which, and uses paru/yay if you have one.
+
+[required]
+quickshell                   # the shell (qs)
+hyprland                     # >= 0.57, Lua config
+uwsm                         # the session: starts legshell.service, apps as their own units
+xdg-desktop-portal-hyprland  # screen sharing, file pickers
+pipewire                     # volume, mic, OSD, sounds (pw-play)
+pipewire-pulse               # what pavucontrol talks to
+wireplumber                  # PipeWire's session manager
+networkmanager               # network indicator, Wi-Fi (nmtui)
+polkit                       # the shell's admin password dialog
+wl-clipboard                 # copy (prints, emojis, clipboard history)
+cliphist                     # clipboard history (cliphist.service)
+pavucontrol                  # right click on the volume
+fd                           # file search in the launcher (/)
+libnotify                    # notify-send
+xdg-utils                    # xdg-open (files, links)
+noto-fonts                   # text font
+noto-fonts-emoji             # emojis
+ttf-fantasque-nerd           # mono font
+power-profiles-daemon        # power profiles (Hardware → Power)
+upower                       # battery
+ddcutil                      # brightness of external monitors
+hyprsunset                   # night light
+bluez                        # Bluetooth
+bluez-utils                  # Bluetooth (bluetoothctl)
+hypridle                     # lock / screens off / suspend when idle
+cava                         # the visualizer in the Media tab
+swash                        # the screenshot editor (CachyOS repo; AUR on Arch)
+matugen                      # colors from the wallpaper
+adw-gtk-theme                # GTK apps follow the theme
+qt6ct                        # Qt apps follow the theme
+qt6-imageformats             # .webp wallpapers
+
+[terminal]
+kitty                        # only if you have no terminal at all
+
+[greeter]
+greetd                       # the login screen's daemon
+rsync                        # greeter/update.sh copies the shell with it

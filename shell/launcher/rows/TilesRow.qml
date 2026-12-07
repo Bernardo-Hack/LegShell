@@ -8,8 +8,6 @@ import qs.components
 import qs.services
 import qs.launcher
 
-// --- choice drawn as big tiles (like the session menu's buttons) ---
-// row: { kind, current, style: "tiles", options: [{ value, label, icon }] }
 PageRow {
     id: tiles
     body: tilesBody
@@ -27,7 +25,6 @@ PageRow {
                 required property var modelData
                 required property int index
                 readonly property bool selected: modelData.value === tiles.row.current
-                // The option cursor (←/→; ⏎ applies it)
                 readonly property bool cursor: tiles.focused && tiles.provider.focusOption === index
 
                 Layout.fillWidth: true

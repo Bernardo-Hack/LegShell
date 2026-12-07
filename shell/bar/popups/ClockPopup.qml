@@ -7,24 +7,11 @@ import qs.components
 import qs.services
 import "../../config/TimeUtil.js" as TimeUtil
 
-// The bar clock's panel (above it, with the bar at the bottom), in three pages:
-//   Relógio     analog clock, the time, today's date, the UTC offset and the
-//               weather (Configurações → Clima)
-//   Timer       countdown: presets, −/+ a minute, start / pause / reset; at the
-//               end a notification and the alarm sound (services/Timers.qml)
-//   Cronômetro  stopwatch with laps
-// Keys: Tab / 1 2 3 pages   space start/pause   r reset   l lap
-//       ↑/↓ (timer, stopped) ±1 min       esc / a click outside = close
-// Timer and stopwatch keep running with the panel closed (the bar shows them).
 BarPopup {
     id: root
 
-    // Face / ring size: grows with the text
     readonly property int size: Math.round(Theme.font.size.normal * 16)
 
-    // 0 = Relógio, 1 = Timer, 2 = Cronômetro (kept between openings).
-    // page = the tab picked; shownPage = the page on screen (it follows page
-    // once the content has faded out)
     property int page: 0
     property int shownPage: 0
     onPageChanged: {
@@ -44,14 +31,9 @@ BarPopup {
     }
     readonly property var pages: [I18n.t("Relógio"), I18n.t("Timer"), I18n.t("Cronômetro")]
 
-    // Hundredths on screen only while the stopwatch page shows
-    // (only while open: each monitor has its own copy of this panel, and two
-    // plain Bindings on the same property fight over it)
     Binding { target: Timers; property: "fine"; value: root.shownPage === 2; when: root.visible }
 
     onOpened: {
-        // A timer going: open on it (unless the stopwatch is the one in use),
-        // straight away (no fade while opening)
         if (Timers.timerActive && page === 0) {
             page = 1;
             switching.stop();
@@ -77,24 +59,18 @@ BarPopup {
         event.accepted = true;
     }
 
-    // The time, only while open (and on the clock page)
     readonly property var now: visible && shownPage === 0 ? new Date(Time.date) : null
     readonly property real seconds: now ? now.getSeconds() : 0
     readonly property real minutes: now ? now.getMinutes() + seconds / 60 : 0
     readonly property real hours: now ? now.getHours() % 12 + minutes / 60 : 0
 
-    // Names follow the interface language
     readonly property var locale: Qt.locale(Preferences.language === "en" ? "en_US" : "pt_BR")
 
-    // "UTC−03:00"
     readonly property string utcOffset: now ? TimeUtil.utcOffset(now) : ""
 
     ColumnLayout {
         spacing: Theme.spacing.md
 
-        // ===== Pages (segmented) =====
-        // Its width sets the panel's, the same on every page (no sideways jump;
-        // a layout's own implicitWidth can't be set: it computes it)
         Rectangle {
             Layout.fillWidth: true
             Layout.preferredWidth: root.size + Theme.spacing.xl * 2
@@ -126,7 +102,6 @@ BarPopup {
                             font.pixelSize: Theme.font.size.small
                             color: pageTab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
                         }
-                        // A dot when this page's timer/stopwatch is going
                         Rectangle {
                             visible: (pageTab.index === 1 && Timers.timerActive) || (pageTab.index === 2 && Timers.stopwatchActive)
                             anchors { right: parent.right; rightMargin: Theme.spacing.md; verticalCenter: parent.verticalCenter }
@@ -147,22 +122,12 @@ BarPopup {
             }
         }
 
-        // ===== The pages =====
-        // Switching: the content fades out, the page changes (the panel's
-        // size animates to the new one: BarPopup) and it fades back in
         ColumnLayout {
             id: pagesBox
             Layout.fillWidth: true
-            // A layout with nothing stretchy inside is capped at its content's
-            // width (the stopwatch: ~135 px, stuck to the left): uncapped, the
-            // pages take the panel's width and center what's in them
             Layout.maximumWidth: Number.POSITIVE_INFINITY
             spacing: 0
 
-            // ===== Relógio =====
-            // (made only while the panel is open on this page: hidden, its
-            // bindings — timer text, ring, stopwatch — would keep running, on
-            // every monitor's copy)
             Loader {
                 active: root.visible && root.shownPage === 0
                 visible: active
@@ -171,7 +136,6 @@ BarPopup {
                 sourceComponent: ColumnLayout {
                     spacing: Theme.spacing.md
 
-                    // ===== The face =====
                     Rectangle {
                         id: face
                         Layout.alignment: Qt.AlignHCenter
@@ -182,7 +146,6 @@ BarPopup {
                         border.width: 1
                         border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
-                        // 60 ticks: longer and thicker on the hours
                         Repeater {
                             model: 60
                             Item {
@@ -203,7 +166,6 @@ BarPopup {
                             }
                         }
 
-                        // 1–12
                         Repeater {
                             model: 12
                             BarText {
@@ -218,10 +180,6 @@ BarPopup {
                             }
                         }
 
-                        // The hands: hour, minute, second. Each is a bar from a bit behind
-                        // the center to `length` (of the radius), turned `angle` degrees
-                        // from 12 — always clockwise, so 59 s → 0 s steps forward instead
-                        // of spinning back. (A fixed model: the 3 stay, only their angles move)
                         Repeater {
                             model: 3
                             Item {
@@ -241,7 +199,7 @@ BarPopup {
                                     x: (hand.width - width) / 2
                                     y: r - r * hand.length
                                     width: hand.thickness
-                                    height: r * hand.length + r * 0.12   // + a tail past the center
+                                    height: r * hand.length + r * 0.12
                                     radius: width / 2
                                     color: hand.index === 2 ? Theme.colors.primary : Theme.colors.surfaceText
                                     antialiasing: true
@@ -249,7 +207,6 @@ BarPopup {
                             }
                         }
 
-                        // Center cap
                         Rectangle {
                             anchors.centerIn: parent
                             width: 9
@@ -259,7 +216,6 @@ BarPopup {
                         }
                     }
 
-                    // Time, date, offset
                     BarText {
                         Layout.alignment: Qt.AlignHCenter
                         text: root.now ? Qt.formatTime(root.now, "hh:mm:ss") : ""
@@ -286,7 +242,6 @@ BarPopup {
                         color: Theme.colors.outline
                     }
 
-                    // Weather (a city chosen in Configurações → Clima)
                     Rectangle {
                         Layout.fillWidth: true
                         implicitHeight: weather.implicitHeight + Theme.spacing.md * 2
@@ -301,7 +256,6 @@ BarPopup {
                             readonly property var now: Weather.current
                             readonly property var look: now ? Weather.describe(now.code, now.isDay) : null
 
-                            // No city / loading / error
                             BarText {
                                 Layout.fillWidth: true
                                 visible: !weather.now
@@ -315,7 +269,6 @@ BarPopup {
                                 color: Theme.colors.surfaceVariantText
                             }
 
-                            // Now: icon, temperature, what it's like, the city
                             RowLayout {
                                 Layout.fillWidth: true
                                 visible: weather.now !== null
@@ -348,7 +301,6 @@ BarPopup {
                                 }
                             }
 
-                            // Today + the next 3 days
                             RowLayout {
                                 Layout.fillWidth: true
                                 visible: weather.now !== null && Weather.days.length > 0
@@ -360,7 +312,6 @@ BarPopup {
                                         required property var modelData
                                         required property int index
                                         Layout.fillWidth: true
-                                        // (uncapped: the 4 days split the width evenly)
                                         Layout.maximumWidth: Number.POSITIVE_INFINITY
                                         Layout.preferredWidth: 1
                                         spacing: 2
@@ -392,10 +343,6 @@ BarPopup {
                 }
             }
 
-            // ===== Timer =====
-            // (made only while the panel is open on this page: hidden, its
-            // bindings — timer text, ring, stopwatch — would keep running, on
-            // every monitor's copy)
             Loader {
                 active: root.visible && root.shownPage === 1
                 visible: active
@@ -404,7 +351,6 @@ BarPopup {
                 sourceComponent: ColumnLayout {
                     spacing: Theme.spacing.md
 
-                    // Ring (empties as it runs) with the time left inside
                     Item {
                         Layout.alignment: Qt.AlignHCenter
                         implicitWidth: root.size
@@ -447,7 +393,6 @@ BarPopup {
                                 font.pixelSize: Theme.font.size.large + 14
                                 color: Timers.timerPaused ? Theme.colors.surfaceVariantText : Theme.colors.surfaceText
                             }
-                            // −/+ a minute (stopped only)
                             RowLayout {
                                 Layout.alignment: Qt.AlignHCenter
                                 visible: !Timers.timerActive
@@ -471,7 +416,6 @@ BarPopup {
                             }
                         }
 
-                        // The wheel: ±1 min (stopped only)
                         WheelHandler {
                             enabled: !Timers.timerActive
                             property real accum: 0
@@ -485,9 +429,6 @@ BarPopup {
                         }
                     }
 
-                    // Presets (stopped only). Its preferred width is the ring's: on its
-                    // own it would want all the chips on one line (~410 px) and widen
-                    // the panel; this way it wraps to the panel's width
                     Flow {
                         Layout.fillWidth: true
                         Layout.preferredWidth: root.size
@@ -521,10 +462,6 @@ BarPopup {
                 }
             }
 
-            // ===== Cronômetro =====
-            // (made only while the panel is open on this page: hidden, its
-            // bindings — timer text, ring, stopwatch — would keep running, on
-            // every monitor's copy)
             Loader {
                 active: root.visible && root.shownPage === 2
                 visible: active
@@ -538,7 +475,7 @@ BarPopup {
                         Layout.topMargin: Theme.spacing.lg
                         text: Timers.stopwatchText(Timers.stopwatchElapsed)
                         font.pixelSize: Theme.font.size.large + 14
-                        font.features: { "tnum": 1 }   // same-width digits: no jitter
+                        font.features: { "tnum": 1 }
                         color: Timers.stopwatchRunning || !Timers.stopwatchActive ? Theme.colors.surfaceText : Theme.colors.surfaceVariantText
                     }
 
@@ -563,7 +500,6 @@ BarPopup {
                         }
                     }
 
-                    // Laps, newest first (the last 6): number, lap time, total
                     ColumnLayout {
                         Layout.fillWidth: true
                         visible: Timers.laps.length > 0

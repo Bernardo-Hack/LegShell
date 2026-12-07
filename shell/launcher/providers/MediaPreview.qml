@@ -7,17 +7,10 @@ import qs.components
 import qs.services
 import "../../config/TimeUtil.js" as TimeUtil
 
-// Media section preview: what the selected player is playing.
-//   ┌───────┐  title / artist / album
-//   │ cover │  progress (drag to seek)
-//   │       │  controls
-//   └───────┘  volume · app
-//   spectrum
-// (Each app's volume: AppVolumeProvider, under the players in the list)
 ColumnLayout {
     id: root
 
-    property var entry // selected item (from the launcher)
+    property var entry
 
     readonly property var player: entry?.player ?? null
     readonly property bool playing: player?.playbackState === MprisPlaybackState.Playing
@@ -25,8 +18,6 @@ ColumnLayout {
 
     spacing: Theme.spacing.md
 
-    // MPRIS doesn't notify the position as it advances: ask for it every second
-    // while playing (positionChanged() makes the bindings re-read player.position).
     Timer {
         interval: 1000
         repeat: true
@@ -34,17 +25,12 @@ ColumnLayout {
         onTriggered: root.player.positionChanged()
     }
 
-    // Seconds → "3:07" (or "1:02:03")
     function formatTime(seconds: real): string { return TimeUtil.duration(seconds); }
 
-    // Empty space above and below (equal): the content sits in the vertical middle
     Item { Layout.fillHeight: true }
 
-    // ===== Nothing playing =====
     ColumnLayout {
         Layout.fillWidth: true
-        // (only centered things inside: without this the layout is capped at
-        // the text's width and sits on the left)
         Layout.maximumWidth: Number.POSITIVE_INFINITY
         Layout.fillHeight: false
         visible: root.player === null
@@ -64,16 +50,12 @@ ColumnLayout {
         }
     }
 
-    // ===== Cover (left) + info and controls (right) =====
-    // fillHeight: false — layouts inside layouts stretch to fill the height by
-    // default, which would push the controls far below the cover.
     RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: false
         visible: root.player !== null
         spacing: Theme.spacing.lg
 
-        // --- Cover ---
         Rectangle {
             Layout.alignment: Qt.AlignTop
             implicitWidth: 200
@@ -100,14 +82,12 @@ ColumnLayout {
             }
         }
 
-        // --- Info and controls ---
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: false
-            Layout.preferredHeight: 200   // same height as the cover: controls line up with its bottom
+            Layout.preferredHeight: 200
             spacing: Theme.spacing.sm
 
-            // Title / artist / album
             BarText {
                 Layout.fillWidth: true
                 text: root.player?.trackTitle || root.player?.identity || ""
@@ -134,9 +114,8 @@ ColumnLayout {
                 color: Theme.colors.outline
             }
 
-            Item { Layout.fillHeight: true } // pushes the controls to the bottom of the cover
+            Item { Layout.fillHeight: true }
 
-            // Progress: slider, then "1:11 ─── 2:29" under it
             ColumnLayout {
                 Layout.fillWidth: true
                 visible: root.hasLength
@@ -166,7 +145,6 @@ ColumnLayout {
                 }
             }
 
-            // Controls
             RowLayout {
                 Layout.alignment: Qt.AlignHCenter
                 spacing: Theme.spacing.lg
@@ -185,7 +163,6 @@ ColumnLayout {
                     onClicked: root.player.previous()
                 }
 
-                // Play / pause: the big one
                 Rectangle {
                     implicitWidth: 44
                     implicitHeight: 44
@@ -215,7 +192,6 @@ ColumnLayout {
                     opacity: enabled ? 1 : 0.4
                     onClicked: root.player.next()
                 }
-                // Repeat: off → whole list → this track → off
                 IconButton {
                     visible: root.player?.loopSupported ?? false
                     icon: root.player?.loopState === MprisLoopState.Track ? "repeat-1" : "repeat"
@@ -231,9 +207,6 @@ ColumnLayout {
         }
     }
 
-    // ===== Spectrum (cava, services/Visualizer.qml) =====
-    // Low frequencies on the left, high on the right. cava only runs while this
-    // is on screen and something is playing.
     Item {
         Layout.fillWidth: true
         Layout.fillHeight: false
@@ -257,16 +230,14 @@ ColumnLayout {
 
                     width: (spectrum.width - spectrum.spacing * (Visualizer.count - 1)) / Visualizer.count
                     height: Math.max(2, level * spectrum.height)
-                    y: spectrum.height - height          // grows up from the bottom
+                    y: spectrum.height - height
                     radius: Theme.radius.pill(width)
                     color: Qt.alpha(Theme.colors.primary, 0.35 + 0.65 * level)
                 }
             }
         }
-
     }
 
-    // ===== Player volume (some players have their own) + the app =====
     RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: false
@@ -305,5 +276,5 @@ ColumnLayout {
         }
     }
 
-    Item { Layout.fillHeight: true } // (the other half of the centering)
+    Item { Layout.fillHeight: true }
 }

@@ -8,8 +8,6 @@ import qs.components
 import qs.services
 import qs.launcher
 
-// --- font: its name written in it ---
-// row: { name, active, isDefault }
 PageRow {
     id: fontItem
     body: fontBody

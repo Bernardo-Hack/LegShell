@@ -9,7 +9,6 @@ import qs.services
 import qs.launcher
 import qs.launcher.rows
 
-// --- brightness: one monitor ---
 PageRow {
     id: bright
     body: brightBody
@@ -50,7 +49,6 @@ PageRow {
             onMoved: v => Brightness.set(bright.row.connector, v * bright.monitor.max)
         }
 
-        // Quick presets for this monitor
         RowLayout {
             spacing: Theme.spacing.xs
             Repeater {

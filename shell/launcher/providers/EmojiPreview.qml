@@ -3,15 +3,14 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 
-// Emoji preview: the emoji big, its name, category and keywords.
 ColumnLayout {
-    property var entry // selected item (comes from the launcher)
+    property var entry
 
     readonly property var emoji: entry?.emoji ?? null
 
     spacing: Theme.spacing.md
 
-    Item { Layout.fillHeight: true } // centers vertically
+    Item { Layout.fillHeight: true }
 
     Text {
         Layout.alignment: Qt.AlignHCenter

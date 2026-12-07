@@ -5,7 +5,6 @@ import qs.launcher
 import qs.config
 import qs.services
 
-// "Apps" section: the installed .desktop files. Remembers which ones you open most.
 Provider {
     id: root
 
@@ -17,13 +16,10 @@ Provider {
     hint: I18n.t("⏎ abrir")
     preview: Component { AppsPreview {} }
 
-    // Visible apps, in alphabetical order (loaded in the background)
     readonly property var apps: DesktopEntries.applications.values
         .filter(a => !a.noDisplay)
         .sort((a, b) => a.name.localeCompare(b.name))
 
-    // What the search compares against, made ONCE per app list (not on every
-    // keystroke): the name, its words and the rest, lowercase and without accents
     readonly property var index: apps.map(app => {
         const name = normalize(app.name);
         return {
@@ -33,7 +29,6 @@ Provider {
         };
     })
 
-    // Higher = more relevant. 0 = no match. (e: an entry of `index`)
     function score(e, query: string): int {
         const name = e.name;
         if (name === query) return 100;
@@ -42,7 +37,6 @@ Provider {
         if (name.includes(query)) return 40;
         if (e.extra.includes(query)) return 20;
 
-        // "Fuzzy": the letters appear in order ("ffx" → "FireFoX")
         let i = 0;
         for (const c of name)
             if (c === query[i]) i++;
@@ -57,19 +51,17 @@ Provider {
             .map(e => {
                 const app = e.app;
                 const match = query ? score(e, query) : 1;
-                // usage bonus (up to +20): the apps you open most move up the list
                 return { app, match, total: match + Math.min(used[app.id] ?? 0, 20) };
             })
             .filter(r => r.match > 0)
             .sort((a, b) => b.total - a.total || a.app.name.localeCompare(b.app.name));
-        // Only the ones shown get an item (looking up the icon isn't free)
         return (limit > 0 ? ranked.slice(0, limit) : ranked)
             .map(r => ({
                 key: "app:" + r.app.id,
                 title: r.app.name,
                 subtitle: r.app.genericName || r.app.comment,
                 iconSource: Quickshell.iconPath(r.app.icon, true),
-                icon: "app-window", // fallback, if the app has no icon
+                icon: "app-window",
                 app: r.app
             }));
     }
@@ -77,16 +69,13 @@ Provider {
     function activate(item, alt: bool) {
         const app = item.app;
 
-        // Count the usage (new object so the JsonAdapter notices the change)
         const counts = Object.assign({}, usage.counts);
         counts[app.id] = (counts[app.id] ?? 0) + 1;
         usage.counts = counts;
 
-        // (through uwsm when it's there; terminal apps in the picked terminal)
         Run.desktop(app);
     }
 
-    // Usage counts saved to disk (same file as before: the counts carry over)
     FileView {
         path: Quickshell.statePath("launcher.json")
         onAdapterUpdated: writeAdapter()

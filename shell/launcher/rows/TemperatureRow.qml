@@ -9,7 +9,6 @@ import qs.services
 import qs.launcher
 import qs.launcher.rows
 
-// --- temperature: night light color (warm ← → cold) ---
 PageRow {
     id: temp
     body: tempBody

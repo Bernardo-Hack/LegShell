@@ -8,7 +8,6 @@ import qs.components
 import qs.services
 import qs.launcher
 
-
 PageRow {
     id: time
     body: timeBody
@@ -20,8 +19,6 @@ PageRow {
 
         Icon { name: time.row?.icon ?? ""; size: 16; color: Theme.colors.surfaceVariantText }
         BarText { Layout.fillWidth: true; text: time.row?.title ?? "" }
-        // ± go through the provider (adjustRow, like ←/→): the night light's
-        // schedule, the automatic theme's hours...
         IconButton {
             icon: "minus"
             onClicked: time.provider.adjustRow(time.row, -1)

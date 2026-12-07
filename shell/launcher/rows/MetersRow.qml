@@ -8,13 +8,11 @@ import qs.components
 import qs.services
 import qs.launcher
 
-// --- meters: download / upload / graph / details ---
 ColumnLayout {
     property var row
     property int rowIndex
     spacing: Theme.spacing.md
 
-    // Like Noctalia's bar: arrow + speed
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.xl
@@ -45,7 +43,6 @@ ColumnLayout {
         }
     }
 
-    // Last 60 seconds: download filled, upload as a line
     Canvas {
         id: graph
         Layout.fillWidth: true
@@ -65,8 +62,6 @@ ColumnLayout {
             const n = Network.historyLength;
             if (data.length < 2) return;
 
-            // Scale: the biggest value on screen (at least 10 kB/s, so a
-            // quiet network doesn't look like a storm)
             const peak = Math.max(10000, ...data.map(d => Math.max(d.down, d.up)));
             const x = i => (n - data.length + i) * width / (n - 1);
             const y = v => height - 2 - (v / peak) * (height - 4);
@@ -100,7 +95,6 @@ ColumnLayout {
         }
     }
 
-    // Details
     GridLayout {
         Layout.fillWidth: true
         columns: 2
@@ -114,7 +108,7 @@ ColumnLayout {
                 [I18n.t("Velocidade do link"), Network.isWired && Network.device?.linkSpeed > 0 ? `${Network.device.linkSpeed} Mb/s` : ""],
                 [I18n.t("Internet"), !Network.connected ? I18n.t("sem conexão") : Network.limited ? I18n.t("limitada") : I18n.t("ok")]
             ].filter(pair => pair[1] !== "")
-             .reduce((all, pair) => all.concat(pair), [])   // [[a, b], [c, d]] → [a, b, c, d] (no .flat() in QML's JS)
+             .reduce((all, pair) => all.concat(pair), [])
 
             BarText {
                 required property string modelData

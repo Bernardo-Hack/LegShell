@@ -5,12 +5,6 @@ import qs.config
 import qs.launcher
 import qs.services
 
-// Quick commands: ">" in "All" runs what follows.
-//   >htop          in a terminal (Run.terminal; it stays open after the command ends)
-//   >!notify-send oi   without a terminal (in the background)
-//   >              alone: the last commands, to run again
-//   ⏎ run   ⇧⏎ the other way (terminal ↔ background)   ⌦ forget it from the list
-// The last 30 are kept in <state>/commands.json.
 Provider {
     id: root
 
@@ -19,16 +13,15 @@ Provider {
     icon: "terminal"
     inTabs: false
     prefix: ">"
-    maxInAll: 0   // only with ">" (it's never mixed into a normal search)
+    maxInAll: 0
     allNeedsQuery: true
     hint: I18n.t("⏎ rodar   ⇧⏎ terminal ↔ fundo   ⌦ esquecer")
 
-    // ===== History =====
     JsonStore {
         path: Quickshell.statePath("commands.json")
         JsonAdapter {
             id: history
-            property var recent: []   // newest first: ["htop", "!notify-send oi", ...]
+            property var recent: []
         }
     }
 
@@ -36,7 +29,6 @@ Provider {
         history.recent = [command].concat(history.recent.filter(c => c !== command)).slice(0, 30);
     }
 
-    // "!cmd" = in the background; the rest in a terminal
     function background(command: string): bool { return command.startsWith("!"); }
     function bare(command: string): string { return background(command) ? command.slice(1).trim() : command; }
 
@@ -51,7 +43,6 @@ Provider {
         };
     }
 
-    // search() gets what comes after ">"
     function search(text: string): var {
         const typed = text.trim();
         const recent = history.recent
@@ -60,7 +51,6 @@ Provider {
         return (typed && bare(typed) ? [itemFor(typed, true)] : []).concat(recent);
     }
 
-    // alt (⇧⏎) = the other way: a terminal command in the background, and back
     function activate(item, alt: bool) {
         const bg = background(item.command) !== alt;
         const command = bare(item.command);

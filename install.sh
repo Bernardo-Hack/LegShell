@@ -1,0 +1,438 @@
+#!/usr/bin/env bash
+# LegShell installer. Run it from the clone, as your user (it asks for sudo
+# only for packages and system services):
+#
+#   git clone <repo> ~/.local/share/legshell && ~/.local/share/legshell/install.sh
+#
+#   ./install.sh              full: LegShell's Hyprland config (yours is backed up;
+#                             your other files in ~/.config/hypr stay)
+#   ./install.sh --integrate  keep your Hyprland config (Lua): add only what the
+#                             shell needs (its keys, blur) with one require line
+#
+#   --dry-run       show what it would do, change nothing
+#   --yes           don't ask: take the default answer everywhere
+#   --no-packages   skip installing packages
+#   --greeter       also set up the login screen (greetd)
+#   --no-start      enable the services but don't start them now
+#
+# Safe to run again: what's already in place is skipped, your files in
+# ~/.config/hypr/user are never overwritten. update.sh pulls and runs it again;
+# uninstall.sh undoes it (from the record in ~/.local/state/legshell/install.env).
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
+HYPR="$CONFIG/hypr"
+QS_LINK="$CONFIG/quickshell/legshell"
+UNITS="$CONFIG/systemd/user"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/legshell"
+RECORD="$STATE/install.env"
+TS="$(date +%Y%m%d-%H%M%S)"
+GREETER_DIR="${LEGSHELL_GREETER_DIR:-/var/lib/qs-greeter}"   # (tests point it elsewhere)
+BLOCK_BEGIN="-- >>> LegShell (install.sh --integrate; uninstall.sh removes this block)"
+BLOCK_END="-- <<< LegShell"
+
+MODE="" DRY=0 YES=0 PACKAGES=1 GREETER=0 START=1 UPDATE=0
+for arg in "$@"; do
+    case "$arg" in
+        --full) MODE=full ;;
+        --integrate) MODE=integrate ;;
+        --dry-run) DRY=1 ;;
+        --yes|-y) YES=1 ;;
+        --no-packages) PACKAGES=0 ;;
+        --greeter) GREETER=1 ;;
+        --no-start) START=0 ;;
+        --update) UPDATE=1 ;;   # (update.sh) the mode from the record, restart the shell at the end
+        -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d; s/^# \{0,1\}//'; exit 0 ;;
+        *) echo "unknown option: $arg (see --help)" >&2; exit 1 ;;
+    esac
+done
+
+# ===== Output and helpers =====
+
+if [ -t 1 ]; then B=$'\e[1m' G=$'\e[32m' Y=$'\e[33m' R=$'\e[31m' D=$'\e[2m' N=$'\e[0m'; else B="" G="" Y="" R="" D="" N=""; fi
+step() { printf '\n%s==> %s%s\n' "$B" "$*" "$N"; }
+ok()   { printf '  %s✓%s %s\n' "$G" "$N" "$*"; }
+info() { printf '  %s\n' "$*"; }
+warn() { printf '  %s!%s %s\n' "$Y" "$N" "$*"; }
+die()  { printf '%serror:%s %s\n' "$R" "$N" "$*" >&2; exit 1; }
+
+# Runs a command, or only shows it with --dry-run
+run() {
+    if [ "$DRY" = 1 ]; then printf '  %swould run:%s %s\n' "$D" "$N" "$*"; else "$@"; fi
+}
+
+# ask "Question?" y|n → 0 for yes. --yes (or no terminal) takes the default.
+ask() {
+    local def="$2" reply
+    if [ "$YES" = 1 ] || [ ! -t 0 ]; then [ "$def" = y ]; return; fi
+    read -r -p "  $1 [$([ "$def" = y ] && echo Y/n || echo y/N)] " reply || reply=""
+    reply="${reply:-$def}"
+    [[ "$reply" =~ ^[YySs] ]]
+}
+
+# The record: KEY='value' lines, kept across runs (the first backup is the one
+# that matters to uninstall.sh)
+declare -A REC=()
+if [ -f "$RECORD" ]; then
+    while IFS='=' read -r k v; do
+        [[ "$k" =~ ^[A-Z_]+$ ]] || continue
+        v="${v#\'}"; REC[$k]="${v%\'}"
+    done < "$RECORD"
+fi
+remember() { [ -n "${REC[$1]:-}" ] && [ "${3:-}" != force ] || REC[$1]="$2"; }
+save_record() {
+    [ "$DRY" = 1 ] && return
+    mkdir -p "$STATE"
+    {
+        echo "# LegShell install record (install.sh writes it, uninstall.sh reads it)"
+        for k in $(printf '%s\n' "${!REC[@]}" | sort); do printf "%s='%s'\n" "$k" "${REC[$k]}"; done
+    } > "$RECORD"
+}
+
+in_session() { [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] && command -v hyprctl >/dev/null; }
+is_link_to() { [ -L "$1" ] && [ "$(readlink -f "$1")" = "$(readlink -f "$2")" ]; }
+
+# Puts a link at $2 pointing to $1; something else already there is moved aside
+link() {
+    local target="$1" at="$2"
+    if is_link_to "$at" "$target"; then ok "${at/#$HOME/\~} → already linked"; return; fi
+    if [ -e "$at" ] || [ -L "$at" ]; then
+        warn "${at/#$HOME/\~} exists: moved to ${at/#$HOME/\~}.bak-$TS"
+        run mv "$at" "$at.bak-$TS"
+    fi
+    run mkdir -p "$(dirname "$at")"
+    run ln -s "$target" "$at"
+    ok "${at/#$HOME/\~} → ${target/#$HOME/\~}"
+}
+
+# Version a.b.c >= wanted
+version_ge() { [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" = "$2" ]; }
+
+# ===== Checks =====
+
+[ "$(id -u)" != 0 ] || die "run it as your user, not root (it asks for sudo when needed)"
+command -v pacman >/dev/null || die "LegShell's installer is for Arch and derivatives (pacman)"
+[ -f "$REPO/shell/shell.qml" ] && [ -f "$REPO/hypr/hyprland.lua" ] || die "run it from the LegShell folder (shell/ and hypr/ not found in $REPO)"
+
+if [ -n "${REC[MODE]:-}" ]; then
+    [ -z "$MODE" ] || [ "$MODE" = "${REC[MODE]}" ] \
+        || die "installed with --${REC[MODE]}: run uninstall.sh before switching to --$MODE"
+    MODE="${REC[MODE]}"
+elif [ "$UPDATE" = 1 ]; then
+    MODE=full
+fi
+
+printf '%sLegShell%s %s(%s)%s\n' "$B" "$N" "$D" "$(git -C "$REPO" describe --always --tags 2>/dev/null || echo "no git")" "$N"
+[ "$DRY" = 1 ] && warn "dry run: nothing will change"
+case "$REPO" in "$HOME/.local/share/legshell") ;; *) info "${D}folder: $REPO (links will point here: keep it where it is)$N" ;; esac
+
+# ===== 1. Packages =====
+
+# Section of packages.txt → names
+packages_in() {
+    awk -v want="[$1]" '/^\[/{ on = ($1 == want); next } on { sub(/#.*/, ""); if ($1) print $1 }' "$REPO/packages.txt"
+}
+
+have_terminal() {
+    local t
+    for t in "${TERMINAL:-}" kitty alacritty foot ghostty wezterm konsole gnome-terminal xterm xdg-terminal-exec; do
+        [ -n "$t" ] && command -v "$t" >/dev/null && return 0
+    done
+    return 1
+}
+
+if [ "$PACKAGES" = 1 ]; then
+    step "Packages"
+    mapfile -t wanted < <(packages_in required)
+    have_terminal || mapfile -t -O "${#wanted[@]}" wanted < <(packages_in terminal)
+    [ "$GREETER" = 1 ] && mapfile -t -O "${#wanted[@]}" wanted < <(packages_in greeter)
+
+    # pacman -T: the ones not installed (by name or by a package that provides them)
+    mapfile -t missing < <(pacman -T "${wanted[@]}" 2>/dev/null || true)
+    if [ "${#missing[@]}" = 0 ]; then
+        ok "all ${#wanted[@]} installed"
+    else
+        repo=() foreign=()
+        for p in "${missing[@]}"; do
+            if pacman -Si "$p" >/dev/null 2>&1; then repo+=("$p"); else foreign+=("$p"); fi
+        done
+        if [ "${#repo[@]}" -gt 0 ]; then
+            info "missing: ${repo[*]}"
+            if ask "Install them with pacman?" y; then run sudo pacman -S --needed "${repo[@]}"; else warn "skipped: what they do won't work"; fi
+        fi
+        if [ "${#foreign[@]}" -gt 0 ]; then
+            helper=""; for h in paru yay; do command -v "$h" >/dev/null && { helper="$h"; break; }; done
+            info "not in your repos (AUR): ${foreign[*]}"
+            if [ -n "$helper" ] && ask "Install them with $helper?" y; then
+                run "$helper" -S --needed "${foreign[@]}"
+            else
+                warn "install them yourself (AUR): ${foreign[*]}"
+            fi
+        fi
+    fi
+fi
+
+# Hyprland with the Lua config
+if command -v Hyprland >/dev/null; then
+    hv="$(Hyprland --version 2>/dev/null | awk 'NR == 1 { print $2 }')"
+    version_ge "${hv:-0}" 0.57 || die "Hyprland $hv is too old: LegShell needs 0.57 or newer (Lua config)"
+elif [ "$DRY" = 0 ]; then
+    die "Hyprland isn't installed"
+fi
+command -v qs >/dev/null || [ "$DRY" = 1 ] || die "Quickshell (qs) isn't installed"
+
+# ===== 2. The mode =====
+
+if [ -z "$MODE" ]; then
+    if { [ -e "$HYPR/hyprland.lua" ] || [ -e "$HYPR/hyprland.conf" ]; } && ! is_link_to "$HYPR/hyprland.lua" "$REPO/hypr/hyprland.lua"; then
+        step "You already have a Hyprland config"
+        info "full:      LegShell's config replaces it (backed up; your monitors and keyboard layout are carried over)"
+        info "integrate: you keep yours, plus one line that adds the shell's keys and blur (needs hyprland.lua)"
+        if ask "Use LegShell's full config? (no = integrate)" y; then MODE=full; else MODE=integrate; fi
+        ok "mode: $MODE"
+    else
+        MODE=full
+    fi
+fi
+remember MODE "$MODE"
+remember REPO "$REPO" force
+
+# ===== 3. The shell =====
+
+step "Shell"
+link "$REPO/shell" "$QS_LINK"
+[ ! -f "$CONFIG/quickshell/shell.qml" ] || info "${D}(your other Quickshell config in ${CONFIG/#$HOME/\~}/quickshell keeps working: LegShell is \"qs -c legshell\")$N"
+
+# ===== 4. Hyprland =====
+
+# Your monitors as they are now (Hyprland running), as hl.monitor lines
+current_monitors() {
+    in_session || return 0
+    hyprctl monitors all 2>/dev/null | awk '
+        /^Monitor / { name = $2; next }
+        name && /^\t[0-9]+x[0-9]+@/ {
+            split($1, m, "@"); rate = sprintf("%.2f", m[2]); sub(/\.?0+$/, "", rate)
+            mode = m[1] "@" rate; pos = $3; next
+        }
+        name && /^\tscale:/ { scale = $2 }
+        name && /^\tdisabled: true/ { off[name] = 1 }
+        name && /^$/ {
+            if (!off[name]) printf "hl.monitor({ output = \"%s\", mode = \"%s\", position = \"%s\", scale = \"%s\" })\n", name, mode, pos, scale
+            name = ""
+        }
+        END {
+            if (name && !off[name]) printf "hl.monitor({ output = \"%s\", mode = \"%s\", position = \"%s\", scale = \"%s\" })\n", name, mode, pos, scale
+        }'
+}
+
+# Your files in user/: copied from the models once, never overwritten
+user_files() {
+    local f name dst monitors layout variant
+    run mkdir -p "$HYPR/user"
+    for f in "$REPO"/hypr/user/*.lua; do
+        name="$(basename "$f")"; dst="$HYPR/user/$name"
+        [ -e "$dst" ] && continue
+        case "$name" in
+        monitors.lua)
+            monitors="$(current_monitors)"
+            if [ -n "$monitors" ] && [ "$DRY" = 0 ]; then
+                { sed '/^hl\.monitor/,$d' "$f"
+                  echo 'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })   -- any other'
+                  echo; echo "-- As they were when LegShell was installed:"; echo "$monitors"; } > "$dst"
+                ok "user/$name: your $(echo "$monitors" | wc -l) monitor(s) as they are now"
+                continue
+            fi ;;
+        inputs.lua)
+            layout="$(localectl status 2>/dev/null | awk -F': *' '/X11 Layout/ { print $2 }')"
+            variant="$(localectl status 2>/dev/null | awk -F': *' '/X11 Variant/ { print $2 }')"
+            if [ -n "$layout" ] && [ "$DRY" = 0 ]; then
+                sed -e "s|kb_layout = \"us\",.*|kb_layout = \"$layout\",   -- from localectl when LegShell was installed|" \
+                    -e "${variant:+s|-- kb_variant = \"\",|kb_variant = \"$variant\",|}" "$f" > "$dst"
+                ok "user/$name: keyboard layout \"$layout\"${variant:+ ($variant)}"
+                continue
+            fi ;;
+        esac
+        run install -m 644 "$f" "$dst"
+        ok "user/$name (model)"
+    done
+}
+
+step "Hyprland ($MODE)"
+if [ "$MODE" = full ]; then
+    if is_link_to "$HYPR/hyprland.lua" "$REPO/hypr/hyprland.lua"; then
+        ok "~/.config/hypr/hyprland.lua → already LegShell's"
+    else
+        if [ -d "$HYPR" ] && [ -n "$(ls -A "$HYPR" 2>/dev/null)" ]; then
+            backup="$HYPR.bak-$TS"
+            info "your current ~/.config/hypr is copied to ${backup/#$HOME/\~} (uninstall.sh puts it back)"
+            run cp -a "$HYPR" "$backup"
+            remember HYPR_BACKUP "$backup"
+            # Only the entry files go; the rest (hypridle.conf, xdph.conf, scripts…) stays
+            for f in hyprland.lua hyprland.conf; do [ -e "$HYPR/$f" ] && run rm -f "$HYPR/$f"; done
+            [ -e "$HYPR/legshell" ] && [ ! -L "$HYPR/legshell" ] && run rm -rf "$HYPR/legshell"
+            [ -n "$(find "$HYPR" -maxdepth 1 -mindepth 1 -not -name user -not -name '*.conf' -print -quit 2>/dev/null)" ] \
+                && info "${D}(your old modules are still in ~/.config/hypr but nothing loads them now: move what you want into user/)$N"
+        fi
+        run mkdir -p "$HYPR"
+        link "$REPO/hypr/hyprland.lua" "$HYPR/hyprland.lua"
+    fi
+    link "$REPO/hypr/legshell" "$HYPR/legshell"
+    user_files
+else
+    [ -f "$HYPR/hyprland.lua" ] && [ ! -L "$HYPR/hyprland.lua" ] \
+        || die "--integrate needs your own ~/.config/hypr/hyprland.lua (a Lua config, Hyprland ≥ 0.57). With hyprland.conf, use the full install."
+    link "$REPO/hypr/legshell" "$HYPR/legshell"
+    if grep -qF -e "$BLOCK_BEGIN" "$HYPR/hyprland.lua"; then
+        ok "hyprland.lua already loads legshell.integrate"
+    else
+        run cp -a "$HYPR/hyprland.lua" "$HYPR/hyprland.lua.bak-$TS"
+        remember HYPR_FILE_BACKUP "$HYPR/hyprland.lua.bak-$TS"
+        if [ "$DRY" = 0 ]; then
+            printf '\n%s\nrequire("legshell.integrate")\n%s\n' "$BLOCK_BEGIN" "$BLOCK_END" >> "$HYPR/hyprland.lua"
+        else
+            info "${D}would add to the end of hyprland.lua: require(\"legshell.integrate\")$N"
+        fi
+        ok "hyprland.lua: + require(\"legshell.integrate\") (backup: hyprland.lua.bak-$TS)"
+    fi
+    info "${D}the launcher's Atalhos section lists LegShell's keys and ~/.config/hypr/user/binds.lua, not your other files$N"
+fi
+
+# Hyprland checks the result without applying it. On a real file inside
+# ~/.config/hypr: given the link, it would follow it into the repo and load the
+# repo's user/ models instead of your files.
+if [ "$DRY" = 0 ] && command -v Hyprland >/dev/null; then
+    check="$HYPR/.legshell-verify.lua"
+    cat "$HYPR/hyprland.lua" > "$check"
+    out="$(Hyprland --verify-config -c "$check" 2>&1)" || true
+    rm -f "$check"
+    if grep -q "config ok" <<<"$out"; then
+        ok "Hyprland: config ok"
+    else
+        printf '%s\n' "$out" | grep -v '^\s*$' | grep -v DEBUG | tail -n 15 | sed 's/^/    /'
+        die "Hyprland found errors in the config (above). Fix them, or undo with $REPO/uninstall.sh"
+    fi
+fi
+
+# ===== 5. Services =====
+
+step "Services"
+for u in legshell.service cliphist-images.service; do
+    if cmp -s "$REPO/systemd/$u" "$UNITS/$u"; then ok "$u: up to date"
+    else run install -D -m 644 "$REPO/systemd/$u" "$UNITS/$u"; ok "$u: installed"; fi
+done
+# What was enabled before, so uninstall.sh leaves it that way
+for u in cliphist hypridle; do
+    was="$(systemctl --user is-enabled "$u.service" 2>/dev/null)" || true
+    remember "WAS_ENABLED_${u^^}" "${was:-no}"
+done
+run systemctl --user daemon-reload
+units=(legshell.service cliphist.service cliphist-images.service hypridle.service)
+if [ "$START" = 1 ] && in_session; then
+    run systemctl --user enable --now "${units[@]}"
+    ok "enabled and started: ${units[*]}"
+else
+    run systemctl --user enable "${units[@]}"
+    ok "enabled (they start with your next Hyprland session): ${units[*]}"
+fi
+
+# Things that would fight the shell (two bars, two notification servers...)
+if systemctl --user is-enabled quickshell.service >/dev/null 2>&1; then
+    warn "quickshell.service is enabled too: that's a second shell. Disable it: systemctl --user disable --now quickshell.service"
+fi
+others=()
+for p in noctalia waybar mako dunst swaync ags hyprpanel fnott; do pgrep -x "$p" >/dev/null 2>&1 && others+=("$p"); done
+[ "${#others[@]}" = 0 ] || warn "also running: ${others[*]} — stop them and take them out of your autostart (one bar and one notification server at a time)"
+
+if [ "$UPDATE" = 0 ]; then
+    sys=()
+    for u in bluetooth.service power-profiles-daemon.service; do
+        # (not enabled and not running: some start on demand through D-Bus)
+        systemctl list-unit-files "$u" >/dev/null 2>&1 && ! systemctl is-enabled "$u" >/dev/null 2>&1 \
+            && ! systemctl is-active "$u" >/dev/null 2>&1 && sys+=("$u")
+    done
+    if [ "${#sys[@]}" -gt 0 ] && ask "Enable ${sys[*]} (Bluetooth / power profiles in Hardware)?" y; then
+        run sudo systemctl enable --now "${sys[@]}"
+    fi
+fi
+
+# The shell starts with graphical-session.target, which uwsm brings up
+if in_session && ! systemctl --user is-active graphical-session.target >/dev/null 2>&1; then
+    warn "this session has no graphical-session.target: log in through \"Hyprland (uwsm-managed)\" or the shell won't start by itself"
+fi
+
+# ===== 6. NVIDIA-only PCs =====
+
+if [ "$UPDATE" = 0 ] && [ -d /sys/module/nvidia ] && [ ! -d /sys/module/i915 ] && [ ! -d /sys/module/xe ] && [ ! -d /sys/module/amdgpu ]; then
+    envf="$CONFIG/uwsm/env"
+    if ! grep -qs "GBM_BACKEND=nvidia-drm" "$envf"; then
+        step "NVIDIA"
+        if ask "Only an NVIDIA GPU here: add GBM_BACKEND/EGL_PLATFORM to ~/.config/uwsm/env?" y; then
+            run mkdir -p "$(dirname "$envf")"
+            [ "$DRY" = 1 ] || printf '\n# LegShell (install.sh): NVIDIA-only PC\nexport GBM_BACKEND=nvidia-drm\nexport EGL_PLATFORM=wayland\n' >> "$envf"
+            remember NVIDIA_ENV 1
+            ok "added (takes effect at your next login)"
+        fi
+    fi
+fi
+
+# ===== 7. Login screen =====
+
+if [ "$GREETER" = 1 ]; then
+    step "Login screen (greetd)"
+    command -v greetd >/dev/null || [ "$DRY" = 1 ] || die "greetd isn't installed (it's in packages.txt [greeter])"
+    [ -w "$GREETER_DIR" ] || run sudo "$REPO/greeter/install.sh"
+    run "$REPO/greeter/update.sh"
+    if grep -qs 'qs-greeter/session.sh' /etc/greetd/config.toml; then
+        ok "greetd already uses it"
+    elif ask "Make greetd use it? (after a reboot; your current one is backed up)" n; then
+        run sudo "$REPO/greeter/install.sh" enable
+        remember GREETER_ENABLED 1
+        info "if it doesn't come up: Ctrl+Alt+F2, log in, sudo $REPO/greeter/install.sh disable && sudo systemctl restart greetd"
+    else
+        info "later: sudo $REPO/greeter/install.sh enable"
+    fi
+elif [ -w "$GREETER_DIR" ]; then
+    step "Login screen"
+    run "$REPO/greeter/update.sh"
+fi
+
+# ===== 8. Apply =====
+
+remember INSTALLED "$(date -Iseconds)"
+REC[VERSION]="$(git -C "$REPO" describe --always --tags 2>/dev/null || echo unknown)"
+REC[UPDATED]="$(date -Iseconds)"
+save_record
+
+if in_session; then
+    step "Applying"
+    if [ "$DRY" = 1 ]; then run hyprctl reload; else hyprctl reload >/dev/null; ok "Hyprland reloaded"; fi
+    if [ "$UPDATE" = 1 ] && [ "$START" = 1 ]; then run systemctl --user restart legshell.service; ok "shell restarted"; fi
+    if [ "$MODE" = integrate ] && [ "$DRY" = 0 ]; then
+        sleep 0.5
+        # Same modifiers + key twice, outside submaps (hyprctl binds: one block per bind)
+        clashes="$(hyprctl binds 2>/dev/null | awk '
+            function mods(m,   out) {
+                if (int(m / 64) % 2) out = out "SUPER + "
+                if (int(m / 4) % 2)  out = out "CTRL + "
+                if (int(m / 8) % 2)  out = out "ALT + "
+                if (m % 2)           out = out "SHIFT + "
+                return out
+            }
+            /^\tmodmask:/ { m = $2 } /^\tsubmap:/ { s = $2 }
+            /^\tkey:/ { k = $0; sub(/^\tkey: */, "", k) }
+            /^$/ { if (k != "" && s == "") n[(k ~ /\+/ ? k : mods(m) k)]++; m = s = k = "" }
+            END { for (x in n) if (n[x] > 1) print x }' | sort)"
+        if [ -n "$clashes" ]; then
+            warn "keys bound twice (by you and by LegShell): move yours to another key"
+            printf '%s\n' "$clashes" | sed 's/^/      /'
+        fi
+    fi
+fi
+
+step "Done"
+info "Logs: journalctl --user -u legshell -f      Settings: Super+Z      Keys: Super+Space, then ?"
+info "Other apps' colors (GTK, Qt, kitty…): README, \"Cores dos outros apps\""
+in_session || info "Log in through \"Hyprland (uwsm-managed)\": the shell starts with it"
+[ "$DRY" = 1 ] && warn "dry run: nothing was changed"
+exit 0

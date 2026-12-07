@@ -6,23 +6,6 @@ import qs.services
 import qs.theme
 import "../../config/TimeUtil.js" as TimeUtil
 
-// "Configurações" section: the shell's OWN settings (not the computer's —
-// that's the Hardware section; the one exception is the clock, next to the
-// language: services/SystemTime.qml).
-//   Aparência  colors (palette / wallpaper, dark / light / automatic, matugen
-//              style), rounded corners, transparency, and the palette list
-//   Barra      each monitor's own: on / off, top / bottom, its widgets
-//              (their order, dragged around, and which ones are on)
-//   Posição    where the notifications, the OSD and the launcher sit
-//              (presets, or dragged anywhere: services/Placement.qml)
-//   Wallpaper  pick an image from Preferences.wallpaperDir
-//   Fonte      font of the bar and panels
-//   Clima      the city for the clock panel's weather (Open-Meteo), °C / °F
-//   Aplicativos  the terminal for terminal apps / commands (services/Run.qml)
-//   Idioma e hora  interface language; the computer's time zone, automatic
-//              time (NTP) and the motherboard clock (UTC / local)
-//
-// Same page machinery as Hardware (launcher/PagedProvider.qml).
 PagedProvider {
     id: root
 
@@ -30,11 +13,10 @@ PagedProvider {
     name: I18n.t("Configurações")
     icon: "settings"
     shortcut: "Super+Z"
-    tab: "system"   // shares "Sistema" with Hardware
+    tab: "system"
     maxInAll: 3
     allNeedsQuery: true
 
-    // ===== Categories =====
     function search(text: string): var {
         const query = normalize(text.trim());
         const scheme = ColorScheme.settings;
@@ -120,7 +102,6 @@ PagedProvider {
             .map(c => Object.assign(c, { provider: root }));
     }
 
-    // ===== Pages =====
     function rows(kind: string): var {
         switch (kind) {
         case "appearance": return themeRows();
@@ -135,12 +116,6 @@ PagedProvider {
         return [];
     }
 
-
-    // --- Barra ---
-    // Where it sits; on which monitors; which widgets each monitor shows
-    // (Preferences.barShown / barWidget; bar/Bar.qml)
-
-    // Name and icon of each of the bar's widgets (Preferences.barWidgets)
     readonly property var barWidgetInfo: ({
         stats: { label: I18n.t("Uso do sistema"), icon: "cpu" },
         workspaces: { label: I18n.t("Áreas de trabalho"), icon: "layers" },
@@ -163,15 +138,11 @@ PagedProvider {
         right: { title: I18n.t("Direita"), icon: "align-right" }
     })
 
-    // Moving widgets (launcher/rows/BarOrderRow.qml): picked up with ⇧⏎ and
-    // moved with the arrows (holding), or dragged with the mouse
     property string heldWidget: ""
     holding: heldWidget !== ""
     property string draggedWidget: ""
-    property var dropTarget: null    // { section, index } under the dragged one
+    property var dropTarget: null
 
-    // ←/→ one place (past the end: into the next section), ↑/↓ the section
-    // above / below. The cursor follows it.
     function moveHeld(row, dx: int, dy: int) {
         const names = Preferences.barSectionNames;
         const layout = Preferences.barLayoutOf(shownBarScreen);
@@ -184,7 +155,6 @@ PagedProvider {
             if (si + step < 0 || si + step >= names.length) return;
             si += step;
             const other = layout[names[si]].length;
-            // ←/→ past the edge: the near end of the next one; ↑/↓: about the same place
             index = dy !== 0 ? Math.min(index, other) : step > 0 ? 0 : other;
         } else {
             index += dx;
@@ -194,19 +164,14 @@ PagedProvider {
         focusOption = index;
     }
 
-    // The monitor whose widgets the page shows (picked in its "Monitor"
-    // choice). "" = the focused one
     property string barScreen: ""
     readonly property string shownBarScreen: Quickshell.screens.some(s => s.name === barScreen) ? barScreen
         : (Screens.focused?.name ?? "")
 
-    // "DP-3 (atual)": the focused one marked (two of the same model can't
-    // be told apart by name)
     function screenLabel(screen): string {
         return screen.name + (screen === Screens.focused ? " " + I18n.t("(atual)") : "");
     }
 
-    // "em todos os monitores" / "em 1 de 2 monitores"
     function barScreensText(): string {
         const all = Quickshell.screens;
         const shown = all.filter(s => Preferences.barShown(s.name)).length;
@@ -218,8 +183,6 @@ PagedProvider {
         const screens = Quickshell.screens;
         const name = shownBarScreen;
         const list = [{ key: "label:barscreens", type: "label", title: I18n.t("Monitor") }];
-        // Which monitor this page edits (several): everything below is that
-        // monitor's bar (each one has its own)
         const screen = screens.find(s => s.name === name) ?? null;
         if (screens.length > 1) list.push({
             key: "choice:barwidgetscreen", type: "choice", kind: "barwidgetscreen", icon: "monitor",
@@ -249,7 +212,6 @@ PagedProvider {
         });
 
         list.push({ key: "label:barwidgets", type: "label", title: I18n.t("Widgets") });
-        // Each section with its widgets in order, on / off
         const layout = Preferences.barLayoutOf(name);
         for (const sec of Preferences.barSectionNames) list.push({
             key: "barorder:" + sec, type: "barorder", section: sec, optionCursor: true,
@@ -276,8 +238,6 @@ PagedProvider {
         return list;
     }
 
-    // --- Posição ---
-    // A "select" per panel (one line each; ⏎ opens the list)
     function positionSelect(panel: string, icon: string, title: string, current: string): var {
         return {
             key: "position:" + panel, type: "choice", style: "select", kind: "position:" + panel,
@@ -303,7 +263,6 @@ PagedProvider {
         ];
     }
 
-    // "1040 × 590 (padrão) · lista 40%" — the default size follows the text size
     function launcherSizeText(): string {
         const w = Preferences.launcherWidth || Launcher.defaultWidth;
         const h = Preferences.launcherHeight || Launcher.defaultHeight;
@@ -312,7 +271,6 @@ PagedProvider {
             + "   ·   " + I18n.t("lista") + " " + Preferences.launcherList + "%";
     }
 
-    // "bottom-left" → "Embaixo à esquerda"; the OSD's "center" is the middle of the screen
     function positionLabel(panel: string, value: string): string {
         return ({
             "top": panel === "launcher" ? I18n.t("Em cima, no centro") : I18n.t("Em cima"),
@@ -328,18 +286,15 @@ PagedProvider {
         })[value] ?? value;
     }
 
-    // "Personalizado (812, 40)" once placed; "Personalizado…" before that
     function customLabel(panel: string): string {
         const c = Preferences.customPosition(panel);
         return c ? I18n.t("Personalizado (%1, %2)", c.x, c.y) : I18n.t("Personalizado…");
     }
 
-    // --- Aparência: colors, then corners and transparency, then the palettes ---
     function themeRows(): var {
         const s = ColorScheme.settings;
         const list = [
             { key: "label:colors", type: "label", title: I18n.t("Cores") },
-            // Side by side (half): ←/→ walk from one's options into the other's
             {
                 key: "choice:source", type: "choice", kind: "source", icon: "wand-sparkles", half: "left",
                 title: I18n.t("Fonte das cores"),
@@ -357,7 +312,6 @@ PagedProvider {
                 ]
             }
         ];
-        // Automatic: by the sun (weather city) or fixed hours
         if (AutoTheme.enabled) {
             const at = AutoTheme;
             list.push({
@@ -382,8 +336,6 @@ PagedProvider {
         }
 
         if (s.source === "wallpaper") {
-            // A drop-down; each style with the colors it would give this wallpaper
-            // (made on demand: the first time, the swatches fill in a moment later)
             Qt.callLater(ColorScheme.ensurePreviews);
             list.push({
                 key: "choice:scheme", type: "choice", style: "select", kind: "scheme", icon: "blend",
@@ -391,7 +343,7 @@ PagedProvider {
                 current: s.scheme,
                 options: ColorScheme.schemes.map(v => ({
                     value: v,
-                    label: v.replace("scheme-", "").replace("-", " "),   // "scheme-tonal-spot" → "tonal spot"
+                    label: v.replace("scheme-", "").replace("-", " "),
                     swatch: ColorScheme.schemePreviews[v]?.[s.mode] ?? null
                 }))
             });
@@ -399,7 +351,6 @@ PagedProvider {
             if (note) list.push({ key: "note:matugen", type: "note", title: note });
         }
 
-        // Side by side too, each with its icon and title (like the choices above)
         list.push(
             { key: "radius", type: "radius", half: "left", icon: "square-round-corner", title: I18n.t("Cantos arredondados") },
             { key: "opacity", type: "opacity", half: "right", icon: "square-dashed", title: I18n.t("Transparência") }
@@ -413,7 +364,6 @@ PagedProvider {
         return list;
     }
 
-    // --- Wallpaper ---
     function wallpaperRows(): var {
         const list = [{
             key: "note:folder", type: "note",
@@ -432,8 +382,6 @@ PagedProvider {
         return list;
     }
 
-    // --- Fonte ---
-    // Every font written in itself; the default first
     function fontRows(): var {
         const fonts = Preferences.fonts().filter(f => f !== Preferences.defaultFont);
         const row = name => ({
@@ -452,8 +400,6 @@ PagedProvider {
         ];
     }
 
-    // --- Clima ---
-    // "Porto Alegre, Rio Grande do Sul, Brasil"
     function placeText(p): string {
         return [p.name, p.region, p.country].filter(s => s).join(", ");
     }
@@ -471,7 +417,6 @@ PagedProvider {
                 hint: I18n.t("⏎ editar · ⏎ de novo busca")
             }
         ];
-        // Search results: pick one
         if (Weather.searching) list.push({ key: "note:searching", type: "note", title: I18n.t("Buscando…") });
         else if (Weather.matches !== null && Weather.matches.length === 0)
             list.push({ key: "note:nomatch", type: "note", title: I18n.t("Nenhuma cidade encontrada") });
@@ -497,9 +442,6 @@ PagedProvider {
         return list;
     }
 
-    // --- Aplicativos ---
-    // Which terminal runs terminal apps, nmtui and the launcher's ">" commands
-    // (services/Run.qml); only the installed ones are offered
     function appsRows(): var {
         const auto = Run.envTerminal.split("/").pop() && Run.installed.includes(Run.envTerminal.split("/").pop())
             ? Run.envTerminal.split("/").pop() : (Run.installed[0] ?? "");
@@ -523,7 +465,6 @@ PagedProvider {
         ];
     }
 
-    // --- Idioma e hora ---
     function languageRows(): var {
         const list = [{ key: "label:language", type: "label", title: I18n.t("Idioma") }];
         for (const l of I18n.languages) list.push({
@@ -536,27 +477,18 @@ PagedProvider {
         return list.concat(timeRows());
     }
 
-    // The computer's clock (services/SystemTime.qml). Each change asks for the
-    // admin password (choices only apply on ⏎ / a click, so walking over them is safe)
-    // Region picked in the first select; its cities fill the second.
-    // "" = the current time zone's region
     property string tzRegion: ""
     readonly property string shownRegion: tzRegion || SystemTime.regionOf(SystemTime.timezone)
 
-    // "America/Argentina/Buenos_Aires" → "Argentina / Buenos Aires"
     function zoneLabel(zone: string): string {
         const parts = zone.split("/");
         return (parts.length > 1 ? parts.slice(1) : parts).join(" / ").replace(/_/g, " ");
     }
 
-    // "UTC−03:00", from the local time (= the computer's time zone)
     function utcOffset(): string { return TimeUtil.utcOffset(new Date(Time.minute)); }
 
-    // How the date is written to edit it: the language's order
     readonly property string timeFormat: Preferences.language === "en" ? "yyyy-MM-dd hh:mm:ss" : "dd/MM/yyyy hh:mm:ss"
 
-    // Typed date/time → "2026-12-02 14:30:00" for timedatectl ("" = not a date).
-    // Takes "02/12/2026 14:30[:00]", "2026-12-02 14:30[:00]" or just "14:30[:00]" (today).
     function parseTime(text: string): string {
         const t = text.trim().replace(/\s+/g, " ");
         let y, mo, d, rest;
@@ -571,7 +503,6 @@ PagedProvider {
         if (!hm) return "";
         const [h, mi, s] = [+hm[1], +hm[2], +(hm[3] ?? 0)];
         const date = new Date(y, mo - 1, d, h, mi, s);
-        // (new Date rolls 31/02 over to March: a date that changed wasn't real)
         if (date.getFullYear() !== y || date.getMonth() !== mo - 1 || date.getDate() !== d
             || h > 23 || mi > 59 || s > 59) return "";
         const pad = TimeUtil.pad2;
@@ -613,7 +544,6 @@ PagedProvider {
                     { value: "manual", label: I18n.t("Manual") }
                 ]
             },
-            // Manual: the date and time to type in
             ...(st.ntp || !st.loaded ? [] : [{
                 key: "input:settime", type: "input", kind: "settime", icon: "clock",
                 title: I18n.t("Ajustar"),
@@ -630,7 +560,6 @@ PagedProvider {
             {
                 key: "choice:timezone", type: "choice", style: "select", kind: "timezone", icon: "map-pin",
                 title: I18n.t("Fuso horário"),
-                // Another region picked: no city chosen yet
                 current: cities.includes(st.timezone) ? st.timezone : "",
                 options: cities.map(z => ({ value: z, label: root.zoneLabel(z) }))
             },
@@ -653,8 +582,6 @@ PagedProvider {
         return list;
     }
 
-    // ===== Actions =====
-    // (choice rows never get here: PagedProvider applies the option cursor)
     function useRow(row, alt: bool): bool {
         if (!row) return true;
         switch (row.type) {
@@ -663,14 +590,12 @@ PagedProvider {
             ColorScheme.settings.source = "palette";
             break;
         case "wallpaper":
-            // Only the image: if the colors come from the wallpaper, they follow it.
             ColorScheme.settings.wallpaper = row.path;
             break;
         case "font":
             Preferences.setFont(row.name);
             break;
         case "barorder": {
-            // Holding one: ⏎ lets go of it. Else ⇧⏎ picks the widget up, ⏎ turns it on / off here
             const widget = row.options[focusOption]?.value;
             if (heldWidget) heldWidget = "";
             else if (widget && alt) heldWidget = widget;
@@ -696,17 +621,14 @@ PagedProvider {
         if (!row) return;
         if (row.type === "radius") Preferences.setRadius(Preferences.radius + step * 2);
         else if (row.type === "fontsize") Preferences.setFontSize(Preferences.fontSize + step);
-        // ⇧→ = MORE transparent (the slider shows transparency, not opacity)
         else if (row.type === "opacity") Preferences.setOpacity(Preferences.opacity - step * 0.05);
-        else if (row.type === "time") AutoTheme.changeTime(row.which, step);   // the automatic theme's hours
+        else if (row.type === "time") AutoTheme.changeTime(row.which, step);
     }
 
     function setChoice(kind: string, value: string) {
         if (kind === "weatherunit") return Preferences.setWeatherUnit(value);
-        // Escuro / Claro by hand turn the automatic mode off; Automático turns it on
         if (kind === "mode") return AutoTheme.setMode(value);
         if (kind === "automode") return AutoTheme.setKind(value);
-        // The computer's clock
         if (kind === "ntp") return SystemTime.setNtp(value === "auto");
         if (kind === "rtc") return SystemTime.setLocalRtc(value === "local");
         if (kind === "tzregion") {
@@ -717,7 +639,6 @@ PagedProvider {
             tzRegion = "";
             return SystemTime.setTimezone(value);
         }
-        // The bar on each monitor
         if (kind === "terminal") return Preferences.setTerminal(value);
         if (kind === "barposition") {
             Preferences.setBarPosition(shownBarScreen, value);
@@ -727,13 +648,11 @@ PagedProvider {
             barScreen = value;
             return;
         }
-        // Picking "Personalizado" (again) opens the editor: drag it there
         if (kind.startsWith("position:") && value === "custom") Placement.edit(kind.slice(9));
         else if (kind.startsWith("position:")) Preferences.setPosition(kind.slice(9), value);
-        else ColorScheme.settings[kind] = value;   // kind = "source" | "mode" | "scheme"
+        else ColorScheme.settings[kind] = value;
     }
 
-    // Back on the list / another page: let go of a widget picked up
     onPageKindChanged: heldWidget = ""
     Connections {
         target: Launcher
@@ -742,13 +661,12 @@ PagedProvider {
         }
     }
 
-    // Read the wallpaper folder when the launcher opens (it may have changed).
     Connections {
         target: Launcher
         function onOpenChanged() {
             if (Launcher.open) {
                 Wallpapers.refresh();
-                Preferences.forgetFonts();   // fonts installed since: show up
+                Preferences.forgetFonts();
                 SystemTime.refresh();
                 SystemTime.loadZones();
             } else {

@@ -7,14 +7,6 @@ import qs.services
 import qs.launcher
 import qs.launcher.rows
 
-// --- barorder: one section of the bar, its widgets in order (Configurações → Barra) ---
-// row: { title, icon, section, optionCursor: true,
-//        options: [{ value: widget, label, icon, on }] }   (of the monitor being edited:
-//        provider.shownBarScreen)
-//   click a widget      on / off on that monitor (⏎)
-//   drag it             somewhere else: in this section or another one
-// The provider keeps the shared state: heldWidget (picked up with ⇧⏎, moved with
-// the arrows), draggedWidget and dropTarget ({ section, index }) while dragging.
 PageRow {
     id: order
     body: orderBody
@@ -22,8 +14,6 @@ PageRow {
     readonly property string section: row?.section ?? ""
     readonly property var options: row?.options ?? []
 
-    // Where a widget dropped at (x, y) of the well would go: the index of the
-    // chip it lands before (the chips wrap to more lines)
     function indexAt(x: real, y: real): int {
         for (let i = 0; i < chipRepeater.count; i++) {
             const c = chipRepeater.itemAt(i);
@@ -42,7 +32,6 @@ PageRow {
 
         RowHeader { row: order.row }
 
-        // The section: its chips, and where a dragged one would land
         Rectangle {
             id: well
             Layout.fillWidth: true
@@ -75,13 +64,11 @@ PageRow {
                         required property int index
                         readonly property bool on: modelData.on
                         readonly property bool held: order.provider?.heldWidget === modelData.value
-                        // The option cursor (←/→); ⏎ turns it on / off
                         readonly property bool cursor: order.focused && order.provider.focusOption === index
 
                         implicitWidth: chipRow.implicitWidth + Theme.spacing.md * 2
                         implicitHeight: Theme.bar.itemHeight
                         radius: Theme.radius.pill(height)
-                        // Dragged away: a faint spot where it was
                         opacity: order.provider?.draggedWidget === modelData.value ? 0.3 : on ? 1 : 0.55
                         color: held ? Qt.alpha(Theme.colors.primary, 0.35)
                              : on ? Qt.alpha(Theme.colors.primary, 0.15)
@@ -110,7 +97,7 @@ PageRow {
                             id: chipMouse
                             anchors.fill: parent
                             hoverEnabled: true
-                            preventStealing: true   // (the page's Flickable would take the drag)
+                            preventStealing: true
                             cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.PointingHandCursor
                             drag.target: ghost
                             drag.threshold: 6
@@ -136,7 +123,6 @@ PageRow {
                 }
             }
 
-            // Where it would land
             Rectangle {
                 readonly property int at: order.provider?.dropTarget?.section === order.section ? order.provider.dropTarget.index : -1
                 readonly property Item before: at >= 0 ? chipRepeater.itemAt(at) : null
@@ -164,9 +150,6 @@ PageRow {
         }
     }
 
-    // What follows the mouse while dragging: a copy of the chip, on top of the
-    // whole window (moved there when the drag starts: a row can't draw over the
-    // next one)
     Rectangle {
         id: ghost
         property string widget: ""
@@ -187,7 +170,6 @@ PageRow {
             BarText { id: ghostText; bold: false; color: Theme.colors.primaryText }
         }
 
-        // On the chip pressed (the drag moves it from there)
         function place(chip, mouse) {
             widget = chip.modelData.value;
             ghostIcon.name = chip.modelData.icon;
@@ -199,7 +181,6 @@ PageRow {
             Drag.hotSpot.x = mouse.x;
             Drag.hotSpot.y = mouse.y;
         }
-        // Let go: to where it was pointing at (if a section)
         function finish() {
             const target = order.provider.dropTarget;
             const screen = order.provider.shownBarScreen;
@@ -209,7 +190,6 @@ PageRow {
             order.provider.draggedWidget = "";
             order.provider.dropTarget = null;
             if (!target) return;
-            // Counted with it still in place: past its old spot, one less
             const index = target.section === order.section && target.index > from ? target.index - 1 : target.index;
             const w = widget;
             Qt.callLater(() => Preferences.moveBarWidget(screen, w, target.section, index));

@@ -1,5 +1,5 @@
 -- LegShell window and layer rules (https://wiki.hypr.land/Configuring/Basics/Window-Rules/).
--- Yours go in user/rules.lua.
+-- Yours go in user/rules.lua. (The blur behind the shell's panels: legshell/shell.lua.)
 
 -- Floating windows keep their size
 hl.window_rule({ match = { float = true }, persistent_size = true })
@@ -61,16 +61,4 @@ hl.window_rule({
         pin        = false,
     },
     no_focus = true,
-})
-
--- LegShell's panels: blur behind the see-through ones. ignore_alpha: the
--- launcher's 15% dim behind it stays unblurred (shell/panels/AppLauncher.qml)
-hl.layer_rule({
-    name = "legshell",
-    match = {
-        namespace = "^(quickshell|qs-(launcher|session|osd|notifications))$",
-    },
-    ignore_alpha = 0.28,
-    blur = true,
-    blur_popups = true,
 })

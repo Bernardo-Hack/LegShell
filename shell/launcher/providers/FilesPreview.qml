@@ -6,22 +6,17 @@ import qs.config
 import qs.theme
 import qs.components
 
-// File preview: the image itself (for images) or a big icon, the name, the
-// folder, and the size and date it was last changed.
 ColumnLayout {
     id: root
 
-    property var entry // selected item (comes from the launcher)
+    property var entry
 
     readonly property string path: entry?.path ?? ""
     readonly property bool isImage: entry?.icon === "file-image"
 
-    // Size and date: one stat per selected file
     property var info: null
     onPathChanged: {
         info = null;
-        // (a run still going for the previous file is stopped: starting a running
-        // Process does nothing, and its answer would land on this file)
         stat.running = false;
         if (!path) return;
         stat.forPath = path;
@@ -33,14 +28,13 @@ ColumnLayout {
         command: ["stat", "--format", "%s %Y", forPath]
         stdout: StdioCollector {
             onStreamFinished: {
-                if (stat.forPath !== root.path) return;   // answer for another file
+                if (stat.forPath !== root.path) return;
                 const [size, time] = text.trim().split(" ").map(Number);
                 if (!isNaN(size)) root.info = { size, time: new Date(time * 1000) };
             }
         }
     }
 
-    // 1536 → "1,5 KB"
     function sizeText(bytes: real): string {
         const units = ["B", "KB", "MB", "GB", "TB"];
         let i = 0;
@@ -51,7 +45,7 @@ ColumnLayout {
 
     spacing: Theme.spacing.md
 
-    Item { Layout.fillHeight: true } // centers vertically
+    Item { Layout.fillHeight: true }
 
     Image {
         Layout.alignment: Qt.AlignHCenter

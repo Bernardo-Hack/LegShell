@@ -7,20 +7,13 @@ import qs.components
 import qs.services
 import "../../config/TimeUtil.js" as TimeUtil
 
-// Month calendar that opens under the bar's date (above it, with the bar at
-// the bottom). Lives in components/ on purpose: next to bar/widgets/Date.qml,
-// "Date" would mean that widget instead of JavaScript's Date.
-//   ‹ / › or the wheel or ←/→ = previous / next month
-//   click on the month's name, or Home = back to today      esc = close
 BarPopup {
     id: root
 
-    // The month shown: its first day
-    // (a JS Date: set when it opens, as a plain value — not bound to the clock)
     property var month: firstOf(new Date())
 
     function firstOf(d) {
-        const t = new Date(d);   // Time.date may come in as a QDateTime: make it a JS Date
+        const t = new Date(d);
         return new Date(t.getFullYear(), t.getMonth(), 1);
     }
     function step(months) { month = new Date(month.getFullYear(), month.getMonth() + months, 1); }
@@ -35,12 +28,9 @@ BarPopup {
         event.accepted = true;
     }
 
-    // Names follow the interface language
     readonly property var locale: Qt.locale(Preferences.language === "en" ? "en_US" : "pt_BR")
-    // Sunday first in pt_BR and en_US (Locale gives 0 = Sunday ... 6 = Saturday)
     readonly property int firstWeekday: locale.firstDayOfWeek % 7
 
-    // The 42 days of the grid (6 weeks), starting on the week of the 1st
     readonly property var days: {
         const first = month;
         if (!first) return [];
@@ -59,7 +49,6 @@ BarPopup {
         id: content
         spacing: Theme.spacing.sm
 
-        // The wheel changes the month (up = previous, like scrolling back)
         WheelHandler {
             property real accum: 0
             onWheel: event => {
@@ -71,7 +60,6 @@ BarPopup {
             }
         }
 
-        // ‹  dezembro de 2026  ›
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.spacing.sm
@@ -85,7 +73,6 @@ BarPopup {
                 BarText {
                     id: title
                     anchors.centerIn: parent
-                    // "Dezembro de 2026" / "December 2026"
                     text: {
                         const name = root.locale.standaloneMonthName(root.month.getMonth(), Locale.LongFormat);
                         const year = root.month.getFullYear();
@@ -106,7 +93,6 @@ BarPopup {
             IconButton { icon: "chevron-right"; onClicked: root.step(1) }
         }
 
-        // Weekday initials + the days
         GridLayout {
             columns: 7
             columnSpacing: Theme.spacing.xs
@@ -152,7 +138,6 @@ BarPopup {
             }
         }
 
-        // Today, in full: "quarta-feira, 2 de dezembro de 2026"
         BarText {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.spacing.xs
@@ -166,6 +151,5 @@ BarPopup {
         }
     }
 
-    // Day cell size: grows with the text
     readonly property int cell: Math.round(Theme.font.size.normal * 2.6)
 }

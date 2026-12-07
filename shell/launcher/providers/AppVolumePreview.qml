@@ -6,12 +6,10 @@ import qs.theme
 import qs.components
 import qs.services
 
-// An app's volume (AppVolumeProvider): its icon, name and what it's playing,
-// a big slider with the percentage, and mute.
 ColumnLayout {
     id: root
 
-    property var entry // selected item (comes from the launcher)
+    property var entry
 
     readonly property var node: entry?.node ?? null
     readonly property bool muted: node?.audio?.muted ?? false
@@ -19,9 +17,8 @@ ColumnLayout {
 
     spacing: Theme.spacing.md
 
-    Item { Layout.fillHeight: true } // centers vertically
+    Item { Layout.fillHeight: true }
 
-    // The app's icon (or a speaker)
     Item {
         Layout.alignment: Qt.AlignHCenter
         implicitWidth: 72
@@ -62,7 +59,6 @@ ColumnLayout {
         color: Theme.colors.surfaceVariantText
     }
 
-    // Mute + slider + %
     RowLayout {
         Layout.fillWidth: true
         Layout.topMargin: Theme.spacing.lg

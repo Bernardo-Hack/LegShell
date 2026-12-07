@@ -6,11 +6,6 @@ import qs.services
 import qs.config
 import "../../config/TimeUtil.js" as TimeUtil
 
-// "Emojis" section (Super+.): search by name or keyword (in English, like the
-// data). Without a search, the ones you used last come first.
-//   Enter = paste it into the window   Shift+Enter = only copy
-// Data: assets/emoji.json (from Noctalia, MIT — assets/LICENSE-emoji):
-//   [{ emoji: "😀", name: "grinning face", keywords: [...], category: "people" }]
 Provider {
     id: root
 
@@ -18,13 +13,12 @@ Provider {
     name: "Emojis"
     icon: "smile"
     shortcut: "Super+."
-    tab: "paste"    // shares "Colar" with Clipboard
+    tab: "paste"
     maxInAll: 4
     allNeedsQuery: true
     hint: I18n.t("⏎ colar   ⇧⏎ copiar")
     preview: Component { EmojiPreview {} }
 
-    // ===== Data =====
     FileView {
         id: data
         path: Quickshell.shellPath("assets/emoji.json")
@@ -33,10 +27,8 @@ Provider {
         try {
             return JSON.parse(data.text()).map((e, i) => Object.assign({}, e, {
                 index: i,
-                // searched once here, not on every key press
                 nameKey: root.normalize(e.name),
                 keywordsKey: root.normalize(e.keywords.join(" ")),
-                // (split once here, not for all ~1900 emojis on every keystroke)
                 nameWords: root.normalize(e.name).split(" "),
                 keywordWords: root.normalize(e.keywords.join(" ")).split(" ")
             }));
@@ -45,11 +37,10 @@ Provider {
         }
     }
 
-    // ===== Recents (last used first, up to 24) =====
     FileView {
         id: recentFile
         path: Quickshell.statePath("emoji.json")
-        printErrors: false   // doesn't exist until the first emoji is used
+        printErrors: false
         onAdapterUpdated: writeAdapter()
 
         JsonAdapter {
@@ -62,8 +53,6 @@ Provider {
         recent.used = [emoji, ...recent.used.filter(e => e !== emoji)].slice(0, 24);
     }
 
-    // ===== Search =====
-    // Higher = more relevant. 0 = no match.
     function score(e, query: string): int {
         if (e.nameKey === query) return 100;
         if (e.nameKey.startsWith(query)) return 80;
@@ -92,7 +81,6 @@ Provider {
     function search(text: string): var {
         const query = normalize(text.trim());
         if (!query) {
-            // Recents first, then the whole list in its own order
             const used = recent.used;
             const first = used.map(u => emojis.find(e => e.emoji === u)).filter(e => e);
             return first.concat(emojis.filter(e => !used.includes(e.emoji))).map(item);

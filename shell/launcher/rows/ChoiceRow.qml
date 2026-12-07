@@ -9,8 +9,6 @@ import qs.services
 import qs.launcher
 import qs.launcher.rows
 
-// --- choice: one option out of a few (segmented buttons) ---
-// row: { title, icon, kind, current, options: [{ value, label }] }
 PageRow {
     id: choice
     body: choiceBody
@@ -22,7 +20,6 @@ PageRow {
 
         RowHeader { row: choice.row }
 
-        // Wraps to more lines when there are many options (matugen styles)
         Flow {
             Layout.fillWidth: true
             spacing: Theme.spacing.xs
@@ -33,7 +30,6 @@ PageRow {
                     required property var modelData
                     required property int index
                     readonly property bool selected: modelData.value === choice.row.current
-                    // The option cursor (←/→; ⏎ applies it)
                     readonly property bool cursor: choice.focused && choice.provider.focusOption === index
                     text: modelData.label
                     accent: selected ? Theme.colors.primary : Theme.colors.surfaceVariantText

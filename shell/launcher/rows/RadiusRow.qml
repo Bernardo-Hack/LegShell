@@ -9,7 +9,6 @@ import qs.services
 import qs.launcher
 import qs.launcher.rows
 
-// --- radius: rounded corners slider + presets ---
 PageRow {
     id: corners
     body: cornersBody
@@ -44,7 +43,6 @@ PageRow {
             }
         }
 
-        // A sample of every corner size, so the effect shows right here
         RowLayout {
             Layout.topMargin: Theme.spacing.sm
             spacing: Theme.spacing.md

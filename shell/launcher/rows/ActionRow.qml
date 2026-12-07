@@ -8,12 +8,10 @@ import qs.components
 import qs.services
 import qs.launcher
 
-// --- action: network connection, Wi-Fi network, Bluetooth device... ---
 PageRow {
     id: action
     body: actionBody
     clickable: true
-    // Clicking the row (not the trash button) = ⏎
     onActivated: {
         if (!action.provider.useRow(action.row, false)) Launcher.close();
     }
@@ -52,7 +50,6 @@ PageRow {
                     color: Theme.colors.surfaceVariantText
                 }
             }
-            // What ⏎ does, only on the focused row
             BarText {
                 visible: action.focused && text !== ""
                 text: action.row?.hint ?? ""

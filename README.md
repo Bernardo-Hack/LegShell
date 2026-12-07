@@ -1,140 +1,207 @@
-# LegShell: instalação num computador novo
+# LegShell: installing on a new computer
 
-A **LegShell**: barra, launcher, notificações, OSD, prints, bloqueio de tela, **tela de login**,
-agente de senha (polkit) e as cores dos outros apps, feitos em
-[Quickshell](https://quickshell.org) para **Hyprland** — junto com uma config do Hyprland (em Lua) pronta para eles. Pode substituir o Noctalia por completo (seção 4.10).
+**LegShell**: bar, launcher, notifications, OSD, screenshots, lock screen, **login screen**,
+password agent (polkit) and the other apps' colors, made with
+[Quickshell](https://quickshell.org) for **Hyprland** — together with a Hyprland config (in Lua) ready for them. It can fully replace Noctalia (section 4.10).
 
-Testado com: **CachyOS/Arch**, **Hyprland 0.57.2 (config em Lua)**, **Quickshell 0.3.2**.
+Tested with: **CachyOS/Arch**, **Hyprland 0.57.2 (Lua config)**, **Quickshell 0.3.2**.
 
-### Prints
+### Screenshots
 
-|                                                                                       |                                                                              |
-| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| ![Launcher: Apps](docs/screenshots/launcher-apps.webp)                                | ![Launcher: Emojis](docs/screenshots/launcher-emoji.webp)                    |
-| **Launcher**: abas no topo, lista à esquerda, prévia à direita (`Super+D`) | **Emojis** (`Super+.`)                                               |
-| ![Launcher: Hardware](docs/screenshots/launcher-hardware.webp)                        | ![Launcher: Configurações](docs/screenshots/launcher-settings.webp)        |
-| **Hardware**: áudio, brilho, rede, Bluetooth, energia (`Super+X`)            | **Configurações**: aparência, tema, wallpaper, idioma (`Super+Z`) |
-| ![Launcher: Mídia](docs/screenshots/launcher-media.webp)                             | ![Trocar de janela](docs/screenshots/switcher.webp)                          |
-| **Mídia**, com o visualizador (`Super+A`)                                    | **Trocar de janela** em volta do cursor (`Super+Tab`)                |
-| ![Menu de sessão](docs/screenshots/session.webp)                                     | ![OSD de volume](docs/screenshots/osd.webp)                                  |
-| **Menu de sessão** (`Super+Alt+C`)                                           | **OSD** de volume, com o dispositivo                                   |
-| ![Tela de bloqueio](docs/screenshots/lock.webp)                                       | ![Tela de login](docs/screenshots/greeter.webp)                              |
-| **Tela de bloqueio** (`Super+L`)                                              | **Tela de login** (greetd): sessão e botões de energia               |
+| | |
+|---|---|
+| ![Launcher: Apps](docs/screenshots/launcher-apps.webp) | ![Launcher: Emojis](docs/screenshots/launcher-emoji.webp) |
+| **Launcher**: tabs on top, list on the left, preview on the right (`Super+D`) | **Emojis** (`Super+.`) |
+| ![Launcher: Hardware](docs/screenshots/launcher-hardware.webp) | ![Launcher: Settings](docs/screenshots/launcher-settings.webp) |
+| **Hardware**: audio, brightness, network, Bluetooth, power (`Super+X`) | **Settings**: appearance, theme, wallpaper, language (`Super+Z`) |
+| ![Launcher: Media](docs/screenshots/launcher-media.webp) | ![Window switcher](docs/screenshots/switcher.webp) |
+| **Media**, with the visualizer (`Super+A`) | **Window switcher** around the cursor (`Super+Tab`) |
+| ![Session menu](docs/screenshots/session.webp) | ![Volume OSD](docs/screenshots/osd.webp) |
+| **Session menu** (`Super+Alt+C`) | Volume **OSD**, with the device |
+| ![Lock screen](docs/screenshots/lock.webp) | ![Login screen](docs/screenshots/greeter.webp) |
+| **Lock screen** (`Super+L`) | **Login screen** (greetd): session and power buttons |
 
-(Os prints ficam em `docs/screenshots/`.)
+(The screenshots are in `docs/screenshots/`.)
 
-### Estrutura do repositório
+### Repository layout
 
 ```
-legshell/                   clonado em ~/.local/share/legshell
-  shell/                    a shell (QML)        → link em ~/.config/quickshell/legshell
+legshell/                   cloned to ~/.local/share/legshell
+  install.sh  update.sh  uninstall.sh  packages.txt
+  shell/                    the shell (QML)       → linked at ~/.config/quickshell/legshell
   hypr/
-    hyprland.lua            entrada da config     → link em ~/.config/hypr/hyprland.lua
-    legshell/*.lua          padrões da LegShell   → link em ~/.config/hypr/legshell
-    user/*.lua              modelos: copiados UMA vez para ~/.config/hypr/user (seus)
-  greeter/                  tela de login (greetd): install.sh, update.sh
+    hyprland.lua            config entry point    → linked at ~/.config/hypr/hyprland.lua
+    legshell/*.lua          LegShell defaults     → linked at ~/.config/hypr/legshell
+      shell.lua             what the shell needs (its binds, submap, blur)
+      integrate.lua         just shell.lua: for those who keep their own config
+    user/*.lua              templates: copied ONCE to ~/.config/hypr/user (yours)
+  greeter/                  login screen (greetd): install.sh, update.sh
   systemd/                  legshell.service (qs -c legshell), cliphist-images.service
-  tools/  docs/
+  docs/                     how the code works: bar.md, launcher.md
+  tools/                    migrate-old-layout.sh, gen-lucide-icons.py
 ```
 
-A config do Hyprland carrega `user/variables.lua`, depois todos os
-`legshell/*` e por fim os seus `user/*` (que podem mudar qualquer coisa). Os
-`legshell/*` são atualizados junto com a LegShell: não edite, sobrescreva em
-`user/`. Um arquivo de `user/` que não existe é pulado.
+How the bar and the launcher work inside (for working on the code): [docs/bar.md](docs/bar.md)
+and [docs/launcher.md](docs/launcher.md).
+
+The Hyprland config loads `user/variables.lua`, then all of
+`legshell/*` and finally your `user/*` (which can change anything). The
+`legshell/*` files are updated along with LegShell: don't edit them, override
+them in `user/`. A `user/` file that doesn't exist is skipped.
+
+### Quick install
+
+```sh
+gh repo clone Bernardo-Hack/quickshell ~/.local/share/legshell
+~/.local/share/legshell/install.sh
+```
+
+`install.sh` does what sections 1 to 4 describe: installs the missing packages
+(`packages.txt`; those not in your repositories go through `paru` or `yay`, if
+present), creates the links, generates your `user/` files, installs and
+enables the services and checks the config with Hyprland itself before
+applying it. It only asks for `sudo` for packages and system services. It can
+run again: whatever is already done is skipped, and your `user/` files are
+never overwritten.
+
+- **Full** (default): LegShell's Hyprland config. Your `~/.config/hypr` is
+  copied to `~/.config/hypr.bak-<date>`; its other files (`hypridle.conf`,
+  `xdph.conf`, scripts…) stay in place. The monitors (as they are right now)
+  and the keyboard layout (`localectl`) go to `user/monitors.lua` and
+  `user/inputs.lua`.
+- **`--integrate`**: keeps your config (it must be `hyprland.lua`) and appends a
+  `require("legshell.integrate")` at its end, which brings only the shell's
+  binds, the launcher submap and the blur. At the end, it lists the keys that
+  ended up with two binds (yours and LegShell's).
+
+Options: `--dry-run` (shows what it would do, without changing anything),
+`--yes` (accepts the default answers), `--no-packages`, `--greeter` (the login
+screen too, section 4.7), `--no-start`. What it did is recorded in
+`~/.local/state/legshell/install.env`.
+
+```sh
+~/.local/share/legshell/update.sh      # git pull (fast-forward only) + install.sh again + restarts the shell
+~/.local/share/legshell/uninstall.sh   # undoes it: services, links, your ~/.config/hypr back
+```
+
+`uninstall.sh` keeps the packages, the repo folder and the shell's settings
+(`--purge` deletes those too). LegShell's config, with your `user/` files, is
+kept in `~/.config/hypr.legshell-<date>`.
+
+**Coming from the old layout** (the repo in `~/.config/quickshell`, Hyprland in
+`~/.config/hypr/config/*.lua`, `quickshell.service`): **don't** `git pull` in
+the old folder (the shell moved to `shell/` and the bar would stop starting).
+Clone again and run the migration script, which stops the old service, carries
+over the shell's settings, keeps the old repo in
+`~/.config/quickshell.bak-<date>`, writes your `user/` files from `config/` and
+runs `install.sh`:
+
+```sh
+gh repo clone Bernardo-Hack/quickshell ~/.local/share/legshell
+~/.local/share/legshell/tools/migrate-old-layout.sh --dry-run   # what it would do
+~/.local/share/legshell/tools/migrate-old-layout.sh
+```
+
+At the end it lists the lines that only exist in your old
+`binds`/`windowrules`/... (your own binds and rules), to move to `user/` by
+hand, and writes an `undo.sh` that puts everything back as it was.
 
 ---
 
-## 1. Pacotes
+## 1. Packages
 
-### Obrigatórios
+(`install.sh` installs these from `packages.txt`.)
+
+### Required
 
 ```sh
 sudo pacman -S --needed quickshell hyprland uwsm xdg-desktop-portal-hyprland \
     pipewire pipewire-pulse wireplumber networkmanager polkit \
-    wl-clipboard cliphist kitty pavucontrol fd libnotify \
+    wl-clipboard cliphist pavucontrol fd libnotify xdg-utils \
     noto-fonts noto-fonts-emoji ttf-fantasque-nerd \
     power-profiles-daemon upower ddcutil hyprsunset bluez bluez-utils \
     hypridle cava swash matugen adw-gtk-theme qt6ct qt6-imageformats
 ```
 
-| Pacote                                              | Pra quê                                                                                                                          |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `quickshell`                                      | a shell em si (comando `qs`)                                                                                                    |
-| `hyprland` (≥ 0.57, config **em Lua**)     | workspaces, janela ativa, submap do launcher, colar automático (`hyprctl eval`)                                                |
-| `uwsm`                                            | a sessão; o launcher abre os apps com `uwsm app --` (igual aos atalhos do Hyprland)                                            |
-| `xdg-desktop-portal-hyprland`                     | portal do Hyprland (compartilhar tela, seletor de arquivos dos apps)                                                              |
-| `pipewire` + `pipewire-pulse` + `wireplumber` | volume, mute do microfone, OSD de volume, áudio na seção Hardware; o `pipewire-pulse` é o que o `pavucontrol` usa         |
-| `networkmanager`                                  | indicador de rede, seção Rede (e o `nmtui` do clique)                                                                         |
-| `polkit`                                          | agente de senha de administrador (a janela de senha da shell)                                                                     |
-| `wl-clipboard` + `cliphist`                     | histórico do clipboard (gravado pelo `cliphist.service`, seção 3.1) e o "copiar" dos prints/emojis                           |
-| `kitty`                                           | apps de terminal do launcher, `nmtui` da rede                                                                                   |
-| `pavucontrol`                                     | clique direito no volume                                                                                                          |
-| `noto-fonts`                                      | fonte do texto (`Noto Sans Mono`)                                                                                               |
-| `noto-fonts-emoji`                                | emojis (aba Emojis, notificações, títulos de janela)                                                                           |
-| `ttf-fantasque-nerd`                              | fonte mono (`FantasqueSansM Nerd Font`)                                                                                         |
-| `fd`                                              | busca de arquivos do launcher (`/`)                                                                                             |
-| `libnotify`                                       | `notify-send` (o fim do timer, testar notificações)                                                                           |
-| `power-profiles-daemon`                           | perfil de energia (Economia / Equilibrado / Desempenho) em Sistema → Hardware → Energia                                         |
-| `upower`                                          | bateria (notebooks) em Sistema → Hardware → Energia                                                                             |
-| `ddcutil`                                         | brilho dos monitores externos em Sistema → Hardware → Brilho (o pacote já instala a regra de udev que libera o `/dev/i2c-*`) |
-| `hyprsunset`                                      | luz noturna em Sistema → Hardware → Brilho                                                                                      |
-| `bluez` + `bluez-utils`                         | Bluetooth em Sistema → Hardware (depois: `systemctl enable --now bluetooth`)                                                   |
-| `hypridle`                                        | bloquear / desligar as telas / suspender sem uso (seção 3.1)                                                                    |
-| `cava`                                            | barras do visualizador na aba Mídia                                                                                              |
-| `swash`                                           | editor onde os prints abrem. Vem do repositório do **CachyOS**; no Arch puro, do AUR                                       |
-| `matugen`                                         | cores geradas a partir do wallpaper e o estilo do matugen (Sistema → Aparência; "Tema e cores" na seção 6)                    |
-| `adw-gtk-theme` + `qt6ct`                       | os apps GTK/Qt seguirem as cores do tema (seção 6)                                                                              |
-| `qt6-imageformats`                                | wallpapers em `.webp`                                                                                                           |
+| Package | What for |
+|---|---|
+| `quickshell` | the shell itself (the `qs` command) |
+| `hyprland` (≥ 0.57, **Lua** config) | workspaces, active window, launcher submap, auto-paste (`hyprctl eval`) |
+| `uwsm` | the session; the launcher starts apps with `uwsm app --` (like the Hyprland binds) |
+| `xdg-desktop-portal-hyprland` | Hyprland's portal (screen sharing, the apps' file picker) |
+| `pipewire` + `pipewire-pulse` + `wireplumber` | volume, microphone mute, volume OSD, audio in the Hardware section; `pipewire-pulse` is what `pavucontrol` uses |
+| `networkmanager` | network indicator, Network section (and the `nmtui` on click) |
+| `polkit` | administrator password agent (the shell's password dialog) |
+| `wl-clipboard` + `cliphist` | clipboard history (recorded by `cliphist.service`, section 3.1) and the "copy" of screenshots/emojis |
+| `xdg-utils` | `xdg-open` (opening files and links) |
+| a terminal | the launcher's terminal apps, the network's `nmtui`, `>` commands: uses whichever you have (section 8); `install.sh` only installs `kitty` if there is none |
+| `pavucontrol` | right click on the volume |
+| `noto-fonts` | text font (`Noto Sans Mono`) |
+| `noto-fonts-emoji` | emojis (Emojis tab, notifications, window titles) |
+| `ttf-fantasque-nerd` | mono font (`FantasqueSansM Nerd Font`) |
+| `fd` | the launcher's file search (`/`) |
+| `libnotify` | `notify-send` (end of the timer, testing notifications) |
+| `power-profiles-daemon` | power profile (Power saver / Balanced / Performance) in System → Hardware → Power |
+| `upower` | battery (laptops) in System → Hardware → Power |
+| `ddcutil` | external monitor brightness in System → Hardware → Brightness (the package already installs the udev rule that opens up `/dev/i2c-*`) |
+| `hyprsunset` | night light in System → Hardware → Brightness |
+| `bluez` + `bluez-utils` | Bluetooth in System → Hardware (afterwards: `systemctl enable --now bluetooth`) |
+| `hypridle` | lock / turn off the screens / suspend when idle (section 3.1) |
+| `cava` | the visualizer bars in the Media tab |
+| `swash` | editor that screenshots open in. Comes from the **CachyOS** repository; on plain Arch, from the AUR |
+| `matugen` | colors generated from the wallpaper and the matugen style (System → Appearance; "Theme and colors" in section 6) |
+| `adw-gtk-theme` + `qt6ct` | GTK/Qt apps following the theme colors (section 6) |
+| `qt6-imageformats` | `.webp` wallpapers |
 
-A shell **não verifica** se esses pacotes estão instalados: ela conta com eles.
-Faltando um, o recurso dele simplesmente não funciona (sem aviso na tela).
+The shell **doesn't check** whether these packages are installed: it counts on
+them. If one is missing, its feature simply doesn't work (no warning on screen).
 
-**Não precisa instalar:** a fonte de ícones **Lucide** já vem dentro da pasta
-(`assets/fonts/lucide.ttf`). As bibliotecas Qt que a shell usa (`qt6-svg`,
-`qt6-wayland`...) vêm como dependência do `quickshell`.
+**No need to install:** the **Lucide** icon font already ships in the folder
+(`assets/fonts/lucide.ttf`). The Qt libraries the shell uses (`qt6-svg`,
+`qt6-wayland`...) come as dependencies of `quickshell`.
 
-### Opcionais
+### Optional
 
-| Pacote                 | Pra quê                                                                                                                                                                                                         |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `greetd` + `rsync` | tela de login (seção 6). A shell vê **uma vez, ao iniciar**, se ela está instalada (`/var/lib/qs-greeter`) para mandar o tema pra lá; depois de instalar, reinicie (o `install.sh` já pede isso) |
-| `python` + `npm`   | só pra atualizar o Lucide (seção 9)                                                                                                                                                                           |
+| Package | What for |
+|---|---|
+| `greetd` + `rsync` | login screen (section 6). The shell checks **once, at startup**, whether it is installed (`/var/lib/qs-greeter`) to send the theme there; after installing, reboot (`install.sh` already asks for that) |
+| `python` + `npm` | only for updating Lucide (section 9) |
 
 ```sh
 sudo pacman -S --needed greetd rsync
 ```
 
-O cursor da tela de login é o `Bibata-Modern-Ice` (vem do AUR:
-`bibata-cursor-theme-bin`), se ele estiver em `~/.local/share/icons` ou
-`~/.icons`; sem ele, fica o cursor padrão.
+The login screen cursor is `Bibata-Modern-Ice` (from the AUR:
+`bibata-cursor-theme-bin`), if it is in `~/.local/share/icons` or `~/.icons`;
+without it, the default cursor is used.
 
 ---
 
-## 2. Copiar a pasta
+## 2. Getting the folder
 
-A pasta está no repositório **privado** `Bernardo-Hack/quickshell` no GitHub:
+The folder is in the **private** `Bernardo-Hack/quickshell` repository on GitHub:
 
 ```sh
-gh auth login            # se ainda não estiver logado (repositório privado)
+gh auth login            # if not logged in yet (private repository)
 gh repo clone Bernardo-Hack/quickshell ~/.local/share/legshell
 ```
 
-(Sem git: copie a pasta inteira pra `~/.local/share/legshell/` com `rsync`, pendrive...) Depois, os links da seção "Estrutura do repositório".
+(Without git: copy the whole folder to `~/.local/share/legshell/` with `rsync`, a USB stick...) Then the links from "Repository layout".
 
-- **Não copie** o `.qmlls.ini`: é um link que o próprio Quickshell gera
-  (aponta pra `/run/user/...` e seria um link quebrado na outra máquina).
-  O `.gitignore` já deixa ele de fora.
+- **Don't copy** `.qmlls.ini`: it is a link Quickshell generates itself (it
+  points to `/run/user/...` and would be a broken link on the other machine).
+  `.gitignore` already leaves it out.
 
 ---
 
 ## 3. Hyprland
 
-A LegShell já traz isto pronto em `hypr/legshell/` (veja "Estrutura do repositório"); esta seção explica cada parte, para quem prefere integrar na própria config.
+LegShell already ships this ready in `hypr/legshell/` (see "Repository layout"): what the shell needs is in `legshell/shell.lua`, which `install.sh --integrate` hooks into an existing config. This section explains each part.
 
-### 3.1 Iniciar a shell: serviço do systemd (recomendado)
+### 3.1 Starting the shell: systemd service (recommended)
 
-A shell roda como **serviço de usuário do systemd**, não pelo autostart do Hyprland.
-Uma cópia do serviço está em `systemd/legshell.service` no repositório:
+The shell runs as a **systemd user service**, not from Hyprland's autostart.
+A copy of the service is in `systemd/legshell.service` in the repository:
 
 ```sh
 mkdir -p ~/.config/systemd/user
@@ -143,64 +210,69 @@ systemctl --user daemon-reload
 systemctl --user enable --now legshell.service
 ```
 
-Por que systemd:
+Why systemd:
 
-- **`Restart=on-failure`**: se a shell travar/crashar, volta sozinha em 1s
-  (e, ao voltar, tira o Hyprland do submap do launcher se ele tiver ficado preso).
-- **`PartOf=graphical-session.target`**: sobe com a sessão gráfica e para no logout.
-- Logs no journal: `journalctl --user -u legshell -f`.
-- `systemctl --user restart legshell` pra reiniciar.
+- **`Restart=on-failure`**: if the shell hangs/crashes, it comes back by itself
+  in 1s (and, when it does, takes Hyprland out of the launcher submap if it got
+  stuck there).
+- **`PartOf=graphical-session.target`**: starts with the graphical session and
+  stops on logout.
+- Logs in the journal: `journalctl --user -u legshell -f`.
+- `systemctl --user restart legshell` to restart.
 
-> **Requisito**: a sessão precisa ativar o `graphical-session.target`. Com o
-> Hyprland iniciado pelo **uwsm** (entrada "Hyprland (uwsm-managed)" no login),
-> isso já acontece. Sem uwsm, use o autostart do Hyprland:
-> `hl.exec_cmd("qs")` dentro do `hl.on("hyprland.start", ...)` em `autostart.lua`.
+> **Requirement**: the session must activate `graphical-session.target`. With
+> Hyprland started by **uwsm** (the "Hyprland (uwsm-managed)" entry at login),
+> that already happens. Without uwsm, use Hyprland's autostart:
+> `hl.exec_cmd("qs -c legshell")` inside `hl.on("hyprland.start", ...)` in
+> `autostart.lua`.
 >
-> **Não use os dois** ao mesmo tempo (seriam duas barras).
+> **Don't use both** at the same time (that would be two bars).
 
-**Histórico do clipboard**: quem grava é o serviço que vem no pacote do `cliphist`
-(fora da shell, então o histórico continua sendo gravado mesmo com a shell
-parada ou reiniciando). A shell só lê:
+**Clipboard history**: the recording is done by the service that ships with the
+`cliphist` package (outside the shell, so the history keeps being recorded even
+while the shell is stopped or restarting). The shell only reads it:
 
 ```sh
 systemctl --user enable --now cliphist.service
 ```
 
-E um segundo observador, **só para imagens** (`systemd/cliphist-images.service`).
-Sem ele, imagens copiadas de apps GTK (o swash, visualizadores de imagem…) não
-entram no histórico: eles oferecem a imagem também como um "texto" falso
-(`text/ico`, só uma quebra de linha), que é o que o `cliphist.service` pega.
+And a second watcher, **for images only** (`systemd/cliphist-images.service`).
+Without it, images copied from GTK apps (swash, image viewers…) don't make it
+into the history: they also offer the image as a fake "text" (`text/ico`, just
+a newline), which is what `cliphist.service` picks up.
 
 ```sh
 cp ~/.local/share/legshell/systemd/cliphist-images.service ~/.config/systemd/user/
 systemctl --user enable --now cliphist-images.service
 ```
 
-**Sem uso (bloquear, desligar as telas, suspender)**: quem conta o tempo é o
-`hypridle` (serviço que vem no pacote). A shell **escreve** o config dele
-(`~/.config/hypr/hypridle.conf`, a partir dos tempos em Sistema → Hardware → Energia) e o
-reinicia quando eles mudam. Não edite esse arquivo à mão: é sobrescrito.
+**Idle (lock, turn off the screens, suspend)**: the timing is done by
+`hypridle` (a service that ships with the package). The shell **writes** its
+config (`~/.config/hypr/hypridle.conf`, from the times in System → Hardware →
+Power) and restarts it when they change. Don't edit that file by hand: it gets
+overwritten.
 
 ```sh
 systemctl --user enable --now hypridle.service
 ```
 
-> **Detalhe do systemd**: tudo que a shell inicia fica no grupo de processos
-> dela, e morre junto se o serviço reiniciar. Por isso os apps são abertos com
-> `uwsm app -- ...` (cada um vira sua própria unidade), e o `wl-copy` do
-> clipboard roda com `systemd-run --user --scope` (mais leve, ~3ms). Se criar um
-> botão que abre um programa, use `uwsm app --` também.
+> **systemd detail**: everything the shell starts is in its process group, and
+> dies with it if the service restarts. That's why apps are started with
+> `uwsm app -- ...` (each one becomes its own unit), and the clipboard's
+> `wl-copy` runs with `systemd-run --user --scope` (lighter, ~3ms). If you add a
+> button that starts a program, use `uwsm app --` too.
 
-### 3.2 Atalhos e o submap do launcher (obrigatório)
+### 3.2 Binds and the launcher submap (required)
 
-Em `binds.lua`. Cada aba do launcher tem uma tecla: abre o launcher nela; com
-ele aberto, troca pra ela (ou fecha, se já está nela). O **submap** é necessário:
-enquanto o launcher está aberto, a shell coloca o Hyprland nele, e lá só existem
-essas teclas — o resto do teclado chega no launcher em vez de virar atalho.
+In `legshell/shell.lua`. Each launcher tab has a key: it opens the launcher on
+it; with the launcher open, it switches to it (or closes, if already on it).
+The **submap** is required: while the launcher is open, the shell puts
+Hyprland in it, and only those keys exist there — the rest of the keyboard
+reaches the launcher instead of firing binds.
 
 ```lua
--- Abas do launcher (usadas aqui E no submap). As mesmas teclas aparecem
--- escritas nas abas ("shortcut" de cada provider): mantenha iguais.
+-- Launcher tabs (used here AND in the submap). The same keys are shown
+-- on the tabs (each provider's "shortcut"): keep them in sync.
 local launcherTabs = {
     { mainMod .. " + Space", "all" },
     { mainMod .. " + D",     "apps" },
@@ -215,33 +287,33 @@ for _, tab in ipairs(launcherTabs) do
     hl.bind(tab[1], hl.dsp.exec_cmd("qs -c legshell ipc call launcher toggleSection " .. tab[2]))
 end
 
--- Trocar de janela
+-- Switch windows
 hl.bind(mainMod .. " + Tab",         hl.dsp.exec_cmd("qs -c legshell ipc call windows next"))
 hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd("qs -c legshell ipc call windows previous"))
 
--- Print (área / janela / tela)
+-- Screenshot (region / window / screen)
 hl.bind("Print", hl.dsp.exec_cmd("qs -c legshell ipc call screenshot region"))
 
--- Bloquear a tela
+-- Lock the screen
 hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs -c legshell ipc call lock lock"))
 
--- Menu de sessão
+-- Session menu
 hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("qs -c legshell ipc call session toggle"))
 
--- Submap do launcher (deixe no FIM do arquivo, depois de launcherTabs)
+-- Launcher submap (keep it at the END of the file, after launcherTabs)
 hl.define_submap("qs-launcher", function()
-    hl.bind(mainMod .. " + Escape", hl.dsp.submap("reset")) -- saída de emergência
+    hl.bind(mainMod .. " + Escape", hl.dsp.submap("reset")) -- emergency exit
     for _, tab in ipairs(launcherTabs) do
         hl.bind(tab[1], hl.dsp.exec_cmd("qs -c legshell ipc call launcher toggleSection " .. tab[2]))
     end
 end)
 ```
 
-> **O nome `qs-launcher` precisa ser exatamente esse**: é o que
-> `services/Launcher.qml` ativa/desativa via `hyprctl eval`.
+> **The name `qs-launcher` must be exactly that**: it is what
+> `services/Launcher.qml` turns on/off through `hyprctl eval`.
 
-Atalhos extras que dá pra criar (todos via `qs -c legshell ipc call ...`, veja a seção 7),
-por exemplo as teclas de volume e mídia:
+Extra binds you can create (all through `qs -c legshell ipc call ...`, see
+section 7), for example the volume and media keys:
 
 ```lua
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("qs -c legshell ipc call volume up"),   { locked = true, repeating = true })
@@ -255,10 +327,10 @@ hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("qs -c legshell ipc call bright
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("qs -c legshell ipc call brightness down"), { locked = true, repeating = true })
 ```
 
-E Caps Lock / Num Lock: a tecla continua indo pros apps (`non_consuming`); isso
-só avisa a shell pra ler os LEDs na hora (OSD de Caps/Num Lock e o aviso nos
-campos de senha). Sem essas linhas eles ainda funcionam, mas com até 2 s de
-atraso:
+And Caps Lock / Num Lock: the key still goes to the apps (`non_consuming`); this
+only tells the shell to read the LEDs right away (Caps/Num Lock OSD and the
+warning in password fields). Without these lines they still work, but with up
+to 2 s of delay:
 
 ```lua
 local lockKeyOpts = { locked = true, non_consuming = true, ignore_mods = true, submap_universal = true }
@@ -266,54 +338,56 @@ hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs -c legshell ipc call keyboard refresh")
 hl.bind("Num_Lock",  hl.dsp.exec_cmd("qs -c legshell ipc call keyboard refresh"), lockKeyOpts)
 ```
 
-### 3.3 Blur atrás da barra e dos painéis (opcional)
+### 3.3 Blur behind the bar and the panels (optional)
 
-Com transparência (Configurações → Aparência), o que está atrás aparece nítido.
-Pra desfocar, adicione ao `windowrules.lua` do Hyprland:
+With transparency (Settings → Appearance), what is behind shows through sharp.
+To blur it (already in `legshell/shell.lua`):
 
 ```lua
 hl.layer_rule({
-  name = "quickshell",
+  name = "legshell",
   match = { namespace = "^(quickshell|qs-(launcher|session|osd|notifications))$" },
-  ignore_alpha = 0.28,   -- não desfoca o escurecido do launcher (alpha 0.25)
+  ignore_alpha = 0.28,   -- doesn't blur the launcher's dimming (alpha 0.15)
   blur = true,
   blur_popups = true,
 })
 ```
 
-A **força** do desfoque é a global do Hyprland (`decoration.blur.size` /
-`passes`); com `size = 1` quase não se nota. Depois de editar, `hyprctl reload`.
+The blur **strength** is Hyprland's global one (`decoration.blur.size` /
+`passes`); with `size = 1` it is barely noticeable. After editing,
+`hyprctl reload`.
 
 ---
 
-## 4. Instalação do zero, passo a passo
+## 4. Manual install, step by step
 
-Do Hyprland já instalado até a shell completa, na ordem. Cada passo aponta para
-a seção com os detalhes. **Vindo do Noctalia** (o "Hyprland + Noctalia" do
-CachyOS)? Faça também o passo 4.10, depois deste resto.
+What `install.sh` does, by hand (or to understand what it did). From an
+installed Hyprland to the complete shell, in order. Each step points to the
+section with the details. **Coming from Noctalia** (CachyOS's "Hyprland +
+Noctalia")? Also do step 4.10, after the rest.
 
-### 4.1 Antes de começar
+### 4.1 Before starting
 
-- **Arch** com **Hyprland ≥ 0.57 com a config em Lua**, em
-  `~/.config/hypr/` no formato da LegShell (`hyprland.lua` + `legshell/` + `user/`).
-- Entrar no Hyprland **pelo uwsm** (sessão "Hyprland (uwsm-managed)"): é o que
-  sobe a shell pelo systemd (seção 3.1).
-- **Nenhuma outra barra ou shell** rodando junto (waybar, Noctalia, dunst,
-  mako…): só um programa por vez pode ser o servidor de notificações, o agente
-  de polkit e o "watcher" da bandeja.
+- **Arch** with **Hyprland ≥ 0.57 with the Lua config**, in `~/.config/hypr/`
+  in LegShell's format (`hyprland.lua` + `legshell/` + `user/`).
+- Log into Hyprland **through uwsm** (the "Hyprland (uwsm-managed)" session):
+  that is what starts the shell through systemd (section 3.1).
+- **No other bar or shell** running alongside (waybar, Noctalia, dunst,
+  mako…): only one program at a time can be the notification server, the
+  polkit agent and the tray "watcher".
 
-### 4.2 Pacotes
+### 4.2 Packages
 
-O comando de **Obrigatórios** da seção 1. A tela de login (`greetd` + `rsync`)
-é opcional: só se for fazer o passo 4.7.
+The **Required** command from section 1. The login screen (`greetd` + `rsync`)
+is optional: only if you will do step 4.7.
 
-### 4.3 Baixar a shell
+### 4.3 Downloading the shell
 
-Para `~/.local/share/legshell`, como na seção 2.
+To `~/.local/share/legshell`, as in section 2.
 
-### 4.4 Serviços
+### 4.4 Services
 
-A shell e o que roda ao lado dela (detalhes na seção 3.1):
+The shell and what runs beside it (details in section 3.1):
 
 ```sh
 mkdir -p ~/.config/systemd/user
@@ -324,97 +398,98 @@ systemctl --user enable --now legshell.service cliphist.service \
     cliphist-images.service hypridle.service
 ```
 
-E os do sistema, para o Bluetooth e o perfil de energia (no CachyOS podem já
-estar ligados; ligar de novo não faz mal):
+And the system ones, for Bluetooth and the power profile (on CachyOS they may
+already be enabled; enabling them again does no harm):
 
 ```sh
 sudo systemctl enable --now bluetooth.service power-profiles-daemon.service
 ```
 
-A barra já deve aparecer. Se não, veja `qs log` (seção 5).
+The bar should show up now. If not, see `qs log -c legshell` (section 5).
 
-### 4.5 Hyprland: atalhos, submap e blur
+### 4.5 Hyprland: binds, submap and blur
 
-1. Em `binds.lua`: as teclas do launcher, o **submap `qs-launcher`**
-   (obrigatório), trocar de janela, print, bloqueio, menu de sessão, volume,
-   mídia, brilho e Caps/Num Lock (seção 3.2).
-2. Opcional: o blur atrás da barra e dos painéis, em `windowrules.lua`
-   (seção 3.3).
+1. In `shell.lua` (already done with the LegShell config): the launcher keys,
+   the **`qs-launcher` submap** (required), window switching, screenshot, lock,
+   session menu, volume, media, brightness and Caps/Num Lock (section 3.2).
+2. Optional: the blur behind the bar and the panels, also in `shell.lua`
+   (section 3.3).
 3. `hyprctl reload`.
 
-### 4.6 Cores dos outros apps
+### 4.6 The other apps' colors
 
-Aponte GTK, kitty, alacritty, btop e qt6ct para os arquivos `quickshell.*` que a
-shell gera: a tabela de "Cores dos outros apps" (seção 6). Escolha a paleta, ou
-as cores do wallpaper, em Sistema → Aparência (`Super+Z`).
+Point GTK, kitty, alacritty, btop and qt6ct at the `quickshell.*` files the
+shell generates: the "Other apps' colors" table (section 6). Pick the palette,
+or the wallpaper's colors, in System → Appearance (`Super+Z`).
 
-### 4.7 Tela de login (opcional)
+### 4.7 Login screen (optional)
 
-Teste, instale e ative, como em "Tela de login (greetd)" na seção 6, e
-**reinicie o PC**. Se ela não abrir, o mesmo texto explica como voltar à
-anterior pelo terminal (`Ctrl+Alt+F2`). A shell vê **uma vez, ao iniciar**, se
-ela está instalada (para mandar o tema pra lá); por isso, reinicie depois de
-instalar.
+Test, install and enable it, as in "Login screen (greetd)" in section 6, and
+**reboot the PC**. If it doesn't open, the same text explains how to go back to
+the previous one from the terminal (`Ctrl+Alt+F2`). The shell checks **once, at
+startup**, whether it is installed (to send the theme there); that's why you
+reboot after installing.
 
-### 4.8 GPU NVIDIA
+### 4.8 NVIDIA GPU
 
-PCs **só com NVIDIA** precisam de duas variáveis na sessão. Veja que GPUs o
-PC tem:
+PCs with **only NVIDIA** need two variables in the session. Check which GPUs the
+PC has:
 
 ```sh
 ls -d /sys/module/nvidia /sys/module/i915 /sys/module/amdgpu 2>/dev/null
 ```
 
-- Aparece **só** `/sys/module/nvidia`: passe as variáveis pra sessão, no fim de
-  `~/.config/uwsm/env` (o uwsm lê esse arquivo antes de abrir o Hyprland):
+- **Only** `/sys/module/nvidia` shows up: pass the variables to the session, at
+  the end of `~/.config/uwsm/env` (uwsm reads that file before starting
+  Hyprland; `install.sh` already does this):
   ```sh
   export GBM_BACKEND=nvidia-drm
   export EGL_PLATFORM=wayland
   ```
 
-  A tela de login desta shell já define as duas sozinha nesses PCs
+  This shell's login screen already sets both by itself on those PCs
   (`greeter/session.sh`).
-- Aparece `i915` ou `amdgpu` (Intel/AMD, com ou sem NVIDIA junto): **não faça
-  nada**.
+- `i915` or `amdgpu` shows up (Intel/AMD, with or without NVIDIA too): **do
+  nothing**.
 
-### 4.9 Conferir
+### 4.9 Checking
 
-Os comandos e o checklist da seção 5.
+The commands and the checklist in section 5.
 
-### 4.10 Vindo do Noctalia
+### 4.10 Coming from Noctalia
 
-Esta shell faz tudo o que o Noctalia fazia, então **não rode os dois juntos**.
-Na ordem: a shell nova funcionando primeiro (passos 4.2 a 4.9), o Noctalia
-removido por último. Assim você nunca fica sem barra, sem tela de login ou
-sem sessão.
+This shell does everything Noctalia did, so **don't run both together**. In
+order: the new shell working first (steps 4.2 to 4.9), Noctalia removed last.
+That way you are never left without a bar, a login screen or a session.
 
-1. **Pare o Noctalia.** Em `~/.config/hypr/config/autostart.lua`, apague a linha
-   `hl.exec_cmd("noctalia")`. Troque os atalhos que ainda chamam o Noctalia
-   (`noctalia msg ...`) pelos da seção 3.2; este comando não deve mostrar nada:
+1. **Stop Noctalia.** In `~/.config/hypr/config/autostart.lua`, delete the
+   `hl.exec_cmd("noctalia")` line. Replace the binds that still call Noctalia
+   (`noctalia msg ...`) with the ones from section 3.2; this command should
+   print nothing:
 
    ```sh
    grep -n "noctalia" ~/.config/hypr/config/*.lua
    ```
 
-   Feche o Noctalia e suba esta shell:
+   Close Noctalia and start this shell:
 
    ```sh
    pkill -x noctalia; systemctl --user restart legshell
    hyprctl reload
    ```
-2. **Cores dos apps.** No passo 4.6, troque `noctalia.*` por `quickshell.*` nos
-   includes. No Dolphin, em `~/.config/dolphinrc`, troque
-   `ColorScheme=noctalia` por `ColorScheme=quickshell`.
-3. **Tela de login.** Faça o passo 4.7 e só siga depois de entrar por ela: o
-   `noctalia-greeter` é a reserva até lá.
-4. **GPU NVIDIA.** O pacote `cachyos-hypr-noctalia` define as variáveis do
-   passo 4.8 em `/etc/profile.d/Hyprland.sh`, que vai embora com ele. Num PC só
-   com NVIDIA, faça o passo 4.8 **antes** de remover os pacotes.
-5. **Remova os pacotes.** O `cachyos-hypr-noctalia` instalou **como
-   dependência** coisas que continuam em uso: a tela de login (`greetd`), a
-   sessão (`uwsm`), o portal do Hyprland, o brilho (`ddcutil`), os prints
-   (`swash`), o `qt6ct`, a calculadora... Um `pacman -Rns` direto levaria tudo
-   isso junto. Por isso, primeiro marque o que fica como instalado de propósito:
+2. **App colors.** In step 4.6, replace `noctalia.*` with `quickshell.*` in the
+   includes. For Dolphin, in `~/.config/dolphinrc`, replace
+   `ColorScheme=noctalia` with `ColorScheme=quickshell`.
+3. **Login screen.** Do step 4.7 and only move on after logging in through it:
+   `noctalia-greeter` is the fallback until then.
+4. **NVIDIA GPU.** The `cachyos-hypr-noctalia` package sets step 4.8's
+   variables in `/etc/profile.d/Hyprland.sh`, which goes away with it. On an
+   NVIDIA-only PC, do step 4.8 **before** removing the packages.
+5. **Remove the packages.** `cachyos-hypr-noctalia` installed **as
+   dependencies** things that are still in use: the login screen (`greetd`),
+   the session (`uwsm`), Hyprland's portal, brightness (`ddcutil`), screenshots
+   (`swash`), `qt6ct`, the calculator... A direct `pacman -Rns` would take all
+   of that along. So first mark what stays as explicitly installed:
 
    ```sh
    sudo pacman -D --asexplicit greetd greetd-agreety uwsm xdg-desktop-portal-hyprland \
@@ -423,17 +498,18 @@ sem sessão.
        gnome-calculator gnome-text-editor qview cachyos-alacritty-config
    ```
 
-   Depois remova (o `pacman` mostra a lista antes de confirmar: devem ser só os
-   três pacotes abaixo mais o `wlroots0.20` e o `libliftoff`, do greeter antigo):
+   Then remove (`pacman` shows the list before confirming: it should be only
+   the three packages below plus `wlroots0.20` and `libliftoff`, from the old
+   greeter):
 
    ```sh
    sudo pacman -Rns noctalia cachyos-hypr-noctalia noctalia-greeter
    ```
 
-   O `greetd` continua funcionando: o `greetd-agreety` também cumpre a
-   dependência que o `noctalia-greeter` cumpria.
-6. **Arquivos que sobram.** Configurações, estado e temas do Noctalia, que nada
-   usa mais (guarde um backup antes, se quiser):
+   `greetd` keeps working: `greetd-agreety` also satisfies the dependency
+   `noctalia-greeter` used to satisfy.
+6. **Leftover files.** Noctalia's settings, state and themes, which nothing
+   uses anymore (keep a backup first, if you want):
 
    ```sh
    rm -rf ~/.config/noctalia ~/.local/state/noctalia ~/.cache/noctalia
@@ -444,634 +520,656 @@ sem sessão.
          ~/.config/btop/themes/noctalia.theme
    ```
 
-   E no Hyprland, em `~/.config/hypr/config/windowrules.lua`, apague a regra de
-   janela `noctalia.Noctalia` e a `hl.layer_rule` chamada `noctalia`. Depois,
-   `hyprctl reload`.
+   And in Hyprland, in `~/.config/hypr/config/windowrules.lua`, delete the
+   `noctalia.Noctalia` window rule and the `hl.layer_rule` named `noctalia`.
+   Then `hyprctl reload`.
 
 ---
 
-## 5. Primeiro início e conferência
+## 5. First start and checks
 
 ```sh
-systemctl --user status quickshell   # deve estar "active (running)"
-qs log                  # erros e avisos (WARN/ERROR)
-journalctl --user -u legshell -b   # histórico do serviço (crashes, reinícios)
-qs ipc show             # deve listar: launcher, notifications, session
-notify-send "Teste" "Olá"   # deve aparecer um popup no canto inferior esquerdo (o padrão)
-systemctl --user status cliphist   # deve estar "active (running)"
-cliphist list           # depois de copiar algo, deve listar o histórico
+systemctl --user status legshell   # should be "active (running)"
+qs log -c legshell                 # errors and warnings (WARN/ERROR)
+journalctl --user -u legshell -b   # the service's history (crashes, restarts)
+qs -c legshell ipc show            # should list: launcher, notifications, session...
+notify-send "Test" "Hello"         # a popup should show in the bottom-left corner (the default)
+systemctl --user status cliphist   # should be "active (running)"
+cliphist list                      # after copying something, should list the history
 ```
 
-Checklist rápido:
+Quick checklist:
 
-- [ ] Barra aparece em todos os monitores
-- [ ] `Super+Space` abre e fecha o launcher; `Super+D` / `V` / `N` / `X` / `Z` / `A` trocam de aba
-- [ ] Popup de notificação aparece; o sino da barra mostra a contagem
-- [ ] Mudar o volume mostra o OSD
-- [ ] Copiar um texto e ver no launcher (seção Clipboard)
+- [ ] The bar shows up on every monitor
+- [ ] `Super+Space` opens and closes the launcher; `Super+D` / `V` / `N` / `X` / `Z` / `A` switch tabs
+- [ ] A notification popup shows up; the bar's bell shows the count
+- [ ] Changing the volume shows the OSD
+- [ ] Copy some text and see it in the launcher (Clipboard section)
 
 ---
 
-## 6. Como usar
+## 6. How to use
 
-### Barra
+### Bar
 
-Passe o mouse sobre qualquer item para ver uma **dica flutuante** (logo abaixo dele, ou acima com a barra embaixo): o uso de processador/placa de vídeo/memória, o título inteiro da janela, a data por extenso, o timer/cronômetro rodando, a música e o tempo dela, quantas notificações, a conexão e o IP, o volume e a saída de som, os apps usando microfone/câmera/tela, o nome de cada ícone da bandeja e cada área de trabalho com quantas janelas tem. Ela aparece depois de meio segundo; passando para o item vizinho, troca na hora. Some enquanto um painel da barra (calendário, relógio, menu da bandeja) está aberto.
+Hover over any item to see a **floating tooltip** (right below it, or above it with the bar at the bottom): CPU/GPU/memory usage, the full window title, the long date, the running timer/stopwatch, the song and its time, how many notifications, the connection and the IP, the volume and the sound output, the apps using the microphone/camera/screen, the name of each tray icon and each workspace with how many windows it has. It shows up after half a second; moving to the neighboring item, it switches right away. It hides while a bar panel (calendar, clock, tray menu) is open.
 
-| Item                                            | Clique                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Clique direito                                                                                                         | Outros                                                                                                                                                                                                                                               |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| CPU / GPU / RAM (início)                       |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |                                                                                                                        | fica vermelho quando passa do limite                                                                                                                                                                                                                 |
-| Workspaces                                      | vai pro workspace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |                                                                                                                        | rolar = próximo/anterior                                                                                                                                                                                                                            |
-| Janela ativa                                    |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |                                                                                                                        | título comprido rola com o mouse em cima                                                                                                                                                                                                            |
-| Data · ícone do launcher · relógio (centro) | a data abre o **calendário** do mês (`‹`/`›`, a roda do mouse ou `←`/`→` trocam o mês; clicar no nome do mês ou `Home` volta pra hoje; `Esc` fecha); o ícone abre/fecha o launcher; o relógio abre um painel com três páginas (`Tab` ou `1`/`2`/`3`): **Relógio** (analógico, a hora, a data por extenso, o fuso e o **clima** da cidade escolhida em Configurações → Clima: agora + 3 dias, do Open-Meteo, atualizado ao abrir, no máximo a cada 15 min), **Timer** (atalhos de 1 a 60 min, `−`/`+` ou `↑/↓`/a roda = ±1 min, um anel que esvazia; no fim uma notificação crítica, que aparece até no Não perturbe, e o som de alarme) e **Cronômetro** (com voltas). `Espaço` inicia/pausa, `r` zera, `l` marca volta. Timer e cronômetro seguem rodando com o painel fechado e aparecem no relógio da barra (e sobrevivem a um reload da shell). `Esc` ou um clique fora fecha |                                                                                                                        |                                                                                                                                                                                                                                                      |
-| Privacidade                                     | o microfone abre o `pavucontrol` na aba Gravação                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |                                                                                                                        | ícones **vermelhos** só enquanto o **microfone**, a **câmera** ou um **compartilhamento de tela** estão em uso, com o nome do app quando dá pra saber (câmera aberta direto, como no Discord/Chrome, aparece sem nome) |
-| Mídia                                          | play/pause                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | próxima                                                                                                               | a capa vira um **disco** que gira enquanto toca (pausado, para onde está), com a borda se preenchendo conforme a música avança; o **nome** e o tempo ficam na dica flutuante; clique do meio = anterior; rolar = avança (cima) / volta (baixo) 5 s; `Shift`+rolar = próxima / anterior; some sem player aberto                                                                                |
-| Bandeja                                         | abre o app                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | menu do app, no estilo do shell (submenus abrem no lugar, com "‹" pra voltar; ↑↓ ⏎ → ← esc; listas longas rolam) | clique do meio = ação secundária; rolar = repassa pro app                                                                                                                                                                                         |
-| Café                                           | desliga o "Manter acordado"                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |                                                                                                                        | só aparece enquanto ele está ligado (o PC não bloqueia, não apaga as telas nem suspende sozinho)                                                                                                                                                 |
-| Sino                                            | abre a seção Notificações                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | liga/desliga o Não perturbe                                                                                           | número = notificações no histórico                                                                                                                                                                                                               |
-| Rede                                            | abre o `nmtui` no kitty                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |                                                                                                                        | vermelho = sem conexão                                                                                                                                                                                                                              |
-| Volume                                          | mudo                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | abre o `pavucontrol`                                                                                                 | rolar = ±5%                                                                                                                                                                                                                                         |
-| Energia (fim)                                   | abre o menu de sessão                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |                                                                                                                        |                                                                                                                                                                                                                                                      |
+| Item | Click | Right click | Other |
+|---|---|---|---|
+| CPU / GPU / RAM (start) | | | turns red past the limit |
+| Workspaces | goes to the workspace | | scroll = next/previous |
+| Active window | | | a long title scrolls with the mouse over it |
+| Date · launcher icon · clock (center) | the date opens the month's **calendar** (`‹`/`›`, the mouse wheel or `←`/`→` change the month; clicking the month name or `Home` goes back to today; `Esc` closes); the icon opens/closes the launcher; the clock opens a panel with three pages (`Tab` or `1`/`2`/`3`): **Clock** (analog, the time, the long date, the time zone and the **weather** for the city picked in Settings → Weather: now + 3 days, from Open-Meteo, updated on open, at most every 15 min), **Timer** (shortcuts from 1 to 60 min, `−`/`+` or `↑/↓`/the wheel = ±1 min, a ring that empties; at the end a critical notification, which shows even in Do not disturb, and the alarm sound) and **Stopwatch** (with laps). `Space` starts/pauses, `r` resets, `l` marks a lap. The timer and the stopwatch keep running with the panel closed and show up in the bar's clock (and survive a shell reload). `Esc` or a click outside closes it | | |
+| Privacy | the microphone opens `pavucontrol` on the Recording tab | | **red** icons only while the **microphone**, the **camera** or a **screen share** is in use, with the app's name when it can be known (a camera opened directly, as in Discord/Chrome, shows without a name) |
+| Media | play/pause | next | the cover becomes a **record** that spins while playing (paused, it stops where it is), with the rim filling up as the song advances; the **name** and the time are in the tooltip; middle click = previous; scroll = forward (up) / back (down) 5 s; `Shift`+scroll = next / previous; hides with no player open |
+| Tray | opens the app | the app's menu, in the shell's style (submenus open in place, with "‹" to go back; ↑↓ ⏎ → ← esc; long lists scroll) | middle click = secondary action; scroll = passed on to the app |
+| Coffee | turns "Keep awake" off | | only shows while it is on (the PC doesn't lock, turn off the screens or suspend by itself) |
+| Bell | opens the Notifications section | turns Do not disturb on/off | number = notifications in the history |
+| Network | opens `nmtui` in the terminal | | red = no connection |
+| Volume | mute | opens `pavucontrol` | scroll = ±5% |
+| Power (end) | opens the session menu | | |
 
 ### Launcher (`Super+Space`)
 
-Digitar busca em todas as seções ao mesmo tempo (**All**). São 6 abas:
-**Todos**, **Apps**, **Colar** (Clipboard + Emojis), **Mídia** (players + volume
-dos apps), **Notificações** e **Sistema** (Hardware + Configurações). Numa aba dividida, cada
-parte tem um título na lista. **Atalhos**, **Arquivos** e a **Calculadora** não
-têm aba: aparecem na busca do Todos, e um prefixo busca só num deles, com todos
-os resultados: `/relatorio` = só arquivos (até 50), `?volume` = só atalhos (`?`
-sozinho lista todos).
+Typing searches every section at once (**All**). There are 6 tabs:
+**All**, **Apps**, **Paste** (Clipboard + Emojis), **Media** (players + app
+volume), **Notifications** and **System** (Hardware + Settings). In a shared
+tab, each part has a title in the list. **Shortcuts**, **Files** and the
+**Calculator** have no tab: they show up in the All search, and a prefix
+searches only one of them, with all results: `/report` = files only (up to 50),
+`?volume` = shortcuts only (`?` alone lists them all).
 
-**Comandos rápidos**: `>` na frente roda um comando. `>htop` abre num terminal
-(kitty, que fica aberto depois que o comando termina); `>!notify-send oi` roda
-sem terminal, em segundo plano. `⇧⏎` troca (terminal ↔ fundo). `>` sozinho lista
-os últimos 30 comandos para repetir; `⌦` tira um da lista. Só aparece com o `>`,
-nunca misturado numa busca normal.
+**Quick commands**: `>` in front runs a command. `>htop` opens in a terminal
+(which stays open after the command ends); `>!notify-send hi` runs without a
+terminal, in the background. `⇧⏎` switches (terminal ↔ background). `>` alone
+lists the last 30 commands to repeat; `⌦` removes one from the list. Only shows
+with `>`, never mixed into a normal search.
 
-| Tecla                                                                   | Faz                                                                                                                                                                                                                                                                                                                                                          |
-| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Super+Space` / `D` / `V` / `.` / `A` / `N` / `X` / `Z` | Todos / Apps / Colar no Clipboard / Colar nos Emojis / Mídia / Notificações / Sistema no Hardware / Sistema nas Configurações — a tecla está escrita em cada aba (no topo; as divididas mostram a da 1ª parte). Numa aba dividida, a tecla leva o cursor para a sua parte (com o launcher já aberto na aba também). Já na aba (e na parte), fecha |
-| `Shift+←` / `Shift+→`                                             | seção (aba) anterior/próxima                                                                                                                                                                                                                                                                                                                              |
-| `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J`       | move o cursor (na lista, ou na página — veja abaixo)                                                                                                                                                                                                                                                                                                       |
-| `Enter`                                                               | ação do item (tabela abaixo)                                                                                                                                                                                                                                                                                                                               |
-| `Shift+Enter`                                                         | ação alternativa (tabela abaixo)                                                                                                                                                                                                                                                                                                                           |
-| `→` / `←`                                                         | nas seções Hardware e Configurações: entra na página da categoria / volta para a lista (veja abaixo)                                                                                                                                                                                                                                                    |
-| `Delete`                                                              | apaga o item (clipboard), dispensa (notificação) ou esquece (rede Wi-Fi / Bluetooth). Com o cursor no meio do texto digitado, apaga a letra à frente                                                                                                                                                                                                      |
-| `Shift+Delete` **duas vezes** (em até 3 s)                     | apaga **tudo** da seção: todo o histórico do clipboard (menos os **fixados**) / todas as notificações. Na 1ª vez o rodapé avisa em vermelho; `Esc` cancela                                                                                                                                                                              |
-| `Ctrl+P`                                                              | Clipboard: **fixa** o item (ou desafixa um fixado). Os fixados ficam no topo de Colar, com um alfinete, guardados à parte (`~/.local/state/quickshell/.../pins/`): nem o "apagar tudo" nem o limite do cliphist os apagam. `⌦` num fixado desafixa; a prévia tem o botão **Fixar** / **Desafixar**                                 |
-| `Esc`                                                                 | com o cursor na página, volta para a lista; senão limpa a busca; com a busca vazia, fecha                                                                                                                                                                                                                                                                  |
-| `Super+Space`                                                         | fecha                                                                                                                                                                                                                                                                                                                                                        |
+| Key | Does |
+|---|---|
+| `Super+Space` / `D` / `V` / `.` / `A` / `N` / `X` / `Z` | All / Apps / Paste on Clipboard / Paste on Emojis / Media / Notifications / System on Hardware / System on Settings — the key is written on each tab (at the top; shared tabs show the 1st part's). In a shared tab, the key takes the cursor to its part (also with the launcher already open on the tab). Already on the tab (and the part), it closes |
+| `Shift+←` / `Shift+→` | previous/next section (tab) |
+| `↑` / `↓`, `Tab` / `Shift+Tab`, `Ctrl+K` / `Ctrl+J` | move the cursor (in the list, or on the page — see below) |
+| `Enter` | the item's action (table below) |
+| `Shift+Enter` | alternate action (table below) |
+| `→` / `←` | in the Hardware and Settings sections: enter the category's page / go back to the list (see below) |
+| `Delete` | deletes the item (clipboard), dismisses (notification) or forgets (Wi-Fi network / Bluetooth). With the cursor in the middle of the typed text, deletes the letter ahead |
+| `Shift+Delete` **twice** (within 3 s) | deletes **everything** in the section: the whole clipboard history (except the **pinned** items) / all notifications. The 1st time the footer warns in red; `Esc` cancels |
+| `Ctrl+P` | Clipboard: **pins** the item (or unpins a pinned one). Pinned items stay at the top of Paste, with a pin, stored separately (`~/.local/state/quickshell/by-shell/legshell/pins/`): neither "delete all" nor cliphist's limit removes them. `⌦` on a pinned item unpins it; the preview has a **Pin** / **Unpin** button |
+| `Esc` | with the cursor on the page, goes back to the list; otherwise clears the search; with an empty search, closes |
+| `Super+Space` | closes |
 
-| Seção                    | `Enter`                                                                                                       | `Shift+Enter`                                                           |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Apps                       | abre o app (os mais usados sobem na lista)                                                                      | (igual ao Enter)                                                          |
-| Clipboard                  | **só copia**                                                                                             | copia **e cola** na janela de antes (`Ctrl+Shift+V` em terminais) |
-| Emojis                     | **cola** o emoji na janela de antes                                                                       | só copia                                                                 |
-| Notificações             | abre (ação padrão do app) e dispensa                                                                         | (igual ao Enter)                                                          |
-| Mídia                     | tocar/pausar; **o launcher continua aberto**                                                              | próxima faixa                                                            |
-| Hardware / Configurações | na lista: entra na página; na página: usa o controle do cursor (abaixo); **o launcher continua aberto** | Hardware, áudio: muda/desmuta; Configurações, opções: volta uma      |
-| Atalhos                    | nada (é consulta; o launcher continua aberto)                                                                  |                                                                           |
-| Arquivos                   | abre com o app padrão                                                                                          | abre a pasta onde ele está                                               |
-| Calculadora                | copia o resultado                                                                                               | cola o resultado na janela de antes                                       |
+| Section | `Enter` | `Shift+Enter` |
+|---|---|---|
+| Apps | opens the app (the most used rise in the list) | (same as Enter) |
+| Clipboard | **only copies** | copies **and pastes** into the previous window (`Ctrl+Shift+V` in terminals) |
+| Emojis | **pastes** the emoji into the previous window | only copies |
+| Notifications | opens (the app's default action) and dismisses | (same as Enter) |
+| Media | play/pause; **the launcher stays open** | next track |
+| Hardware / Settings | in the list: enters the page; on the page: uses the control under the cursor (below); **the launcher stays open** | Hardware, audio: mute/unmute; Settings, options: goes back one |
+| Shortcuts | nothing (it is for reference; the launcher stays open) | |
+| Files | opens with the default app | opens the folder it is in |
+| Calculator | copies the result | pastes the result into the previous window |
 
-**Calculadora**: digitar uma conta em **Todos** mostra o resultado no topo (sem
-aba própria): `12*7+3`, `2^10`, `1,5 + 2`, `7 x 8`, `10 ÷ 4`, `15% de 80`,
-`100 + 10%` (soma 10% de 100), `sqrt(2)` / `raiz 9`, `sin cos tan log ln abs`,
-`pi`, `2(3+1)`. O resultado sai no formato do idioma (`1.234,5`); o que é
-copiado não tem separador de milhar (`1234,5`). Também **converte unidades**
-(sem internet): `10 km em mi`, `30 °C to F`, `2 GB em MB`, `1 GiB em MB`,
-`90 min em h`, `1,5 kg in lb`, `100 km/h em mph`, `1 acre em m2` — comprimento,
-massa, tempo, dados, velocidade, volume, área e temperatura (`em`, `in`, `to`
-ou `para`; resultado com até 4 casas).
+**Calculator**: typing a calculation in **All** shows the result at the top (no
+tab of its own): `12*7+3`, `2^10`, `1,5 + 2`, `7 x 8`, `10 ÷ 4`, `15% of 80`,
+`100 + 10%` (adds 10% of 100), `sqrt(2)` / `raiz 9`, `sin cos tan log ln abs`,
+`pi`, `2(3+1)`. The result comes out in the language's format (`1,234.5`); what
+gets copied has no thousands separator (`1234.5`). It also **converts units**
+(offline): `10 km in mi`, `30 °C to F`, `2 GB to MB`, `1 GiB to MB`,
+`90 min to h`, `1.5 kg in lb`, `100 km/h to mph`, `1 acre to m2` — length,
+mass, time, data, speed, volume, area and temperature (`in`, `to`, `em` or
+`para`; results with up to 4 decimals). Portuguese words work too (`15% de 80`).
 
-**Arquivos**: arquivos e pastas da pasta pessoal pelo nome (com o `fd`, a partir
-de 2 letras; várias palavras = nessa ordem no nome). Os ocultos (`~/.config`...)
-e o que um `.gitignore` deixa de fora não aparecem. Em **Todos** mostra os 3
-melhores; com `/` na frente (`/relatorio`), só arquivos, até 50. A prévia mostra a
-imagem (se for uma), a pasta, o tamanho e a data.
+**Files**: files and folders in the home folder by name (with `fd`, from 2
+letters; several words = in that order in the name). Hidden ones (`~/.config`...)
+and whatever a `.gitignore` leaves out don't show up. In **All** it shows the 3
+best; with `/` in front (`/report`), files only, up to 50. The preview shows the
+image (if it is one), the folder, the size and the date.
 
-**Atalhos**: os atalhos do Hyprland, lidos de `~/.config/hypr/legshell/binds.lua` e `~/.config/hypr/user/binds.lua`
-(e os nomes do `variables.lua`), com o que cada um faz e o grupo do comentário
-acima dele no arquivo. Buscar por tecla (`super tab`), ação (`volume`) ou grupo;
-em Todos aparecem os 3 melhores, com `?` na frente todos (`?` sozinho = a lista
-inteira). Muda sozinho quando o arquivo muda. (O `hyprctl binds` não serve: com a config
-em Lua ele não diz o que cada atalho executa.)
+**Shortcuts**: Hyprland's binds, read from `~/.config/hypr/legshell/binds.lua`,
+`~/.config/hypr/legshell/shell.lua` and `~/.config/hypr/user/binds.lua` (and the
+names from `variables.lua`), with what each one does and the group from the
+comment above it in the file. Search by key (`super tab`), action (`volume`) or
+group; in All the 3 best show up, with `?` in front all of them (`?` alone = the
+whole list). It updates by itself when the file changes. (`hyprctl binds` won't
+do: with the Lua config it doesn't say what each bind runs.)
 
-Na seção Clipboard, o botão **Limpar histórico** (no rodapé da prévia) apaga tudo;
-como não tem volta, ele pede um segundo clique em até 3 segundos.
+In the Clipboard section, the **Clear history** button (at the bottom of the
+preview) deletes everything; since there is no undo, it asks for a second click
+within 3 seconds.
 
-Existe **um cursor só**: ele está na lista **ou** num controle da página, nunca
-nos dois (o item da lista cuja página tem o cursor fica com o nome colorido).
-O mouse move o mesmo cursor: passar por cima de um item ou de um controle leva o
-cursor até ele. Ao abrir o launcher, o **ponteiro do mouse fica escondido** (e
-não mexe no cursor) até você mexer o mouse.
+There is **a single cursor**: it is in the list **or** on a page control, never
+both (the list item whose page has the cursor gets a colored name). The mouse
+moves that same cursor: hovering an item or a control takes the cursor to it.
+When the launcher opens, the **mouse pointer is hidden** (and doesn't move the
+cursor) until you move the mouse.
 
-O mouse também funciona: clicar num item = `Enter`, `Shift`+clique = `Shift+Enter`,
-clicar fora fecha. Na seção Notificações, a prévia tem os botões **Não perturbe**
-e **Limpar tudo**, além dos botões de ação do app.
+The mouse works too: clicking an item = `Enter`, `Shift`+click = `Shift+Enter`,
+clicking outside closes. In the Notifications section, the preview has the
+**Do not disturb** and **Clear all** buttons, besides the app's action buttons.
 
-#### Sistema → Hardware (`Super+X`)
+#### System → Hardware (`Super+X`)
 
-Ajustes rápidos de hardware, como o painel do Noctalia. **À esquerda**, as
-categorias (Áudio, Brilho, Rede, Bluetooth, Energia); **à direita**, a página da categoria
-com todos os controles dela. No **All** a seção só aparece quando você digita
-(ex.: "volume", "brilho", "cabo", "fone", ou o nome de um dispositivo).
+Quick hardware settings, like Noctalia's panel. **On the left**, the categories
+(Audio, Brightness, Network, Bluetooth, Power); **on the right**, the category's
+page with all its controls. In **All** the section only shows up when you type
+(e.g. "volume", "brightness", "cable", "headset", or a device's name).
 
-| Tecla                        | Faz                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `↑` / `↓`              | na lista: escolhe a categoria; na página: escolhe o controle (fica destacado), na ordem de leitura (nos que ficam lado a lado, o da esquerda e depois o da direita)                                                                                                                                                                                                                                                          |
-| `→` ou `Enter`          | entra na página da categoria (o cursor vai para o controle)                                                                                                                                                                                                                                                                                                                                                                  |
-| `←` / `→` (na página) | numa **escolha** (botões como Paleta / Wallpaper, Escuro / Claro, os blocos do perfil de energia): move o **cursor de opção** (um contorno claro), **sem aplicar** — passando da borda, segue para a escolha ao lado. Num slider / horário: ajusta direto (volume ±5%, brilho ±10%…). Num select ou num controle que não ajusta (e na 1ª opção sem nada à esquerda), `←` volta para a lista |
-| `Esc` (na página)         | volta para a lista                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `Enter` (na página)       | usa o controle; numa escolha, **aplica a opção do cursor**; num select, abre a lista; **o launcher continua aberto**                                                                                                                                                                                                                                                                                            |
-| `Shift+Enter`              | dispositivo de áudio: muda/desmuta                                                                                                                                                                                                                                                                                                                                                                                           |
-| `Delete`                   | esquece a rede Wi-Fi / o dispositivo Bluetooth                                                                                                                                                                                                                                                                                                                                                                                |
+| Key | Does |
+|---|---|
+| `↑` / `↓` | in the list: picks the category; on the page: picks the control (it gets highlighted), in reading order (side-by-side ones: the left one, then the right one) |
+| `→` or `Enter` | enters the category's page (the cursor goes to the control) |
+| `←` / `→` (on the page) | on a **choice** (buttons like Palette / Wallpaper, Dark / Light, the power profile tiles): moves the **option cursor** (a light outline), **without applying** — past the edge, it moves to the neighboring choice. On a slider / time: adjusts directly (volume ±5%, brightness ±10%…). On a select or a control that doesn't adjust (and on the 1st option with nothing to its left), `←` goes back to the list |
+| `Esc` (on the page) | goes back to the list |
+| `Enter` (on the page) | uses the control; on a choice, **applies the option under the cursor**; on a select, opens the list; **the launcher stays open** |
+| `Shift+Enter` | audio device: mute/unmute |
+| `Delete` | forgets the Wi-Fi network / the Bluetooth device |
 
-| Página             | O que tem                                                                                                                                                                                                                                                                                                                                                                                                                              | `Enter` no controle                                                                                                                               |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Áudio**    | **todas** as saídas e entradas, cada uma com slider e mudo; a padrão marcada "em uso". (O volume de cada app fica na aba **Mídia**)                                                                                                                                                                                                                                                                                     | passa a ser a padrão (ou botão **Usar**)                                                                                                    |
-| **Brilho**    | um slider por monitor + botões 0/25/50/75/100%; **luz noturna**: modo, temperatura e horário                                                                                                                                                                                                                                                                                                                                   | luz noturna: Desligada → Ligada → Automática                                                                                                     |
-| **Rede**      | download/upload ao vivo, gráfico de 60 s, IP, velocidade do link; conexões                                                                                                                                                                                                                                                                                                                                                           | Cabo: abre o `nmtui`. Wi-Fi (se houver placa): liga/desliga, conecta/desconecta; rede nova protegida abre o `nmtui-connect` pra digitar a senha |
-| **Bluetooth** | ligar/desligar, procurar, dispositivos pareados (e os novos, durante a busca)                                                                                                                                                                                                                                                                                                                                                          | liga/desliga; conecta/desconecta; novo = pareia (e marca como confiável)                                                                           |
-| **Energia**   | perfil de energia (Economia / Equilibrado / Desempenho, do `power-profiles-daemon`), avisos quando o desempenho é reduzido (temperatura) ou um app segura um perfil; em notebook, a bateria (%, carregando, tempo restante); **Sem uso**: bloquear após / desligar as telas após / suspender após (Nunca ou minutos) e **Manter acordado** (ignora esses tempos até desligar ou reiniciar a shell; não fica salvo) | próximo perfil / próxima opção (`←/→` também)                                                                                              |
+| Page | What it has | `Enter` on the control |
+|---|---|---|
+| **Audio** | **all** outputs and inputs, each with a slider and mute; the default one marked "in use". (Each app's volume is in the **Media** tab) | makes it the default (or the **Use** button) |
+| **Brightness** | one slider per monitor + 0/25/50/75/100% buttons; **night light**: mode, temperature and schedule | night light: Off → On → Automatic |
+| **Network** | live download/upload, 60 s graph, IP, link speed; connections | Cable: opens `nmtui`. Wi-Fi (if there is a card): on/off, connect/disconnect; a new protected network opens `nmtui-connect` to type the password |
+| **Bluetooth** | on/off, scan, paired devices (and new ones, during a scan) | on/off; connect/disconnect; new = pair (and mark as trusted) |
+| **Power** | power profile (Power saver / Balanced / Performance, from `power-profiles-daemon`), warnings when performance is reduced (temperature) or an app holds a profile; on a laptop, the battery (%, charging, time left); **When idle**: lock after / turn off the screens after / suspend after (Never or minutes) and **Keep awake** (ignores those times until turned off or the shell restarts; not saved) | next profile / next option (`←/→` too) |
 
-Tudo também funciona com o mouse: clicar numa linha a seleciona, os sliders
-arrastam (ou rolam com a roda), e há botões de lixeira pra esquecer.
+Everything works with the mouse too: clicking a row selects it, sliders drag (or
+scroll with the wheel), and there are trash buttons to forget.
 
-**Luz noturna** (via `hyprsunset`): deixa a tela mais quente. **Ligada** = sempre;
-**Automática** = só no horário (padrão 18:30 → 06:30, pode passar da meia-noite;
-`←/→` ou `−`/`+` mudam de 15 em 15 min). A temperatura vai de 2500 K (bem
-quente) a 6000 K (quase normal), `←/→` muda 250 K. Fica salva em
-`~/.local/state/quickshell/by-shell/<hash>/nightlight.json`.
+**Night light** (through `hyprsunset`): makes the screen warmer. **On** =
+always; **Automatic** = only during the schedule (default 18:30 → 06:30, it can
+cross midnight; `←/→` or `−`/`+` change it in 15 min steps). The temperature
+goes from 2500 K (very warm) to 6000 K (almost normal), `←/→` changes 250 K. It
+is saved in `~/.local/state/quickshell/by-shell/legshell/nightlight.json`.
 
-A busca de dispositivos Bluetooth e de redes Wi-Fi só roda **enquanto o launcher
-está aberto**. O brilho vai pelo cabo de vídeo (DDC/CI), então o monitor leva um
-instante pra aplicar.
+The Bluetooth device and Wi-Fi network scans only run **while the launcher is
+open**. Brightness goes over the video cable (DDC/CI), so the monitor takes a
+moment to apply it.
 
-#### Sistema → Configurações (`Super+Z`)
+#### System → Settings (`Super+Z`)
 
-As configurações **da própria shell** (a seção Hardware é a do computador).
-Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
+The settings **of the shell itself** (the Hardware section is the computer's).
+Same workings: categories on the left, page on the right, same keys.
 
-| Página                 | O que tem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `Enter` no controle                                                                                               |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| **Aparência**    | **Cores**: fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro / **Automático**: claro de dia e escuro de noite — **O dia (sol)**: do nascer ao pôr do sol da cidade do Clima, calculados na própria shell, sem internet; sem cidade, ou **Horário fixo**: "Claro a partir de" / "Escuro a partir de", `−/+` ou `←/→` de 15 em 15 min; escolher Escuro ou Claro à mão desliga o automático), **estilo do matugen** (só com Wallpaper: um select — `⏎` ou clique abre a lista dos 9 estilos, cada um com as cores que daria ao wallpaper atual, fundo + 3 de destaque como nas paletas, e o botão mostra as do estilo em uso; geradas ao abrir a página, ~1 s na primeira vez, e guardadas em cache por wallpaper). Depois, **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50%. No fim, a lista das **paletas** com amostras de cor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | opções: próxima (`←/→` também); cantos ±2 px e transparência ±5% com `←/→`; paleta: passa a usar ela |
-| **Barra**        | cada monitor tem a **sua própria** barra. **Monitor**: com mais de um, **Editando** escolhe o monitor que a página edita (pelo nome da saída, `DP-3`, `HDMI-A-1`; o em foco aparece como "(atual)") — tudo abaixo vale só para ele: **Barra neste monitor** liga/desliga a barra (`⏎` ou clique), **Posição** em cima ou embaixo (embaixo, o calendário, o relógio e o menu da bandeja abrem para cima). **Widgets**: as três seções (Esquerda, Centro, Direita) com os widgets em ordem, como fichas — **arraste** uma para mudar a ordem ou levá-la para outra seção (uma linha mostra onde ela vai cair); **clique** (ou `⏎`) liga/desliga (desligado fica apagado, e nem é criado na barra). Pelo teclado: `⇧⏎` pega a ficha, `←/→` movem (passando da ponta, vai para a seção vizinha), `↑/↓` trocam de seção, `⏎` solta. Ícones pequenos lado a lado (manter acordado, notificações, rede, volume) dividem uma cápsula. **Restaurar a ordem padrão** aparece quando a ordem foi mudada; **Usar estes widgets nos outros monitores** copia a ordem e os ligados/desligados. Um monitor novo começa com a barra padrão: Esquerda: uso do sistema, áreas de trabalho, janela ativa · Centro: data, launcher, relógio · Direita: privacidade, mídia, bandeja, manter acordado, notificações, rede, volume, energia. Também por IPC: `qs -c legshell ipc call preferences setBarShown DP-3 false`, `setBarPosition DP-3 bottom`, `setBarWidget DP-3 tray false`, `moveBarWidget DP-3 clock left 0`, `resetBarLayout DP-3` (`setPosition bar bottom` muda o padrão dos monitores sem posição própria) | opções: `⏎` aplica; nas fichas, `⏎` liga/desliga e `⇧⏎` pega/solta |
-| **Posição**     | onde ficam os painéis, cada um num select (`⏎` abre a lista): **notificações** em um dos cantos ou no centro da borda de cima/de baixo (entram pelo lado mais perto); **indicador de volume/brilho** (OSD) em cima, no meio ou embaixo. Notificações e OSD têm também **Personalizado…**: abre o editor por cima do monitor, com uma prévia do painel para **arrastar** (gruda no centro e nas bordas; `⇧` arrastando = sem ímã; clicar na tela leva a prévia até lá) e uma **toolbar flutuante** com **X/Y** (em px a partir do canto superior esquerdo do monitor; `↑/↓` no campo = ±1, `⇧` ±10), Centralizar, Cancelar e Salvar. No editor: `←↑↓→` move 1 px (`⇧` 10), `⏎` salva, `esc` cancela. Se não couber (monitor menor, várias notificações), o painel é empurrado para dentro da tela. **Launcher**: tamanho **fixo** (não cresce nem encolhe com o conteúdo; a lista e a prévia rolam por dentro) e posição no centro, em cima ou personalizada. **Tamanho e posição…** abre o mesmo editor com a prévia do launcher, que também se **redimensiona** pelas bordas direita/de baixo e pelo canto (ou `Alt+←↑↓→`), com campos **L/A** na toolbar e **Tamanho padrão**. A **linha entre a lista e a prévia** também se arrasta (ou o campo **Lista %**): quanto da largura fica com a lista, de 25% a 75% (padrão 40%; o **Tamanho padrão** volta a ela também). Deixado centralizado, fica salvo como "no centro" (continua centralizado em outro monitor) | — (`←/→`: opção anterior/próxima)                                                                           |
-| **Wallpaper**     | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | usa a imagem (se as cores vêm do wallpaper, acompanham)                                                            |
-| **Fonte**         | o **tamanho** do texto (slider de 10 a 16 px + Pequeno / Padrão (12) / Grande: a barra, as linhas e abas do launcher e os botões crescem junto) e a **fonte** do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | usa a fonte (`←/→` no tamanho: ±1 px)                                                                          |
-| **Clima**         | a cidade do clima do painel do relógio: **Buscar** (`⏎` edita o campo, `⏎` de novo busca no Open-Meteo) lista as cidades com esse nome (estado e país), `⏎` escolhe; a escolhida aparece embaixo (`⏎` remove). **Unidade**: °C / °F. Só o nome buscado e as coordenadas da cidade saem do computador; não precisa de conta nem chave                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | usa a opção                                                                                                       |
-| **Aplicativos**   | **Terminal**: um select com Automático (o `$TERMINAL`, senão o primeiro instalado) e os terminais instalados; usado pelos apps de terminal, pelo `nmtui` (Wi-Fi) e pelos comandos `>`. Diz também se os apps abrem pelo `uwsm` | `⏎` abre a lista |
-| **Idioma e hora** | **Idioma**: Português (Brasil) / English (sem escolha salva, segue o idioma do sistema, `$LANG`), a interface inteira troca na hora. **Data e hora** (o relógio do computador, pelo `timedatectl`): a hora e o fuso atuais e se sincronizou; **Acertar o relógio** automático (pela internet, NTP) ou manual (no manual aparece **Ajustar**: um campo, `⏎` edita, `DD/MM/AAAA hh:mm` ou só `hh:mm` = hoje, `⏎` aplica); **Região** + **Fuso horário** (dois selects: a região escolhe as cidades da lista); **Relógio da placa-mãe** em UTC ou hora local (hora local só com o Windows no mesmo PC). Essas mudanças pedem a senha de administrador (o diálogo do polkit, que toma o teclado do launcher enquanto aberto); por isso `←/→` não mexe nelas, só `⏎` ou o clique                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | usa o idioma / a opção                                                                                            |
+| Page | What it has | `Enter` on the control |
+|---|---|---|
+| **Appearance** | **Colors**: color source (Palette / Wallpaper), mode (Dark / Light / **Automatic**: light by day and dark by night — **The day (sun)**: from sunrise to sunset in the Weather city, computed by the shell itself, offline; with no city, or **Fixed hours**: "Light from" / "Dark from", `−/+` or `←/→` in 15 min steps; picking Dark or Light by hand turns automatic off), **matugen style** (only with Wallpaper: a select — `⏎` or a click opens the list of the 9 styles, each with the colors it would give the current wallpaper, background + 3 accents as in the palettes, and the button shows the ones of the style in use; generated when the page opens, ~1 s the first time, and cached per wallpaper). Then, **rounded corners**: slider from 0 to 24 px + Square / Default (12) / Very round, with samples. Everything follows: bar, launcher, buttons, pills (at 0 everything is square). **Transparency** of the background of the bar, launcher, session menu, OSD and notifications: from 0% (solid) to 70%, with Solid / 15 / 30 / 50% shortcuts. At the end, the list of **palettes** with color samples | options: next (`←/→` too); corners ±2 px and transparency ±5% with `←/→`; palette: starts using it |
+| **Bar** | each monitor has **its own** bar. **Monitor**: with more than one, **Editing** picks the monitor the page edits (by output name, `DP-3`, `HDMI-A-1`; the focused one shows as "(current)") — everything below applies only to it: **Bar on this monitor** turns the bar on/off (`⏎` or a click), **Position** top or bottom (at the bottom, the calendar, the clock and the tray menu open upward). **Widgets**: the three sections (Left, Center, Right) with the widgets in order, as chips — **drag** one to change the order or take it to another section (a line shows where it will land); **click** (or `⏎`) turns it on/off (off is dimmed, and isn't even created on the bar). With the keyboard: `⇧⏎` picks the chip up, `←/→` move it (past the end, it goes to the neighboring section), `↑/↓` switch sections, `⏎` drops it. Small icons side by side (keep awake, notifications, network, volume) share a capsule. **Restore the default order** shows up when the order was changed; **Use these widgets on the other monitors** copies the order and the on/off state. A new monitor starts with the default bar: Left: system usage, workspaces, active window · Center: date, launcher, clock · Right: privacy, media, tray, keep awake, notifications, network, volume, power. Also over IPC: `qs -c legshell ipc call preferences setBarShown DP-3 false`, `setBarPosition DP-3 bottom`, `setBarWidget DP-3 tray false`, `moveBarWidget DP-3 clock left 0`, `resetBarLayout DP-3` (`setPosition bar bottom` changes the default for monitors without their own position) | options: `⏎` applies; on the chips, `⏎` turns on/off and `⇧⏎` picks up/drops |
+| **Position** | where the panels go, each in a select (`⏎` opens the list): **notifications** in one of the corners or at the center of the top/bottom edge (they slide in from the nearest side); **volume/brightness indicator** (OSD) at the top, middle or bottom. Notifications and OSD also have **Custom…**: opens the editor over the monitor, with a preview of the panel to **drag** (snaps to the center and the edges; `⇧` while dragging = no snapping; clicking the screen moves the preview there) and a **floating toolbar** with **X/Y** (in px from the monitor's top-left corner; `↑/↓` in the field = ±1, `⇧` ±10), Center, Cancel and Save. In the editor: `←↑↓→` moves 1 px (`⇧` 10), `⏎` saves, `esc` cancels. If it doesn't fit (smaller monitor, several notifications), the panel is pushed inside the screen. **Launcher**: **fixed** size (it doesn't grow or shrink with the content; the list and the preview scroll inside) and position at the center, at the top or custom. **Size and position…** opens the same editor with the launcher's preview, which can also be **resized** from the right/bottom edges and the corner (or `Alt+←↑↓→`), with **W/H** fields in the toolbar and **Default size**. The **line between the list and the preview** can also be dragged (or the **List %** field): how much of the width goes to the list, from 25% to 75% (default 40%; **Default size** resets it too). Left centered, it is saved as "centered" (stays centered on another monitor) | — (`←/→`: previous/next option) |
+| **Wallpaper** | the images in the folder (default `/usr/share/wallpapers`, up to 3 levels deep), with thumbnails | uses the image (if the colors come from the wallpaper, they follow) |
+| **Font** | the text **size** (slider from 10 to 16 px + Small / Default (12) / Large: the bar, the launcher's rows and tabs and the buttons grow along) and the **font** of the bar's and panels' text: the default (`Noto Sans Mono`) and the installed fonts, each written in itself. Noto's variants for other scripts and icon-only fonts are left out. The icons (Lucide) don't change | uses the font (`←/→` on the size: ±1 px) |
+| **Weather** | the city for the clock panel's weather: **Search** (`⏎` edits the field, `⏎` again searches Open-Meteo) lists the cities with that name (state and country), `⏎` picks one; the chosen one shows below (`⏎` removes it). **Unit**: °C / °F. Only the searched name and the city's coordinates leave the computer; no account or key needed | uses the option |
+| **Applications** | **Terminal**: a select with Automatic (`$TERMINAL`, otherwise the first one installed) and the installed terminals; used by terminal apps, by `nmtui` (Wi-Fi) and by `>` commands. It also says whether apps are started through `uwsm` | `⏎` opens the list |
+| **Language & time** | **Language**: Português (Brasil) / English (with no saved choice, follows the system language, `$LANG`), the whole UI switches right away. **Date & time** (the computer's clock, through `timedatectl`): the current time and time zone and whether it synced; **Set the clock** automatically (over the internet, NTP) or manually (manual shows **Set**: a field, `⏎` edits, `DD/MM/YYYY hh:mm` or just `hh:mm` = today, `⏎` applies); **Region** + **Time zone** (two selects: the region picks the cities in the list); **Motherboard clock** in UTC or local time (local time only with Windows on the same PC). These changes ask for the administrator password (the polkit dialog, which takes the launcher's keyboard while open); that's why `←/→` don't touch them, only `⏎` or a click | uses the language / the option |
 
-Ficam salvas em `~/.local/state/quickshell/by-shell/<hash>/preferences.json`
-(idioma, cantos, transparência, fonte e tamanho, pasta de wallpapers) e `theme.json` (cores e wallpaper).
+They are saved in `~/.local/state/quickshell/by-shell/legshell/preferences.json`
+(language, corners, transparency, font and size, wallpaper folder) and
+`theme.json` (colors and wallpaper).
 
-**Animações:** usam a **mesma curva de velocidade das janelas do Hyprland**. O
-tema pergunta ao Hyprland (`hyprctl animations -j`) qual curva bezier a animação
-`global` usa e aplica em todas as animações da shell (é a mesma curva: o
-`Easing.BezierSpline` do QML usa os mesmos dois pontos de controle). Mudou a curva
-(em `hypr/legshell/animations.lua`, ou na sua em `user/`), a shell acompanha ao
-recarregar o Hyprland. Curvas `spring` não têm equivalente exato: vale a bezier.
-O log diz qual está em uso (`journalctl --user -u legshell | grep "animation curve"`).
-Pra código novo: `Anim` / `ColorAnim` (em `components/`) no lugar de
-`NumberAnimation` / `ColorAnimation`.
+**Animations:** they use the **same speed curve as Hyprland's windows**. The
+theme asks Hyprland (`hyprctl animations -j`) which bezier curve the `global`
+animation uses and applies it to every shell animation (it is the same curve:
+QML's `Easing.BezierSpline` uses the same two control points). Change the curve
+(in `hypr/legshell/animations.lua`, or in yours in `user/`) and the shell
+follows when Hyprland reloads. `spring` curves have no exact equivalent: the
+bezier one applies. The log says which one is in use
+(`journalctl --user -u legshell | grep "animation curve"`). For new code:
+`Anim` / `ColorAnim` (in `components/`) instead of `NumberAnimation` /
+`ColorAnimation`.
 
-**Abrir e fechar painéis** (launcher, menu de sessão, alternador de janelas,
-OSD, polkit, menus): todos **abrem** igual, pelo `components/PanelEnter.qml`
-(aparecem crescendo de 97% enquanto esmaecem). Os valores ficam em `Theme.anim`
-(`theme/Theme.qml`): `enterScale` e `enter` (duração); os menus usam `fast`. Pra
-**fechar**, a janela simplesmente some e o **Hyprland** faz o fade da camada (com
-o blur junto), com a velocidade da `global` do `animations.lua` (3 = 300 ms). A
-shell lê essa velocidade em `Theme.anim.exit`, usada onde ela mesma precisa
-desenhar a saída: uma notificação que sai enquanto outras continuam na tela.
+**Opening and closing panels** (launcher, session menu, window switcher, OSD,
+polkit, menus): they all **open** the same way, through
+`components/PanelEnter.qml` (they appear growing from 97% while fading in). The
+values are in `Theme.anim` (`theme/Theme.qml`): `enterScale` and `enter`
+(duration); menus use `fast`. To **close**, the window simply goes away and
+**Hyprland** fades the layer (with the blur along), at the speed of `global`
+in `animations.lua` (3 = 300 ms). The shell reads that speed in
+`Theme.anim.exit`, used where it has to draw the exit itself: a notification
+leaving while others stay on screen.
 
-**Peças para reaproveitar** (em código novo, use estas em vez de repetir):
+**Reusable parts** (in new code, use these instead of repeating):
 
-- Pastas: `components/` só tem peças usadas por **mais de uma** parte da shell
-  (barra, launcher, painéis). As que só a barra usa ficam em `bar/`:
-  `bar/parts/` (`BarItem`, `Capsule`, `BarTip`, `MarqueeText`) e `bar/popups/`
-  (`BarPopup`, `CalendarPopup`, `ClockPopup`); os widgets em `bar/widgets/`.
-  Uma subpasta nova vira um módulo (`qs.bar.parts`) e só funciona importada
-  (`import qs.bar.parts`) em algum arquivo.
-- `components/AnchoredPopup.qml`: cartão preso a um item (âncora, clique fora
-  fecha, animação de entrada, teclas). Em cima dela: `bar/popups/BarPopup.qml`
-  (painéis da barra: calendário, relógio — o cartão anima de tamanho) e
+- Folders: `components/` only has parts used by **more than one** part of the
+  shell (bar, launcher, panels). Those only the bar uses are in `bar/`:
+  `bar/parts/` (`BarItem`, `Capsule`, `BarTip`, `MarqueeText`) and `bar/popups/`
+  (`BarPopup`, `CalendarPopup`, `ClockPopup`); the widgets in `bar/widgets/`.
+  A new subfolder becomes a module (`qs.bar.parts`) and only works once
+  imported (`import qs.bar.parts`) in some file.
+- `components/AnchoredPopup.qml`: a card attached to an item (anchor, click
+  outside closes, entry animation, keys). Built on it: `bar/popups/BarPopup.qml`
+  (the bar's panels: calendar, clock — the card animates its size) and
   `PopupMenu` (menus).
-- `bar/parts/Capsule.qml` com `clickable: true` + `onClicked`: cápsula da barra
-  que muda de cor no hover. `bar/parts/BarTip.qml`: dica flutuante de um item
-  da barra (o estado fica em `services/Tooltip.qml`).
-- `config/JsonStore.qml`: arquivo de estado/configuração em JSON (salva uma vez
-  por mudança, ignora a própria escrita, cria o arquivo na 1ª vez).
+- `bar/parts/Capsule.qml` with `clickable: true` + `onClicked`: a bar capsule
+  that changes color on hover. `bar/parts/BarTip.qml`: a bar item's floating
+  tooltip (the state lives in `services/Tooltip.qml`).
+- `config/JsonStore.qml`: a JSON state/config file (saves once per change,
+  ignores its own write, creates the file the 1st time).
 - `config/TimeUtil.js`: `pad2`, `formatMinutes`, `stepMinutes`, `inRange`,
   `utcOffset`, `duration`, `capitalize`.
-- `Time.date` (muda a cada segundo, só para o que mostra segundos), `Time.minute`
-  e `Time.minutes` (minutos desde a meia-noite) para hh:mm, datas, "há X min" e
-  horários — e para leituras periódicas, `Connections { target: Time }` em vez
-  de um `Timer` próprio.
-- `Screens.focused`: o monitor em foco. `Theme.panels`: tamanhos e margens dos
-  painéis que o editor de posição também usa.
-- Página do launcher: cada tipo de linha é um arquivo em `launcher/rows/`
-  (`RowHeader` = ícone + título, `LevelControl` = slider + %), registrado no
-  fim do `launcher/PagePreview.qml`.
+- `Time.date` (changes every second, only for what shows seconds), `Time.minute`
+  and `Time.minutes` (minutes since midnight) for hh:mm, dates, "X min ago" and
+  schedules — and for periodic reads, `Connections { target: Time }` instead of
+  a `Timer` of your own.
+- `Screens.focused`: the focused monitor. `Theme.panels`: panel sizes and
+  margins that the position editor also uses.
+- Launcher page: each row type is a file in `launcher/rows/` (`RowHeader` =
+  icon + title, `LevelControl` = slider + %), registered at the end of
+  `launcher/PagePreview.qml`.
 
-**Traduções:** o texto em português é a própria chave (`I18n.t("Desligada")`), e
-o inglês fica em `config/I18n.qml`. Um texto que faltar no dicionário só aparece
-em português. Idioma novo = uma entrada em `languages` + um dicionário igual ao `en`.
+**Translations:** the Portuguese text is the key itself (`I18n.t("Desligada")`),
+and the English is in `config/I18n.qml`. A text missing from the dictionary
+only shows in Portuguese. A new language = an entry in `languages` + a
+dictionary like the `en` one.
 
-#### Mídia (`Super+A`)
+#### Media (`Super+A`)
 
-À esquerda, os players abertos (Spotify, Firefox, mpv… tudo que fala MPRIS), com
-a capa e a faixa; à direita, o que está tocando: capa, título / artista / álbum,
-**progresso** (arraste pra ir a outro ponto), botões aleatório / anterior /
-tocar-pausar / próxima / repetir (desligado → lista → faixa), um **visualizador**
-(barras do espectro, graves à esquerda e agudos à direita) e o volume do próprio
-player, quando ele tem.
+On the left, the open players (Spotify, Firefox, mpv… anything that speaks
+MPRIS), with the cover and the track; on the right, what is playing: cover,
+title / artist / album, **progress** (drag it to jump elsewhere), shuffle /
+previous / play-pause / next / repeat (off → list → track) buttons, a
+**visualizer** (spectrum bars, bass on the left and treble on the right) and the
+player's own volume, when it has one.
 
-Na lista, abaixo dos players, **Volume dos apps**: cada app tocando som agora
-(Spotify, Firefox, Discord, um jogo… sendo player ou não), com o ícone e o volume.
-Selecionado, `←/→` muda ±5% e `⏎` muda/desmuta; a prévia mostra um slider grande
-e o mudo. É por cima do volume da saída (100% = o volume do sistema). `Super+A`
-com o cursor ali fecha o launcher, como nos players.
+In the list, below the players, **App volume**: each app playing sound right
+now (Spotify, Firefox, Discord, a game… player or not), with its icon and
+volume. Selected, `←/→` changes ±5% and `⏎` mutes/unmutes; the preview shows a
+big slider and the mute. It sits on top of the output volume (100% = the system
+volume). `Super+A` with the cursor there closes the launcher, as with the
+players.
 
-O visualizador usa o `cava` (`assets/cava.conf`: 48 barras, 60 fps, entrada do
-PipeWire). Ele só roda **com a aba Mídia aberta e algo tocando**; pausou, trocou
-de aba ou fechou o launcher, o cava para.
+The visualizer uses `cava` (`assets/cava.conf`: 48 bars, 60 fps, PipeWire
+input). It only runs **with the Media tab open and something playing**; paused,
+switched tabs or closed the launcher, cava stops.
 
-| Tecla                       | Faz                           |
-| --------------------------- | ----------------------------- |
-| `Enter` / `Shift+Enter` | tocar-pausar / próxima faixa |
-| `←` / `→`             | volta / avança 10 s          |
-| `Shift+↑` / `Shift+↓` | faixa anterior / próxima     |
+| Key | Does |
+|---|---|
+| `Enter` / `Shift+Enter` | play-pause / next track |
+| `←` / `→` | back / forward 10 s |
+| `Shift+↑` / `Shift+↓` | previous / next track |
 
-### Menu de sessão (botão de energia ou `Super+Alt+C`)
+### Session menu (power button or `Super+Alt+C`)
 
-| Tecla                                       | Faz                                            |
-| ------------------------------------------- | ---------------------------------------------- |
-| `1` … `5`                              | Bloquear, Sair, Suspender, Reiniciar, Desligar |
-| `←` / `→` (ou `H` / `L`, `Tab`) | navega                                         |
-| `Enter` / `Space`                       | confirma                                       |
-| `Esc`                                     | cancela a contagem; sem contagem, fecha        |
+| Key | Does |
+|---|---|
+| `1` … `5` | Lock, Log out, Suspend, Reboot, Shut down |
+| `←` / `→` (or `H` / `L`, `Tab`) | navigate |
+| `Enter` / `Space` | confirm |
+| `Esc` | cancels the countdown; with no countdown, closes |
 
-**Suspender**, **Reiniciar** e **Desligar** esperam 3s com uma barra de progresso.
-Escolher a mesma ação de novo (ou `Esc`) cancela.
+**Suspend**, **Reboot** and **Shut down** wait 3s with a progress bar. Picking
+the same action again (or `Esc`) cancels.
 
-### Notificações
+### Notifications
 
-- **Popups** aparecem no canto inferior esquerdo do monitor com foco (outro lugar:
-  Configurações → Posição) e somem em
-  ~5s (ou no tempo que o app pedir). Com o **mouse em cima**, o tempo pausa.
-- **Clicar** no popup executa a ação padrão do app (ex.: abrir a conversa). Os
-  botões de ação do app aparecem embaixo do texto.
-- **Críticas** (ex.: bateria acabando) não somem sozinhas.
-- **Não perturbe**: só as críticas viram popup. As outras vão direto pro
-  histórico (o sino e a seção Notificações).
-- Na **seção Notificações** do launcher, um botão acima da lista **agrupa** o
-  histórico; cada clique (ou `Ctrl+G`) passa para o próximo modo: Nenhum →
-  **Horário** (de 15 em 15 min até 1 h, de hora em hora até 6 h, depois hoje, ontem, esta semana, mais antigas) → **App**
-  (um grupo por aplicativo, o mais recente primeiro). A escolha fica salva.
-  Na aba Todos, sem grupos: as 3 mais recentes.
+- **Popups** show up in the bottom-left corner of the focused monitor (elsewhere:
+  Settings → Position) and go away after ~5s (or the time the app asks for).
+  With the **mouse over** them, the time pauses.
+- **Clicking** the popup runs the app's default action (e.g. opening the
+  conversation). The app's action buttons show below the text.
+- **Critical** ones (e.g. battery running out) don't go away by themselves.
+- **Do not disturb**: only critical ones become popups. The rest go straight to
+  the history (the bell and the Notifications section).
+- In the launcher's **Notifications section**, a button above the list
+  **groups** the history; each click (or `Ctrl+G`) moves to the next mode:
+  None → **Time** (every 15 min up to 1 h, hourly up to 6 h, then today,
+  yesterday, this week, older) → **App** (one group per application, the most
+  recent first). The choice is saved. On the All tab, no groups: the 3 most
+  recent.
 
 ### OSD
 
-Aparece embaixo, no centro da tela com foco (ou em cima / no meio: Configurações →
-Posição), quando o **volume**, o **mudo do
-microfone**, o **Caps Lock** ou o **Num Lock** mudam, e com a **mídia**: tocar
-(▶ Tocando), pausar (⏸ Pausado), parar (⏹ Parado) e troca de música (o nome da
-música, com o artista em cima). O volume mostra também o nome do dispositivo.
+Shows up at the bottom center of the focused screen (or at the top / middle:
+Settings → Position) when the **volume**, the **microphone mute**, **Caps Lock**
+or **Num Lock** change, and with **media**: play (▶ Playing), pause
+(⏸ Paused), stop (⏹ Stopped) and song change (the song's name, with the artist
+above). The volume also shows the device's name.
 
-### Trocar de janela (`Super+Tab`)
+### Window switcher (`Super+Tab`)
 
-Mostra **todas as janelas** (de todos os workspaces, inclusive os especiais)
-**em círculo em volta do cursor**: o ícone do app com o título embaixo, da usada
-mais recentemente (no topo) seguindo no sentido horário. No centro, sob o cursor,
-o título completo e o workspace da selecionada. Já começa na janela **anterior**.
-Perto da borda da tela, o círculo é empurrado pra caber.
+Shows **all windows** (from all workspaces, special ones included) **in a circle
+around the cursor**: the app's icon with the title below, from the most recently
+used (at the top) going clockwise. In the center, under the cursor, the full
+title and the workspace of the selected one. It already starts on the
+**previous** window. Near the screen edge, the circle is pushed to fit.
 
-| Tecla                                                     | Faz                                             |
-| --------------------------------------------------------- | ----------------------------------------------- |
-| `Super+Tab` (segurando `Super`, cada `Tab` avança) | abre / próxima janela                          |
-| `Super+Shift+Tab`                                       | janela anterior                                 |
-| mover o mouse na direção de um ícone                   | seleciona ele (como um menu radial)             |
-| soltar o `Super`, `Enter` ou clicar                   | vai pra janela (troca de workspace se precisar) |
-| `Esc` / botão direito                                  | cancela                                         |
+| Key | Does |
+|---|---|
+| `Super+Tab` (holding `Super`, each `Tab` advances) | opens / next window |
+| `Super+Shift+Tab` | previous window |
+| moving the mouse toward an icon | selects it (like a radial menu) |
+| releasing `Super`, `Enter` or clicking | goes to the window (switching workspace if needed) |
+| `Esc` / right click | cancels |
 
-Pra ir até a janela, a shell usa o foco do próprio Hyprland
-(`hl.dsp.focus({ window = "address:…" })`), logo depois do seletor fechar.
+To go to the window, the shell uses Hyprland's own focus
+(`hl.dsp.focus({ window = "address:…" })`), right after the switcher closes.
 
-### Bloquear a tela (`Super+L`)
+### Locking the screen (`Super+L`)
 
-Tela de bloqueio da própria shell, pelo protocolo de bloqueio do Wayland
-(`ext-session-lock`): o Hyprland não mostra nada além dela até desbloquear. Em
-cada monitor: o wallpaper desfocado e escurecido, a hora, a data, o usuário e o
-campo de senha (o que é digitado vale pra todos os monitores). A senha é
-conferida pelo **PAM** (`/etc/pam.d/login`, a mesma do login no terminal).
-`Enter` confere, `Esc` limpa o campo. Avisa senha errada e Caps Lock ligado.
+The shell's own lock screen, through Wayland's lock protocol
+(`ext-session-lock`): Hyprland shows nothing but it until unlocked. On each
+monitor: the blurred and darkened wallpaper, the time, the date, the user and
+the password field (what is typed applies to all monitors). The password is
+checked by **PAM** (`/etc/pam.d/login`, the same as the terminal login).
+`Enter` checks, `Esc` clears the field. It warns about a wrong password and Caps
+Lock being on.
 
-Ela **surge** esmaecendo por cima do desktop e, com a senha certa, **some**
-esmaecendo (revelando as janelas) antes de liberar o bloqueio. Pra isso o
-Hyprland precisa continuar desenhando o desktop por baixo do bloqueio:
+It **appears** fading in over the desktop and, with the right password,
+**disappears** fading out (revealing the windows) before releasing the lock.
+For that, Hyprland must keep drawing the desktop under the lock:
 
 ```lua
 -- misc.lua
 misc = { session_lock_xray = true }
 ```
 
-Enquanto está bloqueada nada aparece, porque a tela de bloqueio é opaca. Sem essa
-opção, a transição esmaece pra preto.
+While locked nothing shows through, because the lock screen is opaque. Without
+that option, the transition fades to black.
 
-**Antes de confiar nela, teste a sua senha na pré-visualização:**
-`qs -c legshell ipc call lock preview` abre a mesma tela numa janela comum, **sem bloquear**:
-a senha é conferida de verdade (dá "Senha correta" no OSD) e `Esc` fecha.
+**Before trusting it, test your password in the preview:**
+`qs -c legshell ipc call lock preview` opens the same screen in a regular
+window, **without locking**: the password is really checked ("Correct
+password" in the OSD) and `Esc` closes it.
 
-O menu de sessão (Bloquear, Suspender) usa a mesma tela, e o **bloqueio por
-falta de uso** também (Sistema → Hardware → Energia → Sem uso; padrão: bloqueia em 10 min e
-apaga as telas em 15 min). Esse passa pelo `hypridle`: `loginctl lock-session` →
-o `lock_cmd` dele → `qs -c legshell ipc call lock lock`; então qualquer programa que bloqueie
-"pelo systemd" também abre esta tela. Antes de suspender, ele espera a tela de
-bloqueio aparecer (`inhibit_sleep = 3`). Vídeo tocando no navegador (e outros apps
-que pedem "não apagar a tela") seguram o bloqueio e o desligamento das telas. Se a shell recarregar
-ou reiniciar com a tela bloqueada, ela volta bloqueada (o arquivo
-`$XDG_RUNTIME_DIR/qs-locked` existe enquanto está bloqueada).
+The session menu (Lock, Suspend) uses the same screen, and so does the **idle
+lock** (System → Hardware → Power → When idle; default: locks after 10 min and
+turns the screens off after 15 min). That one goes through `hypridle`:
+`loginctl lock-session` → its `lock_cmd` → `qs -c legshell ipc call lock lock`;
+so any program that locks "through systemd" also opens this screen. Before
+suspending, it waits for the lock screen to show up (`inhibit_sleep = 3`). Video
+playing in the browser (and other apps that ask "don't turn off the screen")
+hold off the lock and the screens turning off. If the shell reloads or restarts
+with the screen locked, it comes back locked (the file
+`$XDG_RUNTIME_DIR/qs-locked` exists while locked).
 
-> **Se a shell travar com a tela bloqueada**, o Hyprland mostra uma tela de erro
-> e mantém tudo bloqueado. Com `misc.allow_session_lock_restore = true` no
-> Hyprland, basta ir pra um terminal (`Ctrl+Alt+F3`), entrar e rodar
-> `systemctl --user restart legshell`: a shell volta e reassume o bloqueio.
+> **If the shell hangs with the screen locked**, Hyprland shows an error screen
+> and keeps everything locked. With `misc.allow_session_lock_restore = true` in
+> Hyprland, just go to a terminal (`Ctrl+Alt+F3`), log in and run
+> `systemctl --user restart legshell`: the shell comes back and takes over the
+> lock again.
 
-### Senha de administrador (polkit)
+### Administrator password (polkit)
 
-Quando um app pede permissão de administrador (montar um disco, `pkexec`,
-mudar uma configuração do sistema), a shell mostra um diálogo de senha no meio
-da tela, no mesmo estilo da tela de bloqueio. `Enter` autentica, `Esc` recusa.
-Testar: `pkexec true`.
+When an app asks for administrator permission (mounting a disk, `pkexec`,
+changing a system setting), the shell shows a password dialog in the middle of
+the screen, in the same style as the lock screen. `Enter` authenticates, `Esc`
+refuses. To test: `pkexec true`.
 
-Só um agente por sessão: se outro já estiver registrado (o do Noctalia, por
-exemplo), o desta shell não consegue e o log avisa *"An authentication agent
-already exists"*.
+Only one agent per session: if another one is already registered (Noctalia's,
+for example), this shell's can't register and the log warns *"An authentication
+agent already exists"*.
 
-### Tela de login (greetd)
+### Login screen (greetd)
 
-A mesma tela do bloqueio, servindo de tela de login. Tem também o usuário
-(editável: clique nele ou `Shift+Tab`), a sessão a iniciar (clique pra trocar;
-ela lembra a última) e os botões de reiniciar e desligar. Ela fica com a sua
-aparência: cores, wallpaper, cantos, fonte, tamanho do texto e idioma são copiados sozinhos pra
-`/var/lib/qs-greeter`, porque o usuário `greeter` não lê a sua home. (Uma fonte
-instalada só na sua home, em `~/.local/share/fonts`, não chega lá: a tela de
-login usa a padrão.)
+The same screen as the lock, serving as the login screen. It also has the user
+(editable: click it or `Shift+Tab`), the session to start (click to change it;
+it remembers the last one) and the reboot and shut down buttons. It keeps your
+look: colors, wallpaper, corners, font, text size and language are copied by
+themselves to `/var/lib/qs-greeter`, because the `greeter` user can't read your
+home. (A font installed only in your home, in `~/.local/share/fonts`, doesn't
+make it there: the login screen uses the default one.)
 
-Como funciona: o `greetd` roda `greeter/session.sh` como usuário `greeter`. Ele
-abre um Hyprland mínimo (`greeter/hyprland.lua`, com cópia do seu
-`monitors.lua`), que roda `greeter.qml`. Com a senha certa, ela esmaece e inicia
-a sessão escolhida (`/usr/share/wayland-sessions`).
+How it works: `greetd` runs `greeter/session.sh` as the `greeter` user. It
+starts a minimal Hyprland (`greeter/hyprland.lua`, with a copy of your
+`monitors.lua`), which runs `greeter.qml`. With the right password, it fades out
+and starts the chosen session (`/usr/share/wayland-sessions`).
 
-**Testar antes, sem instalar nada** (confere a senha de verdade, não inicia
-nada; `Esc` fecha):
+**Test first, without installing anything** (it really checks the password,
+starts nothing; `Esc` closes):
 
 ```sh
 qs -p ~/.config/quickshell/legshell/greeter.qml
 ```
 
-**Instalar** (precisa de `greetd` já sendo o gerenciador de login):
+**Install** (needs `greetd` to already be the login manager):
 
 ```sh
-sudo ~/.local/share/legshell/greeter/install.sh          # cria /var/lib/qs-greeter
-~/.local/share/legshell/greeter/update.sh                # copia a shell pra lá (sem sudo)
-sudo ~/.local/share/legshell/greeter/install.sh enable   # o greetd passa a usar
+sudo ~/.local/share/legshell/greeter/install.sh          # creates /var/lib/qs-greeter
+~/.local/share/legshell/greeter/update.sh                # copies the shell there (no sudo)
+sudo ~/.local/share/legshell/greeter/install.sh enable   # greetd starts using it
 ```
 
-O greetd só lê a configuração quando inicia, então vale depois de **reiniciar o
-PC**. Sair da sessão não basta: ele reabre a tela de login antiga, que está na
-memória. **Não reinicie o `greetd` de dentro da sessão gráfica**: isso a derruba. Depois de mexer no código da
-shell, rode o `update.sh` de novo pra tela de login receber as mudanças. A
-aparência não precisa disso.
+greetd only reads its config when it starts, so it takes effect after
+**rebooting the PC**. Logging out isn't enough: it reopens the old login
+screen, which is in memory. **Don't restart `greetd` from inside the graphical
+session**: that kills it. After changing the shell's code, run `update.sh`
+again so the login screen gets the changes. The look doesn't need that.
 
-**Se a tela de login não abrir**: `Ctrl+Alt+F2`, entre pelo terminal e rode
+**If the login screen doesn't open**: `Ctrl+Alt+F2`, log in on the terminal and
+run
 
 ```sh
 sudo ~/.local/share/legshell/greeter/install.sh disable && sudo systemctl restart greetd
 ```
 
-O `disable` volta o `/etc/greetd/config.toml` que estava antes. Os logs da tela
-de login ficam em `journalctl -t qs-greeter`.
+`disable` restores the `/etc/greetd/config.toml` that was there before. The
+login screen's logs are in `journalctl -t qs-greeter`.
 
-### Prints (`Print`)
+### Screenshots (`Print`)
 
-Feitos pela própria shell (sem Noctalia, grim ou slurp). Ao apertar `Print`, as
-telas **congelam** (menus e tooltips abertos saem no print) e escurecem:
+Taken by the shell itself (no Noctalia, grim or slurp). When you press `Print`,
+the screens **freeze** (open menus and tooltips end up in the shot) and darken:
 
-| Ação                   | Captura                                                     |
-| ------------------------ | ----------------------------------------------------------- |
-| arrastar                 | a área                                                     |
-| clicar                   | a janela debaixo do cursor (ou a tela toda, se não houver) |
-| `Enter`                | a tela inteira                                              |
-| `Esc` / botão direito | cancela                                                     |
+| Action | Captures |
+|---|---|
+| drag | the region |
+| click | the window under the cursor (or the whole screen, if there is none) |
+| `Enter` | the whole screen |
+| `Esc` / right click | cancels |
 
-Ao soltar, a imagem abre no **swash** (pra anotar e salvar/copiar de lá). Com
-`Shift` segurado, ela só vai pra área de transferência. No Hyprland:
+On release, the image opens in **swash** (to annotate and save/copy from there).
+With `Shift` held, it only goes to the clipboard. In Hyprland:
 `hl.bind("Print", hl.dsp.exec_cmd("qs -c legshell ipc call screenshot region"))`.
 
 ### Wallpaper
 
-Desenhado pela própria shell (sem `hyprpaper`/`swww`): uma janela por monitor,
-na camada de fundo, cobrindo a tela toda (inclusive atrás da barra). A imagem é
-cortada pra preencher a tela e decodificada no tamanho do monitor. Trocar faz um
-*fade* de ~0,7 s.
+Drawn by the shell itself (no `hyprpaper`/`swww`): one window per monitor, on
+the background layer, covering the whole screen (behind the bar too). The image
+is cropped to fill the screen and decoded at the monitor's size. Changing it
+does a ~0.7 s *fade*.
 
-A imagem é a **mesma** que o tema dinâmico usa (fica no `theme.json`), então
-wallpaper e cores nunca ficam desencontrados:
+The image is the **same** one the dynamic theme uses (it lives in `theme.json`),
+so wallpaper and colors never get out of step:
 
-- `qs -c legshell ipc call wallpaper set <caminho>`: troca **só** a imagem. Se a fonte das
-  cores for o wallpaper, as cores acompanham; se for uma paleta, a paleta fica.
-- `qs -c legshell ipc call theme setSource wallpaper`: passa as cores pra imagem atual.
+- `qs -c legshell ipc call wallpaper set <path>`: changes **only** the image. If
+  the color source is the wallpaper, the colors follow; if it is a palette, the
+  palette stays.
+- `qs -c legshell ipc call theme setSource wallpaper`: switches the colors to
+  the current image.
 
-Sem imagem nenhuma, o fundo fica na cor `surface` do tema. Se a shell reiniciar
-(ou cair), o fundo some por ~1 s até ela voltar.
+With no image at all, the background is the theme's `surface` color. If the
+shell restarts (or crashes), the background disappears for ~1 s until it comes
+back.
 
-### Tema e cores
+### Theme and colors
 
-As cores vêm de **uma de duas fontes**, e dá pra trocar a qualquer hora:
+The colors come from **one of two sources**, and you can switch at any time:
 
-- **Paleta** (escolha manual): um arquivo em `theme/palettes/`. Vêm 27 (as do
-  Noctalia; a padrão é `Limine Splash`). Pra criar a sua, copie um desses JSON,
-  renomeie e edite as cores; ele aparece sozinho na lista.
-- **Wallpaper** (dinâmico): o `matugen` gera as cores a partir de uma imagem
-  (Material You). Enquanto gera (ou se o `matugen` falhar), a paleta
-  continua valendo.
+- **Palette** (manual choice): a file in `theme/palettes/`. 27 ship with it
+  (Noctalia's; the default is `Limine Splash`). To make your own, copy one of
+  those JSON files, rename it and edit the colors; it shows up in the list by
+  itself.
+- **Wallpaper** (dynamic): `matugen` generates the colors from an image
+  (Material You). While it generates (or if `matugen` fails), the palette stays
+  in effect.
 
-Por cima de qualquer uma das duas, dá pra **forçar uma cor específica** à mão
+On top of either one, you can **force a specific color** by hand
 (`qs -c legshell ipc call theme setColor primary "#ff5555"`).
 
-Tudo muda **ao vivo** e fica salvo em
-`~/.local/state/quickshell/by-shell/<hash>/theme.json`, que também pode ser
-editado à mão (a shell percebe quando o arquivo é salvo). Os comandos estão na seção 7.
+Everything changes **live** and is saved in
+`~/.local/state/quickshell/by-shell/legshell/theme.json`, which can also be edited
+by hand (the shell notices when the file is saved). The commands are in
+section 7.
 
-Nomes de cores: `primary`, `secondary`, `tertiary`, `error`, `surface`,
-`surfaceVariant`, `outline`, `shadow`, `hover` e as versões `...Text` (a cor do
-texto/ícone **em cima** daquela cor, ex.: `primaryText`).
+Color names: `primary`, `secondary`, `tertiary`, `error`, `surface`,
+`surfaceVariant`, `outline`, `shadow`, `hover` and the `...Text` versions (the
+color of text/icons **on top of** that color, e.g. `primaryText`).
 
-### Cores dos outros apps
+### Other apps' colors
 
-Sempre que o tema muda (paleta, wallpaper, escuro/claro, cor forçada), a shell
-regrava os arquivos de cor dos outros apps:
+Whenever the theme changes (palette, wallpaper, dark/light, forced color), the
+shell rewrites the other apps' color files:
 
-| App                                                              | Arquivo                                                          | Pra ele usar                                                       |
-| ---------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
-| GTK 3 / 4 (com o tema `adw-gtk3`, do pacote `adw-gtk-theme`) | `~/.config/gtk-3.0/quickshell.css`, `gtk-4.0/quickshell.css` | `@import url("quickshell.css");` no `gtk.css` de cada pasta    |
-| kitty                                                            | `~/.config/kitty/themes/quickshell.conf`                       | `include themes/quickshell.conf` no `kitty.conf`               |
-| alacritty                                                        | `~/.config/alacritty/themes/quickshell.toml`                   | `import = ["~/.config/alacritty/themes/quickshell.toml"]`        |
-| btop                                                             | `~/.config/btop/themes/quickshell.theme`                       | `color_theme = "quickshell"` no `btop.conf`                    |
-| Qt (qt6ct)                                                       | `~/.config/qt6ct/colors/quickshell.conf`                       | `color_scheme_path=` e `custom_palette=true` no `qt6ct.conf` |
-| Apps KDE                                                         | `~/.local/share/color-schemes/quickshell.colors`               | a shell já põe as cores no `kdeglobals`                        |
+| App | File | For it to use |
+|---|---|---|
+| GTK 3 / 4 (with the `adw-gtk3` theme, from the `adw-gtk-theme` package) | `~/.config/gtk-3.0/quickshell.css`, `gtk-4.0/quickshell.css` | `@import url("quickshell.css");` in each folder's `gtk.css` |
+| kitty | `~/.config/kitty/themes/quickshell.conf` | `include themes/quickshell.conf` in `kitty.conf` |
+| alacritty | `~/.config/alacritty/themes/quickshell.toml` | `import = ["~/.config/alacritty/themes/quickshell.toml"]` |
+| btop | `~/.config/btop/themes/quickshell.theme` | `color_theme = "quickshell"` in `btop.conf` |
+| Qt (qt6ct) | `~/.config/qt6ct/colors/quickshell.conf` | `color_scheme_path=` and `custom_palette=true` in `qt6ct.conf` |
+| KDE apps | `~/.local/share/color-schemes/quickshell.colors` | the shell already puts the colors in `kdeglobals` |
 
-O kitty e o alacritty trocam na hora; os outros, ao reabrir o app. O escuro/claro
-também vai pro `gsettings` (`color-scheme` e `gtk-theme`), que navegadores e apps
-GTK seguem. As 16 cores do terminal vêm da paleta (as paletas trazem as delas);
-com o wallpaper, são vermelho, verde, amarelo, azul etc. puxados um pouco pro tom
-do tema. Os modelos ficam em `theme/AppTemplates.js`.
-
----
-
-## 7. Comandos de IPC (pra atalhos)
-
-Com a LegShell, sempre com `-c legshell` (a config dela não é a "default" do
-Quickshell): `qs -c legshell ipc call <alvo> <função>`. Para ver tudo o que existe:
-`qs -c legshell ipc show`.
-
-Formato: `qs -c legshell ipc call <alvo> <função> [valores]`. A lista completa, direto da
-shell que está rodando: `qs ipc show`.
-
-**Padrão** (vale pra todos os alvos):
-
-- painéis: `toggle` / `open` / `close`;
-- alvo com **um** valor principal: `set` / `get` (e `up` / `down`, `toggle<Nome>`);
-- alvo com **vários** ajustes: `set<Nome>` / `toggle<Nome>` / `reset<Nome>` / `list<Nome>` / `get`;
-- funções que recebem um valor respondem `ok` ou dizem o que está errado.
-
-| Alvo              | Função                                                          | Faz                                                                                                                                                                                                                                               |
-| ----------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `launcher`      | `toggle` / `open` / `close`                                 | abre/fecha o launcher (seção Todos)                                                                                                                                                                                                             |
-|                   | `toggleSection <seção>`                                       | abre numa seção; se já está aberto **nela**, fecha (é o que as teclas das abas chamam)                                                                                                                                                 |
-|                   | `openSection <seção>`                                         | só abre numa seção. Seções: `all`, `apps`, `clipboard`, `emoji`, `notifications`, `hardware`, `settings`, `media` (`clipboard`/`emoji` abrem a aba Colar, `hardware`/`settings` a aba Sistema, cada um na sua parte) |
-| `clipboard`     | `remove <id>`                                                   | apaga um item do histórico (o id vem do `list`)                                                                                                                                                                                                |
-|                   | `clear`                                                         | apaga **todo** o histórico (`cliphist wipe`, sem volta)                                                                                                                                                                                  |
-|                   | `list`                                                          | `id` e prévia de cada item, do mais novo pro mais velho                                                                                                                                                                                        |
-| `notifications` | `toggleDnd`                                                     | liga/desliga o Não perturbe                                                                                                                                                                                                                      |
-|                   | `clear`                                                         | limpa o histórico                                                                                                                                                                                                                                |
-| `session`       | `toggle` / `open` / `close`                                 | menu de sessão                                                                                                                                                                                                                                   |
-| `lock`          | `lock`                                                          | bloqueia a tela (`Super+L`). Não existe "unlock": só a senha desbloqueia                                                                                                                                                                      |
-|                   | `preview` / `closePreview`                                    | a tela de bloqueio numa janela comum, sem bloquear (a senha é conferida)                                                                                                                                                                         |
-|                   | `get`                                                           | `locked` / `preview` / `unlocked`                                                                                                                                                                                                           |
-| `windows`       | `next` / `previous`                                           | abre o seletor de janelas / anda nele (`Super+Tab` / `Super+Shift+Tab`)                                                                                                                                                                       |
-|                   | `confirm` / `close`                                           | vai pra janela selecionada / fecha sem trocar                                                                                                                                                                                                     |
-| `screenshot`    | `region`                                                        | print: escolher área / janela / tela (a tecla `Print`)                                                                                                                                                                                         |
-|                   | `screen`                                                        | print da tela com foco, direto (abre no swash)                                                                                                                                                                                                    |
-|                   | `cancel`                                                        | fecha a seleção do print                                                                                                                                                                                                                        |
-| `wallpaper`     | `set <caminho>`                                                 | troca a imagem (absoluto ou `~/...`); a fonte das cores não muda                                                                                                                                                                               |
-|                   | `get`                                                           | caminho atual                                                                                                                                                                                                                                     |
-| `theme`         | `setSource palette` / `wallpaper`                             | de onde vêm as cores                                                                                                                                                                                                                             |
-|                   | `setPalette "<nome>"`                                           | usa uma paleta de `theme/palettes/` (e a fonte vira paleta)                                                                                                                                                                                     |
-|                   | `listPalettes`                                                  | lista as paletas                                                                                                                                                                                                                                  |
-|                   | `setMode dark` / `light`, `toggleMode`                      | escuro / claro / alterna                                                                                                                                                                                                                          |
-|                   | `setScheme <estilo>`                                            | estilo do matugen: `tonal-spot` (padrão), `content`, `vibrant`, `expressive`, `fidelity`, `fruit-salad`, `monochrome`, `neutral`, `rainbow`                                                                                    |
-|                   | `setColor <cor> "#rrggbb"`                                      | força uma cor à mão, por cima da fonte                                                                                                                                                                                                         |
-|                   | `resetColor <cor>` / `resetColors`                            | tira uma / todas as cores forçadas                                                                                                                                                                                                               |
-|                   | `regenerate`                                                    | roda o matugen de novo (ex.: a imagem mudou mas manteve o nome)                                                                                                                                                                                   |
-|                   | `get`                                                           | configuração, erros e as cores em uso (JSON)                                                                                                                                                                                                    |
-| `preferences`   | `setLanguage pt` / `en`                                       | idioma                                                                                                                                                                                                                                            |
-|                   | `setRadius <0-24>`                                              | cantos arredondados, em px                                                                                                                                                                                                                        |
-|                   | `setTransparency <0-70>`                                        | transparência da barra e dos painéis, em %                                                                                                                                                                                                      |
-|                   | `setFont "<nome>"` / `resetFont`                              | fonte da barra e dos painéis / volta ao padrão (`Noto Sans Mono`)                                                                                                                                                                             |
-|                   | `listFonts`                                                     | fontes oferecidas (o `*` é a em uso)                                                                                                                                                                                                           |
-|                   | `setFontSize <10-16>`                                           | tamanho do texto, em px (o pequeno e o grande acompanham, ±2)                                                                                                                                                                                    |
-|                   | `setWallpaperDir <pasta>`                                       | pasta que a página Wallpaper lista                                                                                                                                                                                                               |
-|                   | `setPosition <painel> <lugar>`                                  | `bar` top/bottom · `notifications` top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, custom · `osd` top/center/bottom/custom · `launcher` center/top/custom (`custom` = o lugar salvo)                      |
-|                   | `setCustomPosition <painel> <x> <y>`                            | `notifications`/`osd`/`launcher` com o canto superior esquerdo em x, y (px no monitor)                                                                                                                                                      |
-|                   | `setLauncherSize <largura> <altura>`                            | tamanho fixo do launcher em px (`0 0` = o padrão, que acompanha o tamanho do texto)                                                                                                                                                            |
-|                   | `setLauncherList <25-75>`                                       | quanto da largura do launcher fica com a lista, em % (a prévia fica com o resto; padrão 40)                                                                                                                                                     |
-|                   | `get`                                                           | preferências atuais                                                                                                                                                                                                                              |
-| `volume`        | `set <0-100>`                                                   | volume da saída em uso                                                                                                                                                                                                                           |
-|                   | `up` / `down`                                                 | ±5% (pras teclas de volume)                                                                                                                                                                                                                      |
-|                   | `toggleMute`                                                    | muda/desmuta                                                                                                                                                                                                                                      |
-|                   | `get`                                                           | volume e dispositivo                                                                                                                                                                                                                              |
-| `mic`           | `set` / `up` / `down` / `toggleMute` / `get`            | o mesmo, pro microfone em uso                                                                                                                                                                                                                     |
-| `audio`         | `listOutputs` / `listInputs`                                  | dispositivos (o `*` é o em uso), com o id                                                                                                                                                                                                      |
-|                   | `setOutput "<nome ou id>"` / `setInput ...`                   | troca o dispositivo em uso (parte do nome basta: `echo`)                                                                                                                                                                                        |
-|                   | `get`                                                           | saída e entrada em uso, com volume                                                                                                                                                                                                               |
-| `media`         | `toggle` / `play` / `pause`                                 | tocar/pausar o player atual (o que está tocando, senão o último que tocou)                                                                                                                                                                     |
-|                   | `next` / `previous`                                           | próxima / anterior                                                                                                                                                                                                                               |
-|                   | `listPlayers` / `get`                                         | players abertos (o `*` é o atual) / o que está tocando                                                                                                                                                                                        |
-| `keyboard`      | `refresh`                                                       | lê os LEDs de Caps/Num Lock agora (ligado às teclas no `binds.lua`)                                                                                                                                                                           |
-| `placement`     | `edit notifications` / `edit osd` / `edit launcher`         | abre o editor de posição (e tamanho, no launcher) desse painel                                                                                                                                                                                  |
-|                   | `cancel`                                                        | fecha o editor sem salvar                                                                                                                                                                                                                         |
-| `powerprofile`  | `set power-saver` / `balanced` / `performance`              | perfil de energia                                                                                                                                                                                                                                 |
-|                   | `up` / `down`                                                 | perfil seguinte / anterior (para nas pontas)                                                                                                                                                                                                      |
-|                   | `get`                                                           | perfil atual (e se o desempenho está sendo reduzido)                                                                                                                                                                                             |
-| `idle`          | `setLock <min>` / `setScreenOff <min>` / `setSuspend <min>` | tempo sem uso até bloquear / apagar as telas / suspender (`0` = nunca)                                                                                                                                                                         |
-|                   | `toggleKeepAwake`                                               | liga/desliga o "Manter acordado"                                                                                                                                                                                                                  |
-|                   | `get`                                                           | os tempos e se está mantendo acordado                                                                                                                                                                                                            |
-| `brightness`    | `set <0-100>`                                                   | brilho de todos os monitores                                                                                                                                                                                                                      |
-|                   | `up` / `down`                                                 | ±10% em todos, com OSD (pras teclas de brilho)                                                                                                                                                                                                   |
-|                   | `get`                                                           | brilho de cada monitor                                                                                                                                                                                                                            |
-| `nightlight`    | `setMode on` / `off` / `auto`                               | ligada / desligada / automática (por horário)                                                                                                                                                                                                   |
-|                   | `toggle`                                                        | acende se apagada, apaga se acesa (pra um atalho)                                                                                                                                                                                                 |
-|                   | `setTemperature <2500-6000>`                                    | temperatura, em K                                                                                                                                                                                                                                 |
-|                   | `get`                                                           | modo, se está ativa, temperatura e horário                                                                                                                                                                                                      |
-| `appthemes`     | `apply`                                                         | regrava agora os arquivos de cor dos outros apps                                                                                                                                                                                                  |
+kitty and alacritty switch right away; the others, when the app is reopened.
+Dark/light also goes to `gsettings` (`color-scheme` and `gtk-theme`), which
+browsers and GTK apps follow. The 16 terminal colors come from the palette (the
+palettes bring their own); with the wallpaper, they are red, green, yellow,
+blue etc. pulled a little toward the theme's hue. The templates are in
+`theme/AppTemplates.js`.
 
 ---
 
-## 8. O que depende do hardware / desta máquina
+## 7. IPC commands (for binds)
 
-Funciona sem mudar nada, mas vale saber o que pode não aparecer:
+With LegShell, always with `-c legshell` (its config isn't Quickshell's
+"default" one). Format: `qs -c legshell ipc call <target> <function> [values]`.
+The full list, straight from the running shell: `qs -c legshell ipc show`.
 
-| Recurso                                        | Depende de                                                                     | Se não tiver                                                                                                                                                               |
-| ---------------------------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Uso da GPU (barra)                             | GPU **Intel** (driver `i915` ou `xe`)                                | o indicador se esconde sozinho                                                                                                                                              |
-| Temperatura da CPU (`services/SysInfo.qml`)  | sensor `coretemp` (Intel), `k10temp`/`zenpower` (AMD)                    | fica em 0                                                                                                                                                                   |
-| OSD de Caps/Num Lock                           | LEDs do teclado em `/sys/class/leds/*::capslock`                             | não aparece                                                                                                                                                                |
-| Indicador da câmera (barra)                   | webcam USB comum (driver `uvcvideo`)                                         | o ícone da câmera não aparece (microfone e tela continuam)                                                                                                               |
-| Brilho (Hardware, IPC `brightness`)          | monitor **externo** com DDC/CI ligado (no menu do monitor) + `ddcutil` | os itens de brilho não aparecem; tela de notebook (`/sys/class/backlight`) **ainda não** é suportada                                                             |
-| Luz noturna (Hardware, IPC `nightlight`)     | `hyprsunset` (Hyprland), pacote obrigatório                                  | — |
-| Bluetooth (Hardware)                           | adaptador + `bluetooth.service` ativo                                        | aparece "Nenhum adaptador encontrado"                                                                                                                                       |
-| Wi-Fi (Hardware)                               | placa Wi-Fi gerenciada pelo NetworkManager                                     | os itens de Wi-Fi não aparecem                                                                                                                                             |
-| Apps de terminal, `nmtui`, comandos `>`       | um terminal: o escolhido em Configurações → Aplicativos, senão o `$TERMINAL`, senão o primeiro instalado (kitty, alacritty, foot, ghostty, wezterm, konsole, gnome-terminal, xterm, xdg-terminal-exec) | sem nenhum, tenta `kitty` |
-| Abrir apps pelo systemd                        | `uwsm` (cada app no seu escopo, como nos atalhos)                                | os apps abrem direto (Configurações → Aplicativos mostra qual vale) |
+**Conventions** (apply to every target):
 
-Os monitores **não** estão fixos no código: a barra aparece em todas as telas
-e os painéis abrem no monitor com foco.
+- panels: `toggle` / `open` / `close`;
+- a target with **one** main value: `set` / `get` (and `up` / `down`, `toggle<Name>`);
+- a target with **several** settings: `set<Name>` / `toggle<Name>` / `reset<Name>` / `list<Name>` / `get`;
+- functions that take a value answer `ok` or say what is wrong.
+
+| Target | Function | Does |
+|---|---|---|
+| `launcher` | `toggle` / `open` / `close` | opens/closes the launcher (All section) |
+| | `toggleSection <section>` | opens on a section; if already open **on it**, closes (it is what the tab keys call) |
+| | `openSection <section>` | only opens on a section. Sections: `all`, `apps`, `clipboard`, `emoji`, `notifications`, `hardware`, `settings`, `media` (`clipboard`/`emoji` open the Paste tab, `hardware`/`settings` the System tab, each on its own part) |
+| `clipboard` | `remove <id>` | deletes an item from the history (the id comes from `list`) |
+| | `clear` | deletes **the whole** history (`cliphist wipe`, no undo) |
+| | `list` | `id` and preview of each item, newest to oldest |
+| `notifications` | `toggleDnd` | turns Do not disturb on/off |
+| | `clear` | clears the history |
+| `session` | `toggle` / `open` / `close` | session menu |
+| `lock` | `lock` | locks the screen (`Super+L`). There is no "unlock": only the password unlocks |
+| | `preview` / `closePreview` | the lock screen in a regular window, without locking (the password is checked) |
+| | `get` | `locked` / `preview` / `unlocked` |
+| `windows` | `next` / `previous` | opens the window switcher / moves through it (`Super+Tab` / `Super+Shift+Tab`) |
+| | `confirm` / `close` | goes to the selected window / closes without switching |
+| `screenshot` | `region` | screenshot: pick region / window / screen (the `Print` key) |
+| | `screen` | screenshot of the focused screen, directly (opens in swash) |
+| | `cancel` | closes the screenshot selection |
+| `wallpaper` | `set <path>` | changes the image (absolute or `~/...`); the color source doesn't change |
+| | `get` | current path |
+| `theme` | `setSource palette` / `wallpaper` | where the colors come from |
+| | `setPalette "<name>"` | uses a palette from `theme/palettes/` (and the source becomes palette) |
+| | `listPalettes` | lists the palettes |
+| | `setMode dark` / `light`, `toggleMode` | dark / light / toggle |
+| | `setScheme <style>` | matugen style: `tonal-spot` (default), `content`, `vibrant`, `expressive`, `fidelity`, `fruit-salad`, `monochrome`, `neutral`, `rainbow` |
+| | `setColor <color> "#rrggbb"` | forces a color by hand, on top of the source |
+| | `resetColor <color>` / `resetColors` | removes one / all forced colors |
+| | `regenerate` | runs matugen again (e.g. the image changed but kept its name) |
+| | `get` | config, errors and the colors in use (JSON) |
+| `preferences` | `setLanguage pt` / `en` | language |
+| | `setRadius <0-24>` | rounded corners, in px |
+| | `setTransparency <0-70>` | transparency of the bar and the panels, in % |
+| | `setFont "<name>"` / `resetFont` | font of the bar and the panels / back to the default (`Noto Sans Mono`) |
+| | `listFonts` | offered fonts (`*` is the one in use) |
+| | `setFontSize <10-16>` | text size, in px (small and large follow, ±2) |
+| | `setWallpaperDir <folder>` | folder the Wallpaper page lists |
+| | `setPosition <panel> <place>` | `bar` top/bottom · `notifications` top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, custom · `osd` top/center/bottom/custom · `launcher` center/top/custom (`custom` = the saved place) |
+| | `setCustomPosition <panel> <x> <y>` | `notifications`/`osd`/`launcher` with the top-left corner at x, y (px on the monitor) |
+| | `setLauncherSize <width> <height>` | the launcher's fixed size in px (`0 0` = the default, which follows the text size) |
+| | `setLauncherList <25-75>` | how much of the launcher's width goes to the list, in % (the preview gets the rest; default 40) |
+| | `setBarShown` / `setBarPosition` / `setBarWidget` / `moveBarWidget` / `resetBarLayout` | the bar per monitor (see Settings → Bar in section 6) |
+| | `get` | current preferences |
+| `volume` | `set <0-100>` | volume of the output in use |
+| | `up` / `down` | ±5% (for the volume keys) |
+| | `toggleMute` | mute/unmute |
+| | `get` | volume and device |
+| `mic` | `set` / `up` / `down` / `toggleMute` / `get` | the same, for the microphone in use |
+| `audio` | `listOutputs` / `listInputs` | devices (`*` is the one in use), with the id |
+| | `setOutput "<name or id>"` / `setInput ...` | changes the device in use (part of the name is enough: `echo`) |
+| | `get` | output and input in use, with volume |
+| `media` | `toggle` / `play` / `pause` | play/pause the current player (the one playing, otherwise the last one that played) |
+| | `next` / `previous` | next / previous |
+| | `listPlayers` / `get` | open players (`*` is the current one) / what is playing |
+| `keyboard` | `refresh` | reads the Caps/Num Lock LEDs now (bound to the keys in `shell.lua`) |
+| `placement` | `edit notifications` / `edit osd` / `edit launcher` | opens the position (and size, for the launcher) editor for that panel |
+| | `cancel` | closes the editor without saving |
+| `powerprofile` | `set power-saver` / `balanced` / `performance` | power profile |
+| | `up` / `down` | next / previous profile (stops at the ends) |
+| | `get` | current profile (and whether performance is being reduced) |
+| `idle` | `setLock <min>` / `setScreenOff <min>` / `setSuspend <min>` | idle time until locking / turning the screens off / suspending (`0` = never) |
+| | `toggleKeepAwake` | turns "Keep awake" on/off |
+| | `get` | the times and whether it is keeping awake |
+| `brightness` | `set <0-100>` | brightness of all monitors |
+| | `up` / `down` | ±10% on all, with OSD (for the brightness keys) |
+| | `get` | each monitor's brightness |
+| `nightlight` | `setMode on` / `off` / `auto` | on / off / automatic (by schedule) |
+| | `toggle` | turns on if off, off if on (for a bind) |
+| | `setTemperature <2500-6000>` | temperature, in K |
+| | `get` | mode, whether it is active, temperature and schedule |
+| `appthemes` | `apply` | rewrites the other apps' color files now |
 
 ---
 
-## 9. Dados que não vão junto (opcional)
+## 8. What depends on the hardware / this machine
 
-| O quê                                                           | Onde                                                           | Copiar?                                                                      |
-| ---------------------------------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Contagem de uso dos apps (ordem no launcher)                     | `~/.local/state/quickshell/by-shell/<hash>/launcher.json`    | opcional; o `<hash>` muda conforme o caminho da config                     |
-| Idioma, cantos e pasta de wallpapers                             | `~/.local/state/quickshell/by-shell/<hash>/preferences.json` | opcional; sem ele, português e cantos de 12 px                              |
-| Escolhas do tema e o wallpaper (paleta, imagem, cores forçadas) | `~/.local/state/quickshell/by-shell/<hash>/theme.json`       | opcional; sem ele, começa na paleta `Limine Splash`                       |
-| Histórico do clipboard                                          | `~/.cache/cliphist/db`                                       | **cuidado**: guarda tudo o que foi copiado, **sem criptografia** |
+It works without changing anything, but it is worth knowing what may not show
+up:
 
-### Atualizar os ícones Lucide
+| Feature | Depends on | Without it |
+|---|---|---|
+| GPU usage (bar) | an **Intel** GPU (`i915` or `xe` driver) | the indicator hides itself |
+| CPU temperature (`services/SysInfo.qml`) | the `coretemp` (Intel), `k10temp`/`zenpower` (AMD) sensor | stays at 0 |
+| Caps/Num Lock OSD | keyboard LEDs in `/sys/class/leds/*::capslock` | doesn't show up |
+| Camera indicator (bar) | a regular USB webcam (`uvcvideo` driver) | the camera icon doesn't show up (microphone and screen still do) |
+| Brightness (Hardware, `brightness` IPC) | an **external** monitor with DDC/CI on (in the monitor's menu) + `ddcutil` | the brightness items don't show up; a laptop screen (`/sys/class/backlight`) is **not yet** supported |
+| Night light (Hardware, `nightlight` IPC) | `hyprsunset` (Hyprland), a required package | — |
+| Bluetooth (Hardware) | an adapter + `bluetooth.service` running | shows "No adapter" |
+| Wi-Fi (Hardware) | a Wi-Fi card managed by NetworkManager | the Wi-Fi items don't show up |
+| Terminal apps, `nmtui`, `>` commands | a terminal: the one picked in Settings → Applications, otherwise `$TERMINAL`, otherwise the first one installed (kitty, alacritty, foot, ghostty, wezterm, konsole, gnome-terminal, xterm, xdg-terminal-exec) | with none, tries `kitty` |
+| Starting apps through systemd | `uwsm` (each app in its own scope, as in the binds) | apps start directly (Settings → Applications shows which applies) |
 
-Instruções no topo de `tools/gen-lucide-icons.py` (baixa o pacote `lucide-static`
-com `npm pack`, copia a fonte e regenera `theme/Icons.qml`).
+Monitors are **not** hardcoded: the bar shows up on every screen and the panels
+open on the focused monitor.
 
 ---
 
-## 10. Problemas comuns
+## 9. Data that doesn't come along (optional)
 
-- **Atalhos do Hyprland pararam de funcionar** → a shell provavelmente travou com o
-  launcher aberto (submap ativo). Aperte **`Super+Esc`**. A shell também sai do
-  submap sozinha toda vez que inicia (e o systemd a reinicia se ela crashar).
-- **A barra não apareceu no login** → `systemctl --user status quickshell` e
-  `journalctl --user -u legshell -b`. Se o serviço nem tentou subir, a sessão
-  provavelmente não ativou o `graphical-session.target` (veja a seção 3.1).
-- **`qs ipc` responde "Not ready to accept queries yet"** → salve qualquer `.qml`
-  com uma mudança real pra forçar um reload. (`touch` não basta: o Quickshell
-  ignora arquivos com o conteúdo igual.)
-- **Ícone aparece como "?"** → nome errado; os nomes estão em
-  [https://lucide.dev/icons](https://lucide.dev/icons) e o `qs log` avisa qual foi.
-- **Notificações não chegam** → outro programa é o servidor:
+| What | Where | Copy it? |
+|---|---|---|
+| App usage counts (launcher order) | `~/.local/state/quickshell/by-shell/legshell/launcher.json` | optional |
+| Language, corners and wallpaper folder | `~/.local/state/quickshell/by-shell/legshell/preferences.json` | optional; without it, the system language and 12 px corners |
+| Theme choices and the wallpaper (palette, image, forced colors) | `~/.local/state/quickshell/by-shell/legshell/theme.json` | optional; without it, starts on the `Limine Splash` palette |
+| Clipboard history | `~/.cache/cliphist/db` | **careful**: it stores everything that was copied, **unencrypted** |
+
+### Updating the Lucide icons
+
+Instructions at the top of `tools/gen-lucide-icons.py` (downloads the
+`lucide-static` package with `npm pack`, copies the font and regenerates
+`theme/Icons.qml`).
+
+---
+
+## 10. Common problems
+
+- **Hyprland binds stopped working** → the shell probably hung with the
+  launcher open (submap active). Press **`Super+Esc`**. The shell also leaves the
+  submap by itself every time it starts (and systemd restarts it if it
+  crashes).
+- **The bar didn't show up at login** → `systemctl --user status legshell` and
+  `journalctl --user -u legshell -b`. If the service didn't even try to start,
+  the session probably didn't activate `graphical-session.target` (see
+  section 3.1).
+- **`qs ipc` answers "Not ready to accept queries yet"** → save any `.qml` with a
+  real change to force a reload. (`touch` isn't enough: Quickshell ignores files
+  whose content is the same.)
+- **An icon shows as "?"** → wrong name; the names are at
+  [https://lucide.dev/icons](https://lucide.dev/icons) and `qs log -c legshell`
+  says which one.
+- **Notifications don't arrive** → another program is the server:
   `busctl --user status org.freedesktop.Notifications | grep Comm`.

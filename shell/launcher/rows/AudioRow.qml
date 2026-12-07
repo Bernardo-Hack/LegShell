@@ -9,7 +9,6 @@ import qs.services
 import qs.launcher
 import qs.launcher.rows
 
-// --- audio: one device ---
 PageRow {
     id: audio
     body: audioBody

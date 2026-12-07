@@ -1,19 +1,5 @@
 .pragma library
 
-// Reads Hyprland's Lua binds (binds.lua) into a list for the launcher's
-// "Atalhos" section (launcher/providers/ShortcutsProvider.qml).
-// `hyprctl binds` can't be used: with the Lua config it only says
-// "exec_cmd #6", not WHAT runs. So this reads the file itself, understanding
-// what it uses: string variables (local or from variables.lua), "..", the
-// digitCode(n) helper, a table + `for ... ipairs` loop of binds, and the
-// "-- comment" above each group. Binds inside hl.define_submap are skipped
-// (they repeat the normal ones).
-//
-// parse(bindsText, variablesText) → [{ keys, action, group, section }]
-
-// ===== Lua expressions: "a" .. b .. digitCode(1) =====
-
-// Splits at top-level separators (outside quotes, (), {}): "a, f(b, c)" → ["a", "f(b, c)"]
 function splitTop(text, sep) {
     const parts = [];
     let depth = 0, quote = null, start = 0;
@@ -34,7 +20,6 @@ function splitTop(text, sep) {
 }
 
 function evalExpr(expr, vars) {
-    // a or b (legshell/variables.lua: X = X or "default"): the first one known
     const alternatives = splitTop(expr.trim(), " or ");
     if (alternatives.length > 1) {
         const known = alternatives.find(a => /^["']/.test(a) || a in vars);
@@ -47,11 +32,10 @@ function evalExpr(expr, vars) {
         if (digit) return digit[1];
         if (/^-?\d+(\.\d+)?$/.test(part)) return part;
         if (part in vars) return vars[part];
-        return part;   // unknown: its name ("MONITOR1"), still readable
+        return part;
     }).join("");
 }
 
-// { key = "value", other = 1 } → { key: "value", other: "1" }
 function evalTable(text, vars) {
     const inner = text.trim().replace(/^\{/, "").replace(/\}$/, "");
     const out = {};
@@ -62,7 +46,6 @@ function evalTable(text, vars) {
     return out;
 }
 
-// The line without its "-- comment" (a "--" inside quotes isn't one)
 function stripComment(line) {
     let quote = null;
     for (let i = 0; i < line.length; i++) {
@@ -83,8 +66,6 @@ function collectVars(text, vars) {
     return vars;
 }
 
-// ===== Making it readable =====
-
 const KEY_NAMES = {
     SUPER: "Super", SHIFT: "Shift", CONTROL: "Ctrl", CTRL: "Ctrl", ALT: "Alt",
     Return: "Enter", Escape: "Esc", period: ".", comma: ",", slash: "/", Space: "Espaço",
@@ -97,7 +78,6 @@ const KEY_NAMES = {
     Caps_Lock: "Caps Lock", Num_Lock: "Num Lock"
 };
 
-// "SUPER + SHIFT + code:10" → "Super + Shift + 1"
 function prettyKeys(keys) {
     return keys.split("+").map(k => k.trim()).filter(k => k).map(k => {
         const code = k.match(/^code:(\d+)$/);
@@ -113,7 +93,6 @@ function workspaceName(w) {
         ?? (w.startsWith("special:") ? `o scratchpad (${w.slice(8)})` : `o workspace ${w}`);
 }
 
-// hl.dsp.window.move({ direction = "l" }) → "Mover a janela à esquerda"
 function describe(action, vars) {
     action = action.trim();
     if (/^function\b/.test(action)) {
@@ -147,7 +126,6 @@ function describe(action, vars) {
     return `${fn}${arg ? ` ${arg}` : args ? " " + Object.entries(args).map(([k, v]) => `${k}=${v}`).join(" ") : ""}`;
 }
 
-// What a shell command does, in words where it's one of ours
 const QS_ACTIONS = {
     "windows next": "Trocar de janela", "windows previous": "Trocar de janela (anterior)",
     "screenshot region": "Print (região / janela / tela)", "lock lock": "Bloquear a tela",
@@ -162,7 +140,7 @@ const SECTIONS = {
     hardware: "Sistema (hardware)", settings: "Sistema (configurações)", media: "Mídia"
 };
 function describeCommand(cmd) {
-    const qs = cmd.match(/^qs (?:-c \S+ )?ipc call (.+)$/);   // (qs -c legshell ipc call ...)
+    const qs = cmd.match(/^qs (?:-c \S+ )?ipc call (.+)$/);
     if (qs) {
         const section = qs[1].match(/^launcher toggleSection (\w+)$/);
         if (section) return `Launcher: ${SECTIONS[section[1]] ?? section[1]}`;
@@ -175,16 +153,12 @@ function describeCommand(cmd) {
     return cmd;
 }
 
-// ===== The file =====
-
 function parse(bindsText, variablesText) {
-    // LAUNCH (the binds' "start a program" prefix): shown as uwsm's, which
-    // describeCommand turns into the app's name, unless the variables say otherwise
     const vars = collectVars(variablesText ?? "", { LAUNCH: "uwsm app -- " });
     collectVars(bindsText, vars);
 
     const lines = bindsText.split("\n");
-    const tables = {};       // name → [[expr, expr], ...]
+    const tables = {};
     const out = [];
     let section = "", group = "";
     let inSubmap = 0, tableName = null, loop = null, prevComment = false;
@@ -199,25 +173,20 @@ function parse(bindsText, variablesText) {
     for (const raw of lines) {
         const line = raw.trim();
 
-        // ---- SECTION ----  /  -- group comment
         if (/^-{3,}$/.test(line)) continue;
         const sec = line.match(/^-{3,}\s*(.+?)\s*-{3,}$/);
         if (sec) { section = sec[1]; group = ""; continue; }
-        // A comment block names the group: its first line ("-- Change focus")
         const comment = line.match(/^--\s*(.*)$/);
         if (comment) {
-            // Only its first clause: "Caps / Num Lock: the key still..." → "Caps / Num Lock"
             if (!prevComment && comment[1]) group = comment[1].split(/[:.;(]/)[0].trim().slice(0, 48);
             prevComment = true;
             continue;
         }
         prevComment = false;
 
-        // Inside hl.define_submap(...): skipped
         if (/^hl\.define_submap\(/.test(line)) { inSubmap = 1; continue; }
         if (inSubmap) { if (/^end\)/.test(line)) { inSubmap = 0; group = ""; } continue; }
 
-        // local launcherTabs = { { a, "b" }, ... }
         const tableStart = line.match(/^(?:local\s+)?(\w+)\s*=\s*\{\s*$/);
         if (tableStart) { tableName = tableStart[1]; tables[tableName] = []; continue; }
         if (tableName) {
@@ -227,7 +196,6 @@ function parse(bindsText, variablesText) {
             continue;
         }
 
-        // for _, tab in ipairs(launcherTabs) do ... end
         const loopStart = line.match(/^for\s+_\s*,\s*(\w+)\s+in\s+ipairs\((\w+)\)\s+do$/);
         if (loopStart) { loop = { name: loopStart[1], table: loopStart[2], body: [] }; continue; }
         if (loop) {

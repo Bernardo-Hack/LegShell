@@ -7,8 +7,6 @@ import qs.theme
 import qs.components
 import qs.services
 
-// Slider + percentage, with an optional mute button in front
-// (one per audio device / monitor / the night light's temperature...)
 RowLayout {
     id: level
     property real value
@@ -16,7 +14,7 @@ RowLayout {
     property bool canMute: true
     property string icon
     property string mutedIcon
-    property string valueText: Math.round(value * 100) + "%"   // e.g. "4500K" for the temperature
+    property string valueText: Math.round(value * 100) + "%"
     signal moved(real value)
     signal toggleMute
 

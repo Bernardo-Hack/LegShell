@@ -6,11 +6,7 @@ import qs.services
 import qs.config
 import qs.bar.parts
 
-// Network icon: cable / Wi-Fi strength / disconnected.
-//   click = opens nmtui in a terminal
 BarItem {
-
-    // Floating hint (BarWidget shows it with the mouse over the widget)
     readonly property string tip: !Network.connected ? I18n.t("Sem conexão")
         : [
             Network.isWired ? I18n.t("Cabo · %1", Network.interfaceName)
@@ -25,6 +21,5 @@ BarItem {
         return Theme.colors.secondary;
     }
 
-    // "uwsm app": becomes its own systemd unit, so it survives a shell restart
     onClicked: Run.terminal(["nmtui"], false)
 }

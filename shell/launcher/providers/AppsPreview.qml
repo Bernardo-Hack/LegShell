@@ -5,22 +5,20 @@ import QtQuick.Layouts
 import qs.theme
 import qs.components
 
-// App preview: large icon, name and description.
 ColumnLayout {
-    property var entry // selected item (comes from the launcher)
+    property var entry
 
     readonly property var app: entry?.app ?? null
 
     spacing: Theme.spacing.md
 
-    Item { Layout.fillHeight: true } // centers vertically
+    Item { Layout.fillHeight: true }
 
     IconImage {
         Layout.alignment: Qt.AlignHCenter
         visible: (entry?.iconSource ?? "") !== ""
         source: entry?.iconSource ?? ""
         implicitSize: 72
-        // never squeezed by the layout (see the icon in panels/AppLauncher.qml)
         Layout.minimumWidth: 72
         Layout.minimumHeight: 72
     }

@@ -8,7 +8,6 @@ import qs.components
 import qs.services
 import qs.launcher
 
-// --- label: small title inside the page ---
 BarText {
     property var row
     property int rowIndex

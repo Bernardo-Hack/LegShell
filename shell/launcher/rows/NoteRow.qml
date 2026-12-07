@@ -8,7 +8,6 @@ import qs.components
 import qs.services
 import qs.launcher
 
-// --- note: a paragraph of explanation ---
 BarText {
     property var row
     property int rowIndex

@@ -1,22 +1,12 @@
 import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Services.UPower
-// "as Net": the module has a type called Network, which would hide our
-// services' Network singleton (Network.downRate etc.)
 import Quickshell.Networking as Net
 import QtQuick
 import qs.launcher
 import qs.services
 import qs.config
 
-// "Hardware" section: hardware quick settings, like Noctalia's control center.
-//
-// Left (the list) = the categories: Áudio, Brilho, Rede, Bluetooth.
-// Right (the preview) = the selected category's PAGE, with all its controls.
-// The page/focus/keys machinery is in launcher/PagedProvider.qml.
-//
-// Enter here keeps the launcher open (useRow() returns true), so you can
-// change several things in a row.
 PagedProvider {
     id: root
 
@@ -24,13 +14,10 @@ PagedProvider {
     name: I18n.t("Hardware")
     icon: "cpu"
     shortcut: "Super+X"
-    tab: "system"   // shares "Sistema" with Configurações
+    tab: "system"
     maxInAll: 3
-    allNeedsQuery: true   // on the empty "All" it would only be noise
+    allNeedsQuery: true
 
-    // ===== Categories (the left list) =====
-    // "words" = extra search terms (e.g. "som" finds Áudio). Device names are
-    // added too, so typing "echo" or "fone" also finds the right category.
     function search(text: string): var {
         const query = normalize(text.trim());
         const categories = [
@@ -88,21 +75,9 @@ PagedProvider {
 
         return categories
             .filter(c => !query || normalize([c.title, c.subtitle, c.words].join(" ")).includes(query))
-            .map(c => Object.assign(c, { provider: root }));   // the page needs to reach rows()
+            .map(c => Object.assign(c, { provider: root }));
     }
 
-    // ===== Pages: rows per category =====
-    // Row types (the preview draws each one):
-    //   label      a small title inside the page        (not focusable)
-    //   meters     download/upload + graph + details    (not focusable)
-    //   note       a line of explanation                (not focusable)
-    //   audio      an audio device: slider + mute + "in use"
-    //   brightness a monitor: slider
-    //   action     icon + title + subtitle; ⏎ does something (connect, toggle...)
-    //
-    // Rows only carry STRUCTURE (which devices exist, which is the default...);
-    // live values (volume, speed) are read straight by the preview. That way the
-    // list doesn't change every second, and a slider being dragged isn't recreated.
     function rows(kind: string): var {
         switch (kind) {
         case "audio": return audioRows();
@@ -114,13 +89,11 @@ PagedProvider {
         return [];
     }
 
-    // --- Audio: every output and input, the default one marked ---
     function audioRows(): var {
         const list = [{ key: "label:out", type: "label", title: I18n.t("Saída") }];
         for (const node of Audio.sinks) list.push({
             key: "sink:" + node.id, type: "audio", kind: "sink", node, isDefault: node === Audio.sink
         });
-        // (Each app's own volume: in the Mídia tab, under the player)
         list.push({ key: "label:in", type: "label", title: I18n.t("Entrada") });
         for (const node of Audio.sources) list.push({
             key: "source:" + node.id, type: "audio", kind: "source", node, isDefault: node === Audio.source
@@ -128,7 +101,6 @@ PagedProvider {
         return list;
     }
 
-    // --- Display: brightness of each monitor + night light ---
     function displayRows(): var {
         const list = [{ key: "label:brightness", type: "label", title: I18n.t("Brilho") }];
         if (!Brightness.available) list.push({
@@ -141,7 +113,6 @@ PagedProvider {
         return list.concat(nightLightRows());
     }
 
-    // Night light (services/NightLight.qml, through hyprsunset)
     function nightLightRows(): var {
         const list = [{ key: "label:night", type: "label", title: I18n.t("Luz noturna") }];
 
@@ -153,7 +124,6 @@ PagedProvider {
             hint: I18n.t("⏎ próximo modo")
         });
         list.push({ key: "night:temperature", type: "temperature" });
-        // The schedule only matters in the automatic mode
         if (NightLight.settings.mode === "auto") {
             list.push({ key: "night:start", type: "time", which: "start", icon: "sunset", title: I18n.t("Começa às"),
                         text: NightLight.formatTime(NightLight.settings.start) });
@@ -163,7 +133,6 @@ PagedProvider {
         return list;
     }
 
-    // --- Network: meters on top, then the connections ---
     function networkRows(): var {
         const list = [{ key: "meters", type: "meters" }];
 
@@ -179,7 +148,6 @@ PagedProvider {
             hint: I18n.t("⏎ abrir nmtui")
         });
 
-        // Wi-Fi: only if there's a Wi-Fi card (this desktop has none).
         if (wifi.length === 0) return list;
 
         const on = Net.Networking.wifiEnabled;
@@ -196,7 +164,6 @@ PagedProvider {
         for (const dev of wifi)
             for (const net of dev.networks.values)
                 if (net.name) networks.push(net);
-        // Connected first, then saved, then strongest signal
         networks.sort((a, b) => (b.connected - a.connected) || (b.known - a.known) || (b.signalStrength - a.signalStrength));
 
         if (networks.length > 0) list.push({ key: "label:wifi", type: "label", title: I18n.t("Redes Wi-Fi") });
@@ -214,7 +181,6 @@ PagedProvider {
         return list;
     }
 
-    // --- Bluetooth: adapter, search, devices ---
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property int connectedCount: adapter?.devices.values.filter(d => d.connected).length ?? 0
 
@@ -242,7 +208,6 @@ PagedProvider {
             hint: adapter.discovering ? I18n.t("⏎ parar") : I18n.t("⏎ procurar")
         });
 
-        // Paired ones always; new ones only while searching (with a name: nameless ones are noise).
         const devices = adapter.devices.values
             .filter(d => d.paired || (adapter.discovering && d.deviceName))
             .sort((a, b) => (b.connected - a.connected) || (b.paired - a.paired) || a.name.localeCompare(b.name));
@@ -269,7 +234,6 @@ PagedProvider {
         return list;
     }
 
-    // --- Energia: power profile (+ battery on laptops) ---
     function profileLabel(name: string): string {
         return I18n.t(({ "power-saver": "Economia", "balanced": "Equilibrado", "performance": "Desempenho" })[name] ?? name);
     }
@@ -278,7 +242,6 @@ PagedProvider {
         return ({ "power-saver": "leaf", "balanced": "gauge", "performance": "rocket" })[name] ?? "gauge";
     }
 
-    // seconds → "1 h 20 min" / "45 min"
     function duration(seconds: real): string {
         const m = Math.round(seconds / 60), h = Math.floor(m / 60);
         return h > 0 ? I18n.t("%1 h %2 min", h, m % 60) : I18n.t("%1 min", m);
@@ -319,7 +282,6 @@ PagedProvider {
             list.push({ key: "note:battery", type: "note", title: parts.join(" · ") });
         }
 
-        // Inactivity (services/Idle.qml → hypridle)
         const idleChoice = (name, icon, title, current, options) => ({
             key: "choice:idle:" + name, type: "choice", style: "select", kind: "idle:" + name, icon: icon, title: title,
             current: String(current),
@@ -348,21 +310,18 @@ PagedProvider {
         else if (kind.startsWith("idle:")) Idle.set(kind.slice(5), parseInt(value));
     }
 
-    // ===== Actions on a row (keyboard and mouse use the same ones) =====
-    // (choice rows never get here: PagedProvider applies the option cursor)
     function useRow(row, alt: bool): bool {
         if (!row) return true;
         switch (row.kind) {
         case "sink":
         case "source":
-            // ⏎ = make it the default   ⇧⏎ = mute/unmute it
             if (alt) toggleMute(row.node);
             else if (row.kind === "sink") Audio.setDefaultSink(row.node);
             else Audio.setDefaultSource(row.node);
             return true;
         case "wired":
             Run.terminal(["nmtui"], false);
-            return false;   // closes the launcher (the terminal opens)
+            return false;
         case "wifiToggle":
             Net.Networking.wifiEnabled = !Net.Networking.wifiEnabled;
             return true;
@@ -371,7 +330,6 @@ PagedProvider {
             if (net.connected) net.disconnect();
             else if (net.known || net.security === Net.WifiSecurityType.Open) net.connect();
             else {
-                // New protected network: the password is typed in nmtui
                 Run.terminal(["nmtui-connect", net.name], false);
                 return false;
             }
@@ -392,7 +350,6 @@ PagedProvider {
             if (dev.connected) dev.disconnect();
             else if (dev.paired) dev.connect();
             else {
-                // Trusted = reconnects by itself next time, without asking
                 dev.trusted = true;
                 dev.pair();
             }
@@ -425,8 +382,6 @@ PagedProvider {
     function setNodeVolume(node, value: real) { Audio.setNodeVolume(node, value); }
     function toggleMute(node) { Audio.toggleNodeMute(node); }
 
-    // Search for Bluetooth devices / Wi-Fi networks only while the launcher is
-    // open (it keeps the radio busy and drains battery on a laptop).
     Connections {
         target: Launcher
         function onOpenChanged() {
@@ -436,14 +391,8 @@ PagedProvider {
         }
     }
 
-    // Singletons are only created when first used. Using Brightness here (the
-    // provider is created at startup) makes it detect the monitors right away
-    // and registers its IPC (qs -c legshell ipc call brightness ...) before the launcher opens.
     readonly property bool brightnessAvailable: Brightness.available
-    // Same for NightLight: its automatic mode must run from startup, not only
-    // after the launcher is opened.
     readonly property bool nightLightActive: NightLight.active
     readonly property string powerProfile: Power.profile
-    // And Idle: writes hypridle's config and registers `qs -c legshell ipc call idle ...`
     readonly property bool keepAwake: Idle.keepAwake
 }

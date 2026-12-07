@@ -8,12 +8,6 @@ import qs.components
 import qs.services
 import qs.launcher
 
-// --- time: start/end of the automatic schedule (− / + in 15 min steps) ---
-// --- input: a text field (a city, a date...) ---
-// row: { title, icon, value (shown / where editing starts), placeholder,
-//        hint (under it) }. ⏎ or a click edits it; there ⏎ hands the text to
-// provider.submitRow(row, text) (it returns "" when done, or what's wrong),
-// esc / ↑↓ leave it as it was. The launcher's search field gets the keys back.
 PageRow {
     id: input
     body: inputBody
@@ -35,7 +29,6 @@ PageRow {
         stop();
         Launcher.focusSearch();
     }
-    // Back to showing the row's value (edit() replaced that binding)
     function stop() {
         editing = false;
         field.text = Qt.binding(() => input.row?.value ?? "");
@@ -77,7 +70,6 @@ PageRow {
                     font.pixelSize: Theme.font.size.normal
                     selectByMouse: true
                     readOnly: !input.editing
-                    // Not editing: shows the value (it follows the provider)
                     text: input.row?.value ?? ""
                     onTextEdited: input.error = ""
 
@@ -89,7 +81,6 @@ PageRow {
                         color: Theme.colors.outline
                     }
 
-                    // A click on the field edits it right away
                     MouseArea {
                         anchors.fill: parent
                         enabled: !input.editing
@@ -121,13 +112,11 @@ PageRow {
         }
     }
 
-    // ⏎ on this row (from the launcher)
     Connections {
         target: input.provider
         ignoreUnknownSignals: true
         function onInputRequested(key) { if (key === input.row?.key) input.edit(); }
     }
-    // Leaving the page / closing the launcher stops editing
     Connections {
         target: Launcher
         function onInPageChanged() { if (!Launcher.inPage && input.editing) input.finish(); }

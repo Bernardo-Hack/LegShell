@@ -16,7 +16,7 @@ local function mine(name)
 end
 
 mine("variables")
-for _, name in ipairs({ "variables", "animations", "decorations", "misc", "rules", "binds", "autostart" }) do
+for _, name in ipairs({ "variables", "animations", "decorations", "misc", "rules", "binds", "shell", "autostart" }) do
     require("legshell." .. name)
 end
 for _, name in ipairs({ "monitors", "inputs", "layouts", "workspaces", "rules", "binds", "autostart", "overrides" }) do

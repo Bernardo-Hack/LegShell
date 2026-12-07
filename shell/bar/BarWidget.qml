@@ -7,16 +7,6 @@ import qs.services
 import qs.bar.widgets
 import qs.bar.parts
 
-// One of the bar's widgets, by its name (Preferences.barWidgets: "clock",
-// "tray"...). The bar places them in its monitor's order (Preferences.barLayoutOf).
-//
-//   BarWidget { widget: "clock"; screen: window.screen }
-//
-// Its floating hint (Tooltip): the widget's "tip" property, if it has one.
-// Turned off on this monitor (Configurações → Barra): not even created.
-// Hidden while it has nothing to show — a widget says so in its own "wanted"
-// (no player: no media). Not with its own "visible": inside something hidden
-// that reads false, and it could never come back.
 Loader {
     id: slot
 

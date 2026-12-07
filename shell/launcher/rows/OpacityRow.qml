@@ -9,9 +9,6 @@ import qs.services
 import qs.launcher
 import qs.launcher.rows
 
-// --- opacity: transparency of the bar and panels ---
-// The slider shows TRANSPARENCY (0% = solid → 70%), which reads more
-// naturally than opacity; Preferences stores the opacity (1 → 0.3).
 PageRow {
     id: see
     body: seeBody

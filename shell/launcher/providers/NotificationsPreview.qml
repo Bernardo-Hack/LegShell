@@ -5,19 +5,15 @@ import qs.components
 import qs.services
 import qs.config
 
-// Notifications section preview: controls (Do not disturb, clear all) and the
-// full card of the selected notification (with the app's action buttons).
-// Shows even when the list is empty, to give access to "Do not disturb".
 ColumnLayout {
     id: root
 
-    property var entry // selected item (comes from the launcher; null if the list is empty)
+    property var entry
 
     readonly property var notif: entry?.notif ?? null
 
     spacing: Theme.spacing.md
 
-    // ===== Controls =====
     RowLayout {
         Layout.fillWidth: true
         spacing: Theme.spacing.sm
@@ -55,8 +51,6 @@ ColumnLayout {
         color: Theme.colors.error
     }
 
-    // ===== Card of the selected one =====
-    // Loader: NotificationCard requires a notification; with an empty list, it isn't created.
     Loader {
         Layout.fillWidth: true
         active: root.notif !== null
@@ -67,11 +61,8 @@ ColumnLayout {
         }
     }
 
-    // ===== Empty =====
     ColumnLayout {
         Layout.fillWidth: true
-        // (only centered things inside: without this the layout is capped at
-        // the text's width and sits on the left)
         Layout.maximumWidth: Number.POSITIVE_INFINITY
         Layout.topMargin: Theme.spacing.xl
         visible: Notifications.count === 0
@@ -91,5 +82,5 @@ ColumnLayout {
         }
     }
 
-    Item { Layout.fillHeight: true } // pushes everything up
+    Item { Layout.fillHeight: true }
 }

@@ -8,7 +8,6 @@ import qs.components
 import qs.services
 import qs.launcher
 
-// --- wallpaper: thumbnail + name ---
 PageRow {
     id: wall
     body: wallBody
@@ -30,7 +29,6 @@ PageRow {
             Image {
                 anchors.fill: parent
                 source: wall.row ? "file://" + wall.row.path : ""
-                // Decode small (a 5K image would otherwise take ~60MB each)
                 sourceSize: Qt.size(192, 108)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true

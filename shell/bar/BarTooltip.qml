@@ -4,20 +4,14 @@ import qs.theme
 import qs.components
 import qs.services
 
-// This bar's floating hint (services/Tooltip.qml): a small box under the
-// widget the mouse is over (above it, with the bar at the bottom). Doesn't
-// take clicks.
 PopupWindow {
     id: root
 
     required property var bar
 
-    // Tooltip's item, when it's on this bar
     readonly property Item target: Tooltip.shown && Tooltip.item?.QsWindow.window === bar ? Tooltip.item : null
     readonly property bool upward: bar.atBottom
 
-    // A popup's place is set when it opens: for another widget it closes and
-    // opens again there
     property Item at: null
     onTargetChanged: {
         visible = false;
@@ -50,13 +44,11 @@ PopupWindow {
             anchors.centerIn: parent
             text: Tooltip.text
             bold: false
-            // Long ones wrap
             width: Math.min(implicitWidth, 420)
             wrapMode: Text.Wrap
             lineHeight: 1.15
         }
 
-        // Fades in
         NumberAnimation on opacity {
             id: fade
             from: 0

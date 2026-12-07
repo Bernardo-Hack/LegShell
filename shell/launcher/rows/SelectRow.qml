@@ -8,11 +8,6 @@ import qs.components
 import qs.services
 import qs.launcher
 
-// --- choice drawn as ONE line: title on the left, a drop-down on the right ---
-// row: { title, icon, kind, current, style: "select", options: [{ value, label, swatch? }] }
-// (swatch: colors shown as a ColorSwatch on the button and in the list)
-// ⏎ or a click opens the list (a PopupMenu, like
-// the tray's menus), where ↑/↓ ⏎ pick and esc closes.
 PageRow {
     id: select
     body: selectBody
@@ -45,7 +40,6 @@ PageRow {
         Icon { name: select.row?.icon ?? ""; size: 16; color: Theme.colors.surfaceVariantText }
         BarText { Layout.fillWidth: true; text: select.row?.title ?? ""; elide: Text.ElideRight }
 
-        // The button: current value + ▾
         Rectangle {
             id: selectButton
             implicitWidth: Math.max(96, buttonContent.implicitWidth + Theme.spacing.md * 2)
@@ -84,26 +78,20 @@ PageRow {
         }
     }
 
-    // The list: the shell's menu (components/PopupMenu), the same as the
-    // tray icons' menus. Its own window, so the page's scrolling area
-    // can't cut it off; a click outside closes it.
     PopupMenu {
         id: menu
         onChosen: entry => select.pick(entry.value)
-        // While open, the launcher hands it its keys (↑↓ ⏎ esc)
         onVisibleChanged: {
             if (visible) Launcher.menu = menu;
             else if (Launcher.menu === menu) Launcher.menu = null;
         }
     }
-    // ⏎ on this row (from the launcher)
     Connections {
         target: select.provider
-        ignoreUnknownSignals: true   // only PagedProviders have it
+        ignoreUnknownSignals: true
         function onSelectRequested(key) { if (key === select.row?.key) select.toggleMenu(); }
     }
 
-    // Leaving the page / closing the launcher closes the list too
     Connections {
         target: Launcher
         function onInPageChanged() { if (!Launcher.inPage) menu.close(); }

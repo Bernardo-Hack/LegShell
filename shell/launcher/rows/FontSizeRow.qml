@@ -9,7 +9,6 @@ import qs.services
 import qs.launcher
 import qs.launcher.rows
 
-// --- fontsize: text size slider + presets ---
 PageRow {
     id: sizeItem
     body: sizeBody
