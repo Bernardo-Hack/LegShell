@@ -7,7 +7,7 @@ import QtQuick
 //   1. create launcher/providers/MySection.qml starting with "Provider { ... }"
 //   2. fill in key (fixed identifier), name/icon and override search() and activate()
 //   3. add it to the "providers" list in services/Launcher.qml (its order = the tabs' order)
-//   4. optional: a key in binds.lua (qs ipc call launcher toggleSection <key>) + "shortcut" below
+//   4. optional: a key in binds.lua (qs -c legshell ipc call launcher toggleSection <key>) + "shortcut" below
 //
 // Scope (not QtObject) because a provider can have children: FileView, Process...
 Scope {

@@ -8,9 +8,9 @@ import qs.config
 
 // Lock screen state (the screen itself: panels/LockScreen.qml).
 //
-//   qs ipc call lock lock      → locks the session (ext-session-lock: Hyprland
+//   qs -c legshell ipc call lock lock      → locks the session (ext-session-lock: Hyprland
 //                                guarantees nothing gets past it)
-//   qs ipc call lock preview   → the same screen in a NORMAL window, without locking.
+//   qs -c legshell ipc call lock preview   → the same screen in a NORMAL window, without locking.
 //                                The password IS checked (PAM): use it to make sure
 //                                yours works before relying on the real lock. Esc closes.
 //
@@ -135,7 +135,7 @@ Singleton {
         }
     }
 
-    // qs ipc call lock lock | preview | closePreview | get
+    // qs -c legshell ipc call lock lock | preview | closePreview | get
     // (There's no "unlock": only the password does that.)
     IpcHandler {
         target: "lock"

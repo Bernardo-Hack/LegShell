@@ -135,9 +135,9 @@ Singleton {
         }
     }
 
-    // qs ipc call brightness set 70     → every monitor at 70%
-    // qs ipc call brightness up | down   → ±10% (for keybinds)
-    // qs ipc call brightness get
+    // qs -c legshell ipc call brightness set 70     → every monitor at 70%
+    // qs -c legshell ipc call brightness up | down   → ±10% (for keybinds)
+    // qs -c legshell ipc call brightness get
     IpcHandler {
         target: "brightness"
 

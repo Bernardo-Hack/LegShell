@@ -12,11 +12,11 @@ import qs.services
 // Notification popups on the focused monitor, in a corner or at the middle of
 // the top/bottom edge (Preferences.notificationPosition). Newest on top.
 Scope {
-    // qs ipc call notifications toggleDnd | clear
+    // qs -c legshell ipc call notifications toggleDnd | clear
     IpcHandler {
         target: "notifications"
 
-        // (The list itself is a launcher section: qs ipc call launcher toggleSection notifications)
+        // (The list itself is a launcher section: qs -c legshell ipc call launcher toggleSection notifications)
         function toggleDnd(): void { Notifications.dnd = !Notifications.dnd; }
         function clear(): void { Notifications.clearAll(); }
     }

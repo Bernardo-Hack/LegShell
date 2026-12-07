@@ -438,12 +438,12 @@ PagedProvider {
 
     // Singletons are only created when first used. Using Brightness here (the
     // provider is created at startup) makes it detect the monitors right away
-    // and registers its IPC (qs ipc call brightness ...) before the launcher opens.
+    // and registers its IPC (qs -c legshell ipc call brightness ...) before the launcher opens.
     readonly property bool brightnessAvailable: Brightness.available
     // Same for NightLight: its automatic mode must run from startup, not only
     // after the launcher is opened.
     readonly property bool nightLightActive: NightLight.active
     readonly property string powerProfile: Power.profile
-    // And Idle: writes hypridle's config and registers `qs ipc call idle ...`
+    // And Idle: writes hypridle's config and registers `qs -c legshell ipc call idle ...`
     readonly property bool keepAwake: Idle.keepAwake
 }

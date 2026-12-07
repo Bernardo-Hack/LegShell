@@ -15,7 +15,7 @@ import qs.config
 Scope {
     id: root
 
-    // Lets it be opened/closed from outside:  qs ipc call session toggle
+    // Lets it be opened/closed from outside:  qs -c legshell ipc call session toggle
     // (that's how a Hyprland keybind opens the menu)
     IpcHandler {
         target: "session"

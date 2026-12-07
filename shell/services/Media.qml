@@ -110,7 +110,7 @@ Singleton {
     function next() { if (player?.canGoNext) player.next(); }
     function previous() { if (player?.canGoPrevious) player.previous(); }
 
-    // qs ipc call media toggle | play | pause | next | previous | listPlayers | get
+    // qs -c legshell ipc call media toggle | play | pause | next | previous | listPlayers | get
     // Acts on "player" above: the one playing, or the first one.
     IpcHandler {
         target: "media"

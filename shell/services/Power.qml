@@ -52,7 +52,7 @@ Singleton {
     readonly property var battery: UPower.displayDevice
     readonly property bool hasBattery: (battery?.isLaptopBattery ?? false) && battery.isPresent
 
-    // qs ipc call powerprofile set performance | up | down | get
+    // qs -c legshell ipc call powerprofile set performance | up | down | get
     IpcHandler {
         target: "powerprofile"
 

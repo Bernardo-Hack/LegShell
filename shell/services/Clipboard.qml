@@ -190,12 +190,12 @@ Singleton {
                                  "sh", pinFile(pin), type, pasteLua]);
     }
 
-    // qs ipc call clipboard remove <id> | clear | list
+    // qs -c legshell ipc call clipboard remove <id> | clear | list
     IpcHandler {
         target: "clipboard"
 
         function remove(id: string): string {
-            if (!root.valid(id)) return `invalid id "${id}" (a number from: qs ipc call clipboard list)`;
+            if (!root.valid(id)) return `invalid id "${id}" (a number from: qs -c legshell ipc call clipboard list)`;
             root.remove(id);
             return "ok";
         }

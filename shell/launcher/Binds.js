@@ -162,7 +162,7 @@ const SECTIONS = {
     hardware: "Sistema (hardware)", settings: "Sistema (configurações)", media: "Mídia"
 };
 function describeCommand(cmd) {
-    const qs = cmd.match(/^qs ipc call (.+)$/);
+    const qs = cmd.match(/^qs (?:-c \S+ )?ipc call (.+)$/);   // (qs -c legshell ipc call ...)
     if (qs) {
         const section = qs[1].match(/^launcher toggleSection (\w+)$/);
         if (section) return `Launcher: ${SECTIONS[section[1]] ?? section[1]}`;

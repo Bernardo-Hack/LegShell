@@ -128,7 +128,7 @@ Singleton {
         return list.map(n => `${n === current ? "*" : " "} ${n.id}\t${nodeName(n)}`).join("\n");
     }
 
-    // qs ipc call volume set 40 | up | down | toggleMute | get   (default output)
+    // qs -c legshell ipc call volume set 40 | up | down | toggleMute | get   (default output)
     IpcHandler {
         target: "volume"
 
@@ -144,7 +144,7 @@ Singleton {
         function get(): string { return `${root.percentText(root.volume, root.muted)} · ${root.sinkName}`; }
     }
 
-    // qs ipc call mic set 80 | up | down | toggleMute | get   (default input)
+    // qs -c legshell ipc call mic set 80 | up | down | toggleMute | get   (default input)
     IpcHandler {
         target: "mic"
 
@@ -160,7 +160,7 @@ Singleton {
         function get(): string { return `${root.percentText(root.micVolume, root.micMuted)} · ${root.sourceName}`; }
     }
 
-    // qs ipc call audio listOutputs | setOutput "<name or id>" | listInputs | setInput ... | get
+    // qs -c legshell ipc call audio listOutputs | setOutput "<name or id>" | listInputs | setInput ... | get
     IpcHandler {
         target: "audio"
 

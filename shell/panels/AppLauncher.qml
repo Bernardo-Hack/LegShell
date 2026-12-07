@@ -25,7 +25,7 @@ Scope {
         return `unknown section "${key}". Valid: all, ${Launcher.providers.map(p => p.key).join(", ")}`;
     }
 
-    // qs ipc call launcher toggle | open | close | toggleSection <key> | openSection <key>
+    // qs -c legshell ipc call launcher toggle | open | close | toggleSection <key> | openSection <key>
     IpcHandler {
         target: "launcher"
 

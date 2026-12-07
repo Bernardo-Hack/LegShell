@@ -18,7 +18,7 @@ import qs.config
 // (better than a PC that silently never locks again).
 //
 // Locking goes through `loginctl lock-session` → hypridle hears it → its
-// lock_cmd calls our lock screen (qs ipc call lock lock). So other tools
+// lock_cmd calls our lock screen (qs -c legshell ipc call lock lock). So other tools
 // that lock "the systemd way" work too.
 Singleton {
     id: root
@@ -63,10 +63,10 @@ Singleton {
         return [
             "# Written by Quickshell (services/Idle.qml): hand edits get overwritten.",
             "# Change the times in the launcher (Hardware → Energia) or with",
-            "#   qs ipc call idle setLock 10 | setScreenOff 15 | setSuspend 0",
+            "#   qs -c legshell ipc call idle setLock 10 | setScreenOff 15 | setSuspend 0",
             "",
             "general {",
-            "    lock_cmd = qs ipc call lock lock",
+            "    lock_cmd = qs -c legshell ipc call lock lock",
             "    before_sleep_cmd = loginctl lock-session",
             `    after_sleep_cmd = ${dpms.arg("on")}`,
             "    # Suspend waits until the lock screen is up (no desktop flash on wake)",
@@ -111,7 +111,7 @@ Singleton {
                   "--why=" + I18n.t("Manter acordado"), "--mode=block", "sleep", "infinity"]
     }
 
-    // qs ipc call idle setLock 10 | setScreenOff 15 | setSuspend 0 | toggleKeepAwake | get
+    // qs -c legshell ipc call idle setLock 10 | setScreenOff 15 | setSuspend 0 | toggleKeepAwake | get
     // (minutes; 0 = never)
     IpcHandler {
         target: "idle"

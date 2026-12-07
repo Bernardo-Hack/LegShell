@@ -51,7 +51,7 @@ Singleton {
         fromLauncher = false;
     }
 
-    // qs ipc call placement edit notifications | edit osd | edit launcher | cancel
+    // qs -c legshell ipc call placement edit notifications | edit osd | edit launcher | cancel
     IpcHandler {
         target: "placement"
 

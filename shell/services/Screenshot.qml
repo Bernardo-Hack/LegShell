@@ -7,10 +7,10 @@ import qs.config
 
 // Screenshots, done by the shell itself (no Noctalia, no slurp).
 //
-//   qs ipc call screenshot region   → freezes the screens and lets you choose:
+//   qs -c legshell ipc call screenshot region   → freezes the screens and lets you choose:
 //                                       drag = area   click = window   Enter = whole screen
-//   qs ipc call screenshot screen   → the whole focused screen, no questions
-//   qs ipc call screenshot cancel   → closes the overlay
+//   qs -c legshell ipc call screenshot screen   → the whole focused screen, no questions
+//   qs -c legshell ipc call screenshot cancel   → closes the overlay
 //
 // The capture is a FROZEN frame (ScreencopyView, panels/ScreenshotOverlay.qml):
 // menus and tooltips open when Print was pressed come out in the picture.

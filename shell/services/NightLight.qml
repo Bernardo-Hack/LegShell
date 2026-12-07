@@ -113,7 +113,7 @@ Singleton {
                       : I18n.t("Automática · começa às %1", formatTime(settings.start));
     }
 
-    // qs ipc call nightlight setMode on|off|auto | toggle | setTemperature 4000 | get
+    // qs -c legshell ipc call nightlight setMode on|off|auto | toggle | setTemperature 4000 | get
     IpcHandler {
         target: "nightlight"
 

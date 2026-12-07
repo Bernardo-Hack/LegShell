@@ -101,7 +101,7 @@ Singleton {
         }
     }
 
-    // qs ipc call appthemes apply   → rewrites everything now
+    // qs -c legshell ipc call appthemes apply   → rewrites everything now
     IpcHandler {
         target: "appthemes"
         function apply(): void { root.writeAll(); }

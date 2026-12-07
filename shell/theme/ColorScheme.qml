@@ -18,7 +18,7 @@ import qs.config
 //
 // The choices live in ~/.local/state/quickshell/by-shell/<id>/theme.json
 // (Quickshell.statePath), which is OUTSIDE the git repo: they're state, not config.
-// Change them in the launcher (Configurações → Aparência), with IPC (qs ipc call
+// Change them in the launcher (Configurações → Aparência), with IPC (qs -c legshell ipc call
 // theme ...) or by editing the file —
 // it is watched, so saving it updates the shell on the spot.
 Singleton {
@@ -339,10 +339,10 @@ Singleton {
         "scheme-fruit-salad", "scheme-monochrome", "scheme-neutral", "scheme-rainbow", "scheme-vibrant"
     ]
 
-    // qs ipc call theme <function> [args]
+    // qs -c legshell ipc call theme <function> [args]
     // Same pattern as every IPC target in the shell: set<Name> / toggle<Name> /
     // reset<Name> / list<Name> / get. Functions that take a value answer "ok"
-    // or say what's wrong. (The wallpaper image itself: qs ipc call wallpaper set.)
+    // or say what's wrong. (The wallpaper image itself: qs -c legshell ipc call wallpaper set.)
     IpcHandler {
         target: "theme"
 

@@ -413,7 +413,7 @@ Singleton {
         }
     }
 
-    // qs ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setFont "Open Sans"
+    // qs -c legshell ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setFont "Open Sans"
     //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens
     //                         | setPosition notifications top-right | setCustomPosition osd 800 120
     //                         | setLauncherSize 1100 600 | setLauncherList 45
@@ -449,7 +449,7 @@ Singleton {
         }
         // Font family name, as listFonts shows it (quotes if it has spaces)
         function setFont(name: string): string {
-            if (!root.setFont(name)) return `font "${name}" not installed (see: qs ipc call preferences listFonts)`;
+            if (!root.setFont(name)) return `font "${name}" not installed (see: qs -c legshell ipc call preferences listFonts)`;
             return "ok";
         }
         function resetFont(): void { root.setFont(""); }
@@ -462,7 +462,7 @@ Singleton {
         // Panel: bar | notifications | osd (the valid places are in the error)
         function setPosition(panel: string, value: string): string {
             if (!root.positionOptions[panel]) return `unknown panel "${panel}". Valid: ${Object.keys(root.positionOptions).join(", ")}`;
-            if (value === "custom" && !root.customPosition(panel)) return `${panel} has no custom position yet (setCustomPosition, or drag it: qs ipc call placement edit ${panel})`;
+            if (value === "custom" && !root.customPosition(panel)) return `${panel} has no custom position yet (setCustomPosition, or drag it: qs -c legshell ipc call placement edit ${panel})`;
             if (!root.setPosition(panel, value)) return `invalid position for ${panel}. Valid: ${root.positionOptions[panel].join(", ")}`;
             return "ok";
         }

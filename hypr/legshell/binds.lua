@@ -4,7 +4,7 @@
 
 local mainMod = "SUPER"
 local launcherBind = mainMod .. " + Space"
-local qsCall = "qs ipc call "
+local qsCall = "qs -c legshell ipc call "
 
 ---------------------------
 ---- WINDOW MANAGEMENT ----

@@ -149,7 +149,7 @@ Por que systemd:
   (e, ao voltar, tira o Hyprland do submap do launcher se ele tiver ficado preso).
 - **`PartOf=graphical-session.target`**: sobe com a sessão gráfica e para no logout.
 - Logs no journal: `journalctl --user -u legshell -f`.
-- `systemctl --user restart quickshell` pra reiniciar.
+- `systemctl --user restart legshell` pra reiniciar.
 
 > **Requisito**: a sessão precisa ativar o `graphical-session.target`. Com o
 > Hyprland iniciado pelo **uwsm** (entrada "Hyprland (uwsm-managed)" no login),
@@ -212,27 +212,27 @@ local launcherTabs = {
     { mainMod .. " + A",     "media" },
 }
 for _, tab in ipairs(launcherTabs) do
-    hl.bind(tab[1], hl.dsp.exec_cmd("qs ipc call launcher toggleSection " .. tab[2]))
+    hl.bind(tab[1], hl.dsp.exec_cmd("qs -c legshell ipc call launcher toggleSection " .. tab[2]))
 end
 
 -- Trocar de janela
-hl.bind(mainMod .. " + Tab",         hl.dsp.exec_cmd("qs ipc call windows next"))
-hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd("qs ipc call windows previous"))
+hl.bind(mainMod .. " + Tab",         hl.dsp.exec_cmd("qs -c legshell ipc call windows next"))
+hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd("qs -c legshell ipc call windows previous"))
 
 -- Print (área / janela / tela)
-hl.bind("Print", hl.dsp.exec_cmd("qs ipc call screenshot region"))
+hl.bind("Print", hl.dsp.exec_cmd("qs -c legshell ipc call screenshot region"))
 
 -- Bloquear a tela
-hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs ipc call lock lock"))
+hl.bind(mainMod .. " + L", hl.dsp.exec_cmd("qs -c legshell ipc call lock lock"))
 
 -- Menu de sessão
-hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("qs ipc call session toggle"))
+hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd("qs -c legshell ipc call session toggle"))
 
 -- Submap do launcher (deixe no FIM do arquivo, depois de launcherTabs)
 hl.define_submap("qs-launcher", function()
     hl.bind(mainMod .. " + Escape", hl.dsp.submap("reset")) -- saída de emergência
     for _, tab in ipairs(launcherTabs) do
-        hl.bind(tab[1], hl.dsp.exec_cmd("qs ipc call launcher toggleSection " .. tab[2]))
+        hl.bind(tab[1], hl.dsp.exec_cmd("qs -c legshell ipc call launcher toggleSection " .. tab[2]))
     end
 end)
 ```
@@ -240,19 +240,19 @@ end)
 > **O nome `qs-launcher` precisa ser exatamente esse**: é o que
 > `services/Launcher.qml` ativa/desativa via `hyprctl eval`.
 
-Atalhos extras que dá pra criar (todos via `qs ipc call ...`, veja a seção 7),
+Atalhos extras que dá pra criar (todos via `qs -c legshell ipc call ...`, veja a seção 7),
 por exemplo as teclas de volume e mídia:
 
 ```lua
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("qs ipc call volume up"),   { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("qs ipc call volume down"), { locked = true, repeating = true })
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("qs ipc call volume toggleMute"), { locked = true })
-hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("qs ipc call mic toggleMute"),    { locked = true })
-hl.bind("XF86AudioPlay",        hl.dsp.exec_cmd("qs ipc call media toggle"),   { locked = true })
-hl.bind("XF86AudioNext",        hl.dsp.exec_cmd("qs ipc call media next"),     { locked = true })
-hl.bind("XF86AudioPrev",        hl.dsp.exec_cmd("qs ipc call media previous"), { locked = true })
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("qs ipc call brightness up"),   { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("qs ipc call brightness down"), { locked = true, repeating = true })
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("qs -c legshell ipc call volume up"),   { locked = true, repeating = true })
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("qs -c legshell ipc call volume down"), { locked = true, repeating = true })
+hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("qs -c legshell ipc call volume toggleMute"), { locked = true })
+hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("qs -c legshell ipc call mic toggleMute"),    { locked = true })
+hl.bind("XF86AudioPlay",        hl.dsp.exec_cmd("qs -c legshell ipc call media toggle"),   { locked = true })
+hl.bind("XF86AudioNext",        hl.dsp.exec_cmd("qs -c legshell ipc call media next"),     { locked = true })
+hl.bind("XF86AudioPrev",        hl.dsp.exec_cmd("qs -c legshell ipc call media previous"), { locked = true })
+hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("qs -c legshell ipc call brightness up"),   { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("qs -c legshell ipc call brightness down"), { locked = true, repeating = true })
 ```
 
 E Caps Lock / Num Lock: a tecla continua indo pros apps (`non_consuming`); isso
@@ -262,8 +262,8 @@ atraso:
 
 ```lua
 local lockKeyOpts = { locked = true, non_consuming = true, ignore_mods = true, submap_universal = true }
-hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs ipc call keyboard refresh"), lockKeyOpts)
-hl.bind("Num_Lock",  hl.dsp.exec_cmd("qs ipc call keyboard refresh"), lockKeyOpts)
+hl.bind("Caps_Lock", hl.dsp.exec_cmd("qs -c legshell ipc call keyboard refresh"), lockKeyOpts)
+hl.bind("Num_Lock",  hl.dsp.exec_cmd("qs -c legshell ipc call keyboard refresh"), lockKeyOpts)
 ```
 
 ### 3.3 Blur atrás da barra e dos painéis (opcional)
@@ -399,7 +399,7 @@ sem sessão.
    Feche o Noctalia e suba esta shell:
 
    ```sh
-   pkill -x noctalia; systemctl --user restart quickshell
+   pkill -x noctalia; systemctl --user restart legshell
    hyprctl reload
    ```
 2. **Cores dos apps.** No passo 4.6, troque `noctalia.*` por `quickshell.*` nos
@@ -617,7 +617,7 @@ Mesmo funcionamento: categorias à esquerda, página à direita, mesmas teclas.
 | Página                 | O que tem                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `Enter` no controle                                                                                               |
 | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | **Aparência**    | **Cores**: fonte das cores (Paleta / Wallpaper), modo (Escuro / Claro / **Automático**: claro de dia e escuro de noite — **O dia (sol)**: do nascer ao pôr do sol da cidade do Clima, calculados na própria shell, sem internet; sem cidade, ou **Horário fixo**: "Claro a partir de" / "Escuro a partir de", `−/+` ou `←/→` de 15 em 15 min; escolher Escuro ou Claro à mão desliga o automático), **estilo do matugen** (só com Wallpaper: um select — `⏎` ou clique abre a lista dos 9 estilos, cada um com as cores que daria ao wallpaper atual, fundo + 3 de destaque como nas paletas, e o botão mostra as do estilo em uso; geradas ao abrir a página, ~1 s na primeira vez, e guardadas em cache por wallpaper). Depois, **cantos arredondados**: slider de 0 a 24 px + Reto / Padrão (12) / Bem redondo, com amostras. Tudo segue: barra, launcher, botões, pílulas (em 0 fica tudo reto). **Transparência** do fundo da barra, launcher, menu de sessão, OSD e notificações: de 0% (sólido) a 70%, com atalhos Sólido / 15 / 30 / 50%. No fim, a lista das **paletas** com amostras de cor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | opções: próxima (`←/→` também); cantos ±2 px e transparência ±5% com `←/→`; paleta: passa a usar ela |
-| **Barra**        | cada monitor tem a **sua própria** barra. **Monitor**: com mais de um, **Editando** escolhe o monitor que a página edita (pelo nome da saída, `DP-3`, `HDMI-A-1`; o em foco aparece como "(atual)") — tudo abaixo vale só para ele: **Barra neste monitor** liga/desliga a barra (`⏎` ou clique), **Posição** em cima ou embaixo (embaixo, o calendário, o relógio e o menu da bandeja abrem para cima). **Widgets**: as três seções (Esquerda, Centro, Direita) com os widgets em ordem, como fichas — **arraste** uma para mudar a ordem ou levá-la para outra seção (uma linha mostra onde ela vai cair); **clique** (ou `⏎`) liga/desliga (desligado fica apagado, e nem é criado na barra). Pelo teclado: `⇧⏎` pega a ficha, `←/→` movem (passando da ponta, vai para a seção vizinha), `↑/↓` trocam de seção, `⏎` solta. Ícones pequenos lado a lado (manter acordado, notificações, rede, volume) dividem uma cápsula. **Restaurar a ordem padrão** aparece quando a ordem foi mudada; **Usar estes widgets nos outros monitores** copia a ordem e os ligados/desligados. Um monitor novo começa com a barra padrão: Esquerda: uso do sistema, áreas de trabalho, janela ativa · Centro: data, launcher, relógio · Direita: privacidade, mídia, bandeja, manter acordado, notificações, rede, volume, energia. Também por IPC: `qs ipc call preferences setBarShown DP-3 false`, `setBarPosition DP-3 bottom`, `setBarWidget DP-3 tray false`, `moveBarWidget DP-3 clock left 0`, `resetBarLayout DP-3` (`setPosition bar bottom` muda o padrão dos monitores sem posição própria) | opções: `⏎` aplica; nas fichas, `⏎` liga/desliga e `⇧⏎` pega/solta |
+| **Barra**        | cada monitor tem a **sua própria** barra. **Monitor**: com mais de um, **Editando** escolhe o monitor que a página edita (pelo nome da saída, `DP-3`, `HDMI-A-1`; o em foco aparece como "(atual)") — tudo abaixo vale só para ele: **Barra neste monitor** liga/desliga a barra (`⏎` ou clique), **Posição** em cima ou embaixo (embaixo, o calendário, o relógio e o menu da bandeja abrem para cima). **Widgets**: as três seções (Esquerda, Centro, Direita) com os widgets em ordem, como fichas — **arraste** uma para mudar a ordem ou levá-la para outra seção (uma linha mostra onde ela vai cair); **clique** (ou `⏎`) liga/desliga (desligado fica apagado, e nem é criado na barra). Pelo teclado: `⇧⏎` pega a ficha, `←/→` movem (passando da ponta, vai para a seção vizinha), `↑/↓` trocam de seção, `⏎` solta. Ícones pequenos lado a lado (manter acordado, notificações, rede, volume) dividem uma cápsula. **Restaurar a ordem padrão** aparece quando a ordem foi mudada; **Usar estes widgets nos outros monitores** copia a ordem e os ligados/desligados. Um monitor novo começa com a barra padrão: Esquerda: uso do sistema, áreas de trabalho, janela ativa · Centro: data, launcher, relógio · Direita: privacidade, mídia, bandeja, manter acordado, notificações, rede, volume, energia. Também por IPC: `qs -c legshell ipc call preferences setBarShown DP-3 false`, `setBarPosition DP-3 bottom`, `setBarWidget DP-3 tray false`, `moveBarWidget DP-3 clock left 0`, `resetBarLayout DP-3` (`setPosition bar bottom` muda o padrão dos monitores sem posição própria) | opções: `⏎` aplica; nas fichas, `⏎` liga/desliga e `⇧⏎` pega/solta |
 | **Posição**     | onde ficam os painéis, cada um num select (`⏎` abre a lista): **notificações** em um dos cantos ou no centro da borda de cima/de baixo (entram pelo lado mais perto); **indicador de volume/brilho** (OSD) em cima, no meio ou embaixo. Notificações e OSD têm também **Personalizado…**: abre o editor por cima do monitor, com uma prévia do painel para **arrastar** (gruda no centro e nas bordas; `⇧` arrastando = sem ímã; clicar na tela leva a prévia até lá) e uma **toolbar flutuante** com **X/Y** (em px a partir do canto superior esquerdo do monitor; `↑/↓` no campo = ±1, `⇧` ±10), Centralizar, Cancelar e Salvar. No editor: `←↑↓→` move 1 px (`⇧` 10), `⏎` salva, `esc` cancela. Se não couber (monitor menor, várias notificações), o painel é empurrado para dentro da tela. **Launcher**: tamanho **fixo** (não cresce nem encolhe com o conteúdo; a lista e a prévia rolam por dentro) e posição no centro, em cima ou personalizada. **Tamanho e posição…** abre o mesmo editor com a prévia do launcher, que também se **redimensiona** pelas bordas direita/de baixo e pelo canto (ou `Alt+←↑↓→`), com campos **L/A** na toolbar e **Tamanho padrão**. A **linha entre a lista e a prévia** também se arrasta (ou o campo **Lista %**): quanto da largura fica com a lista, de 25% a 75% (padrão 40%; o **Tamanho padrão** volta a ela também). Deixado centralizado, fica salvo como "no centro" (continua centralizado em outro monitor) | — (`←/→`: opção anterior/próxima)                                                                           |
 | **Wallpaper**     | as imagens da pasta (padrão `/usr/share/wallpapers`, até 3 níveis), com miniatura                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | usa a imagem (se as cores vêm do wallpaper, acompanham)                                                            |
 | **Fonte**         | o **tamanho** do texto (slider de 10 a 16 px + Pequeno / Padrão (12) / Grande: a barra, as linhas e abas do launcher e os botões crescem junto) e a **fonte** do texto da barra e dos painéis: o padrão (`Noto Sans Mono`) e as fontes instaladas, cada uma escrita nela mesma. Ficam de fora as variantes do Noto para outras escritas e as fontes só de ícones. Os ícones (Lucide) não mudam                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | usa a fonte (`←/→` no tamanho: ±1 px)                                                                          |
@@ -782,13 +782,13 @@ Enquanto está bloqueada nada aparece, porque a tela de bloqueio é opaca. Sem e
 opção, a transição esmaece pra preto.
 
 **Antes de confiar nela, teste a sua senha na pré-visualização:**
-`qs ipc call lock preview` abre a mesma tela numa janela comum, **sem bloquear**:
+`qs -c legshell ipc call lock preview` abre a mesma tela numa janela comum, **sem bloquear**:
 a senha é conferida de verdade (dá "Senha correta" no OSD) e `Esc` fecha.
 
 O menu de sessão (Bloquear, Suspender) usa a mesma tela, e o **bloqueio por
 falta de uso** também (Sistema → Hardware → Energia → Sem uso; padrão: bloqueia em 10 min e
 apaga as telas em 15 min). Esse passa pelo `hypridle`: `loginctl lock-session` →
-o `lock_cmd` dele → `qs ipc call lock lock`; então qualquer programa que bloqueie
+o `lock_cmd` dele → `qs -c legshell ipc call lock lock`; então qualquer programa que bloqueie
 "pelo systemd" também abre esta tela. Antes de suspender, ele espera a tela de
 bloqueio aparecer (`inhibit_sleep = 3`). Vídeo tocando no navegador (e outros apps
 que pedem "não apagar a tela") seguram o bloqueio e o desligamento das telas. Se a shell recarregar
@@ -798,7 +798,7 @@ ou reiniciar com a tela bloqueada, ela volta bloqueada (o arquivo
 > **Se a shell travar com a tela bloqueada**, o Hyprland mostra uma tela de erro
 > e mantém tudo bloqueado. Com `misc.allow_session_lock_restore = true` no
 > Hyprland, basta ir pra um terminal (`Ctrl+Alt+F3`), entrar e rodar
-> `systemctl --user restart quickshell`: a shell volta e reassume o bloqueio.
+> `systemctl --user restart legshell`: a shell volta e reassume o bloqueio.
 
 ### Senha de administrador (polkit)
 
@@ -870,7 +870,7 @@ telas **congelam** (menus e tooltips abertos saem no print) e escurecem:
 
 Ao soltar, a imagem abre no **swash** (pra anotar e salvar/copiar de lá). Com
 `Shift` segurado, ela só vai pra área de transferência. No Hyprland:
-`hl.bind("Print", hl.dsp.exec_cmd("qs ipc call screenshot region"))`.
+`hl.bind("Print", hl.dsp.exec_cmd("qs -c legshell ipc call screenshot region"))`.
 
 ### Wallpaper
 
@@ -882,9 +882,9 @@ cortada pra preencher a tela e decodificada no tamanho do monitor. Trocar faz um
 A imagem é a **mesma** que o tema dinâmico usa (fica no `theme.json`), então
 wallpaper e cores nunca ficam desencontrados:
 
-- `qs ipc call wallpaper set <caminho>`: troca **só** a imagem. Se a fonte das
+- `qs -c legshell ipc call wallpaper set <caminho>`: troca **só** a imagem. Se a fonte das
   cores for o wallpaper, as cores acompanham; se for uma paleta, a paleta fica.
-- `qs ipc call theme setSource wallpaper`: passa as cores pra imagem atual.
+- `qs -c legshell ipc call theme setSource wallpaper`: passa as cores pra imagem atual.
 
 Sem imagem nenhuma, o fundo fica na cor `surface` do tema. Se a shell reiniciar
 (ou cair), o fundo some por ~1 s até ela voltar.
@@ -901,7 +901,7 @@ As cores vêm de **uma de duas fontes**, e dá pra trocar a qualquer hora:
   continua valendo.
 
 Por cima de qualquer uma das duas, dá pra **forçar uma cor específica** à mão
-(`qs ipc call theme setColor primary "#ff5555"`).
+(`qs -c legshell ipc call theme setColor primary "#ff5555"`).
 
 Tudo muda **ao vivo** e fica salvo em
 `~/.local/state/quickshell/by-shell/<hash>/theme.json`, que também pode ser
@@ -935,7 +935,11 @@ do tema. Os modelos ficam em `theme/AppTemplates.js`.
 
 ## 7. Comandos de IPC (pra atalhos)
 
-Formato: `qs ipc call <alvo> <função> [valores]`. A lista completa, direto da
+Com a LegShell, sempre com `-c legshell` (a config dela não é a "default" do
+Quickshell): `qs -c legshell ipc call <alvo> <função>`. Para ver tudo o que existe:
+`qs -c legshell ipc show`.
+
+Formato: `qs -c legshell ipc call <alvo> <função> [valores]`. A lista completa, direto da
 shell que está rodando: `qs ipc show`.
 
 **Padrão** (vale pra todos os alvos):

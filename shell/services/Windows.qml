@@ -99,7 +99,7 @@ Singleton {
         }
     }
 
-    // qs ipc call windows next | previous | confirm | close
+    // qs -c legshell ipc call windows next | previous | confirm | close
     IpcHandler {
         target: "windows"
 

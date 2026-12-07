@@ -10,7 +10,7 @@ import qs.config
 //
 // Hyprland doesn't report lock changes, but it can run a command when the key
 // is pressed without taking it from the apps (binds.lua: Caps_Lock / Num_Lock
-// with non_consuming → `qs ipc call keyboard refresh`). So the LEDs are read
+// with non_consuming → `qs -c legshell ipc call keyboard refresh`). So the LEDs are read
 // right after a press, plus every 2 s just in case (another keyboard, a
 // missing bind). Reading them every 150 ms instead cost ~14 wakeups/s.
 // The login screen has no such binds: it keeps the fast reading.
@@ -39,7 +39,7 @@ Singleton {
     }
 
     // Safety net, every 2 s on the shell's clock tick (the keys themselves are
-    // read right away: binds.lua → qs ipc call keyboard refresh)
+    // read right away: binds.lua → qs -c legshell ipc call keyboard refresh)
     Connections {
         target: Time
         enabled: !Preferences.greeter && root.ledPrefix !== ""
@@ -68,7 +68,7 @@ Singleton {
         }
     }
 
-    // qs ipc call keyboard refresh   (bound to Caps_Lock / Num_Lock in binds.lua)
+    // qs -c legshell ipc call keyboard refresh   (bound to Caps_Lock / Num_Lock in binds.lua)
     IpcHandler {
         target: "keyboard"
 
