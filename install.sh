@@ -294,7 +294,7 @@ user_files() {
 step "Hyprland ($MODE)"
 if [ "$MODE" = full ]; then
     if is_link_to "$HYPR/hyprland.lua" "$REPO/hypr/hyprland.lua"; then
-        ok "~/.config/hypr/hyprland.lua → already LegShell's"
+        ok "$HOME/.config/hypr/hyprland.lua → already LegShell's"
     else
         if [ -d "$HYPR" ] && [ -n "$(ls -A "$HYPR" 2>/dev/null)" ]; then
             backup="$HYPR.bak-$TS"
