@@ -1,4 +1,7 @@
--- LegShell general settings.
+-- Your general settings, starting from LegShell's. (The lock screen's own
+-- settings are in legshell/shell.lua.)
+-- Some of these settings come from CachyOS's Hyprland config (cachyos-hypr-noctalia,
+-- GPL-1.0-only as declared by its package): see THIRD-PARTY.md.
 
 hl.config({
     ecosystem = {
@@ -13,11 +16,6 @@ hl.config({
         enable_swallow = true,
         swallow_regex = "(kitty|ghostty|[Kk]onsole|Alacritty|gnome-terminal|xfce[0-9]?-terminal)",
         vrr = 1,
-        -- Keep drawing the desktop under the lock screen, so the Quickshell lock
-        -- can fade in over it and fade out revealing it. (While locked, the lock
-        -- screen is opaque: nothing behind it shows.)
-        session_lock_xray = true,
-        allow_session_lock_restore = true
     },
     render = {
         direct_scanout = 2,

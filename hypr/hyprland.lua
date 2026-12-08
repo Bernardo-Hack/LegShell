@@ -1,11 +1,14 @@
 -- LegShell — Hyprland config (Lua). ~/.config/hypr/hyprland.lua is a link to
 -- this file (install.sh). It loads, in this order:
---   user/variables     your apps, monitors and colors (the defaults use them)
---   legshell/*         LegShell's defaults: updated with LegShell, don't edit
---                      them — override in user/ instead
---   user/*             yours, created once by the installer from the models in
---                      the repo's hypr/user/ and never overwritten. They load
---                      last, so they can change anything set before them.
+--   user/variables     your apps, monitors and colors (your other files use them)
+--   legshell/shell     what the shell needs: its keys, the launcher submap, the
+--                      lock screen's settings, the blur behind its panels.
+--                      Updated with LegShell: don't edit it — override in user/
+--   legshell/autostart the session environment for systemd
+--   user/*             yours: monitors, input, look, animations, rules, binds...
+--                      Created once by the installer from the models in the
+--                      repo's hypr/user/ (LegShell's look and binds) and never
+--                      overwritten. They load last, so they can change anything.
 -- A user/ file that doesn't exist is just skipped.
 
 local function mine(name)
@@ -16,9 +19,9 @@ local function mine(name)
 end
 
 mine("variables")
-for _, name in ipairs({ "variables", "animations", "decorations", "misc", "rules", "binds", "shell", "autostart" }) do
-    require("legshell." .. name)
-end
-for _, name in ipairs({ "monitors", "inputs", "layouts", "workspaces", "rules", "binds", "autostart", "overrides" }) do
+require("legshell.shell")
+require("legshell.autostart")
+for _, name in ipairs({ "monitors", "inputs", "layouts", "workspaces", "animations", "decorations",
+                        "misc", "rules", "binds", "autostart", "overrides" }) do
     mine(name)
 end

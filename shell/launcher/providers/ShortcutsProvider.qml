@@ -20,15 +20,6 @@ Provider {
     readonly property string hyprDir: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/hypr"
 
     FileView {
-        id: bindsFile
-        path: root.hyprDir + "/legshell/binds.lua"
-        blockLoading: true
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: root.reparse()
-    }
-    FileView {
         id: shellBindsFile
         path: root.hyprDir + "/legshell/shell.lua"
         blockLoading: true
@@ -55,23 +46,14 @@ Provider {
         onFileChanged: reload()
         onLoaded: root.reparse()
     }
-    FileView {
-        id: varsFile
-        path: root.hyprDir + "/legshell/variables.lua"
-        blockLoading: true
-        watchChanges: true
-        printErrors: false
-        onFileChanged: reload()
-        onLoaded: root.reparse()
-    }
 
     property var binds: []
     Component.onCompleted: reparse()
     function reparse() {
-        const text = bindsFile.text();
+        const text = shellBindsFile.text();
         if (!text) return;
         try {
-            binds = Binds.parse([text, shellBindsFile.text(), userBindsFile.text()].join("\n"), userVarsFile.text() + "\n" + varsFile.text())
+            binds = Binds.parse([text, userBindsFile.text()].join("\n"), userVarsFile.text())
                 .map(b => Object.assign(b, { hay: normalize([b.keys, b.action, b.group, b.section].join(" ")) }));
         } catch (e) {
             console.warn("Atalhos: couldn't read binds.lua:", e);

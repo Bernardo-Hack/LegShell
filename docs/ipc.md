@@ -1,0 +1,86 @@
+# IPC commands
+
+Everything the shell does can be called from a bind or a terminal.
+
+With LegShell, always with `-c legshell` (its config isn't Quickshell's
+"default" one). Format: `qs -c legshell ipc call <target> <function> [values]`.
+The full list, straight from the running shell: `qs -c legshell ipc show`.
+
+**Conventions** (apply to every target):
+
+- panels: `toggle` / `open` / `close`;
+- a target with **one** main value: `set` / `get` (and `up` / `down`, `toggle<Name>`);
+- a target with **several** settings: `set<Name>` / `toggle<Name>` / `reset<Name>` / `list<Name>` / `get`;
+- functions that take a value answer `ok` or say what is wrong.
+
+| Target | Function | Does |
+|---|---|---|
+| `launcher` | `toggle` / `open` / `close` | opens/closes the launcher (opens on All; closes from any section). `Super+Space` calls `toggle` |
+| | `toggleSection <section>` | opens on a section; if already open **on it**, closes (it is what the tab keys call) |
+| | `openSection <section>` | only opens on a section. Sections: `all`, `apps`, `clipboard`, `emoji`, `notifications`, `hardware`, `settings`, `media` (`clipboard`/`emoji` open the Paste tab, `hardware`/`settings` the System tab, each on its own part) |
+| `clipboard` | `remove <id>` | deletes an item from the history (the id comes from `list`) |
+| | `clear` | deletes **the whole** history (`cliphist wipe`, no undo) |
+| | `list` | `id` and preview of each item, newest to oldest |
+| `notifications` | `toggleDnd` | turns Do not disturb on/off |
+| | `clear` | clears the history |
+| `session` | `toggle` / `open` / `close` | session menu |
+| `lock` | `lock` | locks the screen (`Super+L`). There is no "unlock": only the password unlocks |
+| | `preview` / `closePreview` | the lock screen in a regular window, without locking (the password is checked) |
+| | `get` | `locked` / `preview` / `unlocked` |
+| `windows` | `next` / `previous` | opens the window switcher / moves through it (`Super+Tab` / `Super+Shift+Tab`) |
+| | `confirm` / `close` | goes to the selected window / closes without switching |
+| `screenshot` | `region` | screenshot: pick region / window / screen (the `Print` key) |
+| | `screen` | screenshot of the focused screen, directly (opens in swash) |
+| | `cancel` | closes the screenshot selection |
+| `wallpaper` | `set <path>` | changes the image (absolute or `~/...`); the color source doesn't change |
+| | `get` | current path |
+| `theme` | `setSource palette` / `wallpaper` | where the colors come from |
+| | `setPalette "<name>"` | uses a palette from `theme/palettes/` (and the source becomes palette) |
+| | `listPalettes` | lists the palettes |
+| | `setMode dark` / `light`, `toggleMode` | dark / light / toggle |
+| | `setScheme <style>` | matugen style: `tonal-spot` (default), `content`, `vibrant`, `expressive`, `fidelity`, `fruit-salad`, `monochrome`, `neutral`, `rainbow` |
+| | `setColor <color> "#rrggbb"` | forces a color by hand, on top of the source |
+| | `resetColor <color>` / `resetColors` | removes one / all forced colors |
+| | `regenerate` | runs matugen again (e.g. the image changed but kept its name) |
+| | `get` | config, errors and the colors in use (JSON) |
+| `preferences` | `setLanguage pt` / `en` | language |
+| | `setRadius <0-24>` | rounded corners, in px |
+| | `setTransparency <0-70>` | transparency of the bar and the panels, in % |
+| | `setFont "<name>"` / `resetFont` | font of the bar and the panels / back to the default (`Noto Sans Mono`) |
+| | `listFonts` | offered fonts (`*` is the one in use) |
+| | `setFontSize <10-16>` | text size, in px (small and large follow, ±2) |
+| | `setWallpaperDir <folder>` | folder the Wallpaper page lists |
+| | `setPosition <panel> <place>` | `bar` top/bottom · `notifications` top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, custom · `osd` top/center/bottom/custom · `launcher` center/top/custom (`custom` = the saved place) |
+| | `setCustomPosition <panel> <x> <y>` | `notifications`/`osd`/`launcher` with the top-left corner at x, y (px on the monitor) |
+| | `setLauncherSize <width> <height>` | the launcher's fixed size in px (`0 0` = the default, which follows the text size) |
+| | `setLauncherList <25-75>` | how much of the launcher's width goes to the list, in % (the preview gets the rest; default 40) |
+| | `setBarShown` / `setBarPosition` / `setBarWidget` / `moveBarWidget` / `resetBarLayout` | the bar per monitor (see [Settings → Bar](usage.md#system--settings-superz)) |
+| | `get` | current preferences |
+| `volume` | `set <0-100>` | volume of the output in use |
+| | `up` / `down` | ±5% (for the volume keys) |
+| | `toggleMute` | mute/unmute |
+| | `get` | volume and device |
+| `mic` | `set` / `up` / `down` / `toggleMute` / `get` | the same, for the microphone in use |
+| `audio` | `listOutputs` / `listInputs` | devices (`*` is the one in use), with the id |
+| | `setOutput "<name or id>"` / `setInput ...` | changes the device in use (part of the name is enough: `echo`) |
+| | `get` | output and input in use, with volume |
+| `media` | `toggle` / `play` / `pause` | play/pause the current player (the one playing, otherwise the last one that played) |
+| | `next` / `previous` | next / previous |
+| | `listPlayers` / `get` | open players (`*` is the current one) / what is playing |
+| `keyboard` | `refresh` | reads the Caps/Num Lock LEDs now (bound to the keys in `shell.lua`) |
+| `placement` | `edit notifications` / `edit osd` / `edit launcher` | opens the position (and size, for the launcher) editor for that panel |
+| | `cancel` | closes the editor without saving |
+| `powerprofile` | `set power-saver` / `balanced` / `performance` | power profile |
+| | `up` / `down` | next / previous profile (stops at the ends) |
+| | `get` | current profile (and whether performance is being reduced) |
+| `idle` | `setLock <min>` / `setScreenOff <min>` / `setSuspend <min>` | idle time until locking / turning the screens off / suspending (`0` = never) |
+| | `toggleKeepAwake` | turns "Keep awake" on/off |
+| | `get` | the times and whether it is keeping awake |
+| `brightness` | `set <0-100>` | brightness of all monitors |
+| | `up` / `down` | ±10% on all, with OSD (for the brightness keys) |
+| | `get` | each monitor's brightness |
+| `nightlight` | `setMode on` / `off` / `auto` | on / off / automatic (by schedule) |
+| | `toggle` | turns on if off, off if on (for a bind) |
+| | `setTemperature <2500-6000>` | temperature, in K |
+| | `get` | mode, whether it is active, temperature and schedule |
+| `appthemes` | `apply` | rewrites the other apps' color files now |

@@ -25,7 +25,7 @@ Singleton {
 
     Process {
         id: cava
-        running: root.wanted   // (cava is a required package: README §1)
+        running: root.wanted   // (cava is a required package: docs/install.md §1)
         command: ["cava", "-p", Quickshell.shellPath("assets/cava.conf")]
         stdout: SplitParser {
             onRead: line => {

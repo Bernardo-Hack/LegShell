@@ -1,0 +1,67 @@
+# Changelog
+
+Versions follow [semantic versioning](https://semver.org): while LegShell is
+0.x, a minor version (0.2, 0.3…) may change settings, binds or file locations;
+`update.sh` and the notes here say what to do.
+
+## Unreleased
+
+## 0.1.0 — 2026-12-08
+
+The first tagged version: a complete replacement for Noctalia on Hyprland with a
+Lua config.
+
+### Shell
+
+- **Bar**, one per monitor, each with its own widgets, order and position (top
+  or bottom), edited in Settings → Bar or over IPC: system stats, workspaces,
+  active window, date with calendar, clock with timer and stopwatch, privacy
+  indicator, media player, tray with menus in the shell's style, keep awake,
+  notifications, network, volume, power. Floating tooltips on every item.
+- **Launcher** with tabs and one search over every section (`Super+Space`
+  opens it on All and closes it from any tab): apps, clipboard
+  (with pinned items), emojis, media players and per-app volume,
+  notifications (grouped by time or app), hardware (audio, brightness, night
+  light, network, Bluetooth, power profiles, idle), settings, Hyprland
+  shortcuts (`?`), files (`/`), quick commands (`>`) and a calculator with unit
+  conversions.
+- **Notifications** with popups, history and Do not disturb; **OSD** for
+  volume, microphone, Caps/Num Lock and media.
+- **Window switcher** in a circle around the cursor (`Super+Tab`).
+- **Session menu**, **lock screen** (`ext-session-lock`, PAM) and a **login
+  screen** for greetd with the same look.
+- **Screenshots** (region, window or screen) opening in swash.
+- **Polkit** password dialog.
+- **Wallpaper** and **theme**: palettes or colors from the wallpaper (matugen),
+  light/dark/automatic, forced colors; the theme is written to GTK, Qt, KDE,
+  kitty, alacritty and btop.
+- Settings for corners, transparency, font, text size, panel positions and
+  sizes, weather city, terminal, language (Portuguese and English) and the
+  computer's date and time.
+- IPC for everything (`qs -c legshell ipc call …`).
+
+### Hyprland config
+
+- `hypr/legshell/` holds only what the shell needs (`shell.lua`: its keys, the
+  launcher submap, the lock screen settings, the blur and the screenshot
+  editor's rule; `autostart.lua`). The look, animations, window rules and the
+  window/workspace/app binds are models in `hypr/user/`, copied once into
+  `~/.config/hypr/user/` and yours from then on.
+- Installs from before this version: `update.sh` adds LegShell's binds and
+  rules to the top of your `user/binds.lua` and `user/rules.lua`, its default
+  values to the end of `user/variables.lua`, and copies the new
+  `user/animations.lua`, `decorations.lua` and `misc.lua` (your files as they
+  were: `~/.local/state/legshell/user-before-<date>/`). The result loads the
+  same settings as before.
+
+### Install
+
+- `install.sh` with two modes: **full** (LegShell's Hyprland config, your old
+  one backed up) or **`--integrate`** (keeps your `hyprland.lua` and adds only
+  what the shell needs). Installs packages from `packages.txt`, the services
+  and, optionally, the login screen; checks the config with Hyprland before
+  applying it.
+- `update.sh` (fast-forward pull + install again) and `uninstall.sh` (restores
+  your Hyprland config and services).
+- `tools/migrate-old-layout.sh` for setups from before the installer.
+- `tools/check.sh` for static checks before committing.

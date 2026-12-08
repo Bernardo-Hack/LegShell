@@ -473,6 +473,9 @@ Singleton {
         // --- Bar ---
         "Sem conexão": "No connection",
         "Microfone": "Microphone",
-        "Volume": "Volume"
+        "Volume": "Volume",
+        "Launcher": "Launcher",
+        "Monitor": "Monitor",
+        "lidos dos binds do Hyprland (legshell/ e user/)": "read from the Hyprland binds (legshell/ and user/)"
     })
 }

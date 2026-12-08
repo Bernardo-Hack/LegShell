@@ -1,5 +1,5 @@
 # LegShell packages (Arch and derivatives). install.sh reads this file; the
-# README (section 1) explains each one.
+# docs/install.md (section 1) explains each one.
 #
 #   <package>        # what for
 #

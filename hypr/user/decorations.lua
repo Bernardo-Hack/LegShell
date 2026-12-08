@@ -1,5 +1,7 @@
--- LegShell look: gaps, borders, rounding, opacity, blur, shadow, glow.
--- Colors from variables (BORDER_ACTIVE, BORDER_INACTIVE, GLOW_COLOR).
+-- Your look, starting from LegShell's: gaps, borders, rounding, opacity, blur,
+-- shadow, glow. Colors from user/variables.lua (BORDER_ACTIVE, BORDER_INACTIVE,
+-- GLOW_COLOR). decoration.blur is also how strong the blur behind the shell's
+-- see-through panels is.
 
 hl.config({
     general = {

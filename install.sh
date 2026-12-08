@@ -226,6 +226,39 @@ current_monitors() {
         }'
 }
 
+# Older installs: the look, the window/workspace/app binds and the window rules
+# used to be LegShell's (hypr/legshell/*.lua), with user/ only adding to them.
+# Now they are yours, in user/. Your binds.lua and rules.lua get LegShell's
+# part in front (it used to load first) and variables.lua gets its values for
+# what you didn't set; user_files then copies the new files (animations,
+# decorations, misc). Runs once: afterwards user/decorations.lua exists.
+adopt_defaults() {
+    local u="$HYPR/user" bak f tmp
+    [ -d "$u" ] && [ ! -e "$u/decorations.lua" ] || return 0
+    [ -e "$u/binds.lua" ] || [ -e "$u/rules.lua" ] || [ -e "$u/variables.lua" ] || return 0
+    bak="$STATE/user-before-$TS"
+    info "your user/ files are from before LegShell's look, binds and rules moved there: adding them"
+    run mkdir -p "$bak"
+    for f in binds rules variables; do
+        [ -e "$u/$f.lua" ] || continue            # missing: user_files copies the model
+        run cp -a "$u/$f.lua" "$bak/$f.lua"
+        if [ "$DRY" = 1 ]; then continue; fi
+        tmp="$(mktemp)"
+        if [ "$f" = variables ]; then
+            { cat "$u/$f.lua"; printf '\n-- LegShell'"'"'s values for what is not set above (added by install.sh)\n'
+              sed -n 's/^\([A-Z][A-Z0-9_]*\)[[:space:]]*=[[:space:]]*\(.*\)$/\1 = \1 or \2/p' "$REPO/hypr/user/$f.lua"
+            } > "$tmp"
+        else
+            { cat "$REPO/hypr/user/$f.lua"; echo
+              awk 'started || !/^(--|[[:space:]]*$)/ { started = 1; print }' "$u/$f.lua"
+            } > "$tmp"
+        fi
+        cat "$tmp" > "$u/$f.lua"; rm -f "$tmp"
+        ok "user/$f.lua: + LegShell's $( [ "$f" = variables ] && echo "default values" || echo "$f" )"
+    done
+    info "${D}your files as they were: ${bak/#$HOME/\~}$N"
+}
+
 # Your files in user/: copied from the models once, never overwritten
 user_files() {
     local f name dst monitors layout variant
@@ -278,6 +311,7 @@ if [ "$MODE" = full ]; then
         link "$REPO/hypr/hyprland.lua" "$HYPR/hyprland.lua"
     fi
     link "$REPO/hypr/legshell" "$HYPR/legshell"
+    adopt_defaults
     user_files
 else
     [ -f "$HYPR/hyprland.lua" ] && [ ! -L "$HYPR/hyprland.lua" ] \
@@ -432,7 +466,7 @@ fi
 
 step "Done"
 info "Logs: journalctl --user -u legshell -f      Settings: Super+Z      Keys: Super+Space, then ?"
-info "Other apps' colors (GTK, Qt, kitty…): README, \"Cores dos outros apps\""
+info "Other apps' colors (GTK, Qt, kitty…): docs/usage.md, \"Other apps' colors\""
 in_session || info "Log in through \"Hyprland (uwsm-managed)\": the shell starts with it"
 [ "$DRY" = 1 ] && warn "dry run: nothing was changed"
 exit 0

@@ -133,7 +133,8 @@ const QS_ACTIONS = {
     "volume toggleMute": "Mudo", "mic toggleMute": "Mudo do microfone", "media toggle": "Tocar / pausar",
     "media next": "Próxima música", "media previous": "Música anterior",
     "brightness up": "Aumentar o brilho", "brightness down": "Diminuir o brilho",
-    "keyboard refresh": "Ler Caps/Num Lock (para o aviso da shell)"
+    "keyboard refresh": "Ler Caps/Num Lock (para o aviso da shell)",
+    "launcher toggle": "Launcher: Todos (aberto: fecha)"
 };
 const SECTIONS = {
     all: "Todos", apps: "Apps", clipboard: "Colar (clipboard)", emoji: "Colar (emojis)", notifications: "Notificações",

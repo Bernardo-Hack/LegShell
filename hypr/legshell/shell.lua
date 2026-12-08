@@ -1,8 +1,10 @@
--- What the shell itself needs from Hyprland: its keys (launcher, its tabs and
+-- Everything the shell needs from Hyprland: its keys (launcher, its tabs and
 -- the "qs-launcher" submap, window switcher, print, lock, session menu,
--- volume/media/brightness, Caps/Num Lock) and the blur behind its panels.
--- Loaded by the full config (hyprland.lua) AND by an existing config that only
--- integrates LegShell (legshell/integrate.lua): keep it free of everything else.
+-- volume/media/brightness, Caps/Num Lock), the lock screen's settings, the blur
+-- behind its panels and the screenshot editor's rule. Loaded by the full config
+-- (hyprland.lua) AND by an existing config that only integrates LegShell
+-- (legshell/integrate.lua): keep it free of everything else — the look, the
+-- other binds and rules are the user's (user/*.lua).
 -- The launcher's "Atalhos" section lists this file too (keep the "-- comment"
 -- above each group).
 
@@ -25,12 +27,14 @@ hl.bind("Print", hl.dsp.exec_cmd(qsCall .. "screenshot region"))
 hl.bind(mainMod .. " + L",       hl.dsp.exec_cmd(qsCall .. "lock lock"))
 hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd(qsCall .. "session toggle"))
 
--- LegShell launcher: one key per tab. Opens the launcher on that tab; with it
--- open, switches to the tab — or closes it if it's already there. Also bound
--- inside the "qs-launcher" submap (below). The launcher shows these same keys
--- on its tabs (Provider "shortcut" in shell/launcher/providers): keep both equal.
+-- LegShell launcher: Super+Space opens it on the All tab and, with it open,
+-- closes it from any tab. The other keys are one per tab: they open the
+-- launcher on that tab; with it open, switch to the tab — or close it if it's
+-- already there. All of them are also bound inside the "qs-launcher" submap
+-- (below). The launcher shows these same keys on its tabs (Provider "shortcut"
+-- in shell/launcher/providers): keep both equal.
+local launcherToggle = qsCall .. "launcher toggle"
 local launcherTabs = {
-    { launcherBind,           "all" },
     { mainMod .. " + D",      "apps" },
     { mainMod .. " + V",      "clipboard" },
     { mainMod .. " + period", "emoji" },
@@ -39,6 +43,7 @@ local launcherTabs = {
     { mainMod .. " + Z",      "settings" },
     { mainMod .. " + A",      "media" },
 }
+hl.bind(launcherBind, hl.dsp.exec_cmd(launcherToggle))
 for _, tab in ipairs(launcherTabs) do
     hl.bind(tab[1], hl.dsp.exec_cmd(qsCall .. "launcher toggleSection " .. tab[2]))
 end
@@ -50,6 +55,7 @@ end
 -- Super+Esc = emergency exit, if the shell hangs with the launcher open.
 hl.define_submap("qs-launcher", function()
     hl.bind(mainMod .. " + Escape", hl.dsp.submap("reset"))
+    hl.bind(launcherBind, hl.dsp.exec_cmd(launcherToggle))
     for _, tab in ipairs(launcherTabs) do
         hl.bind(tab[1], hl.dsp.exec_cmd(qsCall .. "launcher toggleSection " .. tab[2]))
     end
@@ -93,3 +99,17 @@ hl.layer_rule({
     blur = true,
     blur_popups = true,
 })
+
+-- The lock screen: Hyprland keeps drawing the desktop under it, so it fades in
+-- over the desktop and out revealing it (while locked it is opaque: nothing
+-- behind it shows). And if the shell crashes while locked, restarting it from a
+-- TTY (systemctl --user restart legshell) takes the lock over again.
+hl.config({
+    misc = {
+        session_lock_xray = true,
+        allow_session_lock_restore = true,
+    },
+})
+
+-- The screenshot editor (Print → edit) floats
+hl.window_rule({ match = { class = "^(.*swash)$", title = "^(Swash)$" }, min_size = { "max(monitor_w, monitor_h)*0.35", "min(monitor_w, monitor_h)*0.35" }, float = true })

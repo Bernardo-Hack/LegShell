@@ -169,7 +169,7 @@ Singleton {
             return;
         }
         matugen.key = wallpaperKey;
-        // (matugen is a required package: README §1)
+        // (matugen is a required package: docs/install.md §1)
         matugen.command = ["matugen", "image", settings.wallpaper,
             "--json", "hex", "--dry-run",
             "-t", settings.scheme,

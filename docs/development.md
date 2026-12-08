@@ -1,0 +1,127 @@
+# Working on LegShell
+
+How the code is organized and the conventions to follow. Inside the bar and the
+launcher: [bar.md](bar.md) and [launcher.md](launcher.md).
+
+## Repository layout
+
+```
+legshell/                   cloned to ~/.local/share/legshell
+  install.sh  update.sh  uninstall.sh  packages.txt
+  shell/                    the shell (QML)       → linked at ~/.config/quickshell/legshell
+  hypr/
+    hyprland.lua            config entry point    → linked at ~/.config/hypr/hyprland.lua
+    legshell/               what the shell needs  → linked at ~/.config/hypr/legshell
+      shell.lua             its keys, launcher submap, lock screen settings, blur
+      autostart.lua         the session environment for systemd
+      integrate.lua         both, for those who keep their own config
+    user/*.lua              models: copied ONCE to ~/.config/hypr/user (yours):
+                            LegShell's look, animations, rules and binds
+  greeter/                  login screen (greetd): install.sh, update.sh
+  systemd/                  legshell.service (qs -c legshell), cliphist-images.service
+  docs/                     how the code works: bar.md, launcher.md
+  tools/                    migrate-old-layout.sh, gen-lucide-icons.py
+```
+
+
+The Hyprland config loads `user/variables.lua`, then `legshell/shell.lua` and
+`legshell/autostart.lua`, and finally the rest of your `user/*` (which can change
+anything). Only what the shell can't work without lives in `legshell/` and
+is updated along with LegShell: don't edit it, override it in `user/`.
+Everything else — the look, animations, window rules, the window/workspace/app
+binds — starts as LegShell's models in `hypr/user/` and then belongs to the user:
+updates never change it. A `user/` file that doesn't exist is skipped.
+
+Keep it that way: a new Hyprland setting the shell depends on goes into
+`legshell/shell.lua` (so `--integrate` installs get it too); anything that is a
+matter of taste goes into the `hypr/user/` models.
+
+## Checking your changes
+
+```sh
+tools/check.sh
+```
+
+Runs without touching the running shell: shell scripts and Lua files parse,
+Hyprland accepts the config (`Hyprland --verify-config`, on the repo's defaults
+and `user/` templates), JSON files are valid, every QML file imports the modules
+of the types and singletons it uses, every `I18n.t("...")` text has an English
+entry, and the launcher's Shortcuts parser understands the binds files.
+`--qmllint` also runs `qmllint` (informational: it doesn't know Quickshell's
+types). Run it before every commit.
+
+After changing the shell's code, the login screen needs
+`greeter/update.sh` to get the changes.
+
+## Conventions
+
+**Animations:** they use the **same speed curve as Hyprland's windows**. The
+theme asks Hyprland (`hyprctl animations -j`) which bezier curve the `global`
+animation uses and applies it to every shell animation (it is the same curve:
+QML's `Easing.BezierSpline` uses the same two control points). Change the curve
+(in `user/animations.lua`) and the shell
+follows when Hyprland reloads. `spring` curves have no exact equivalent: the
+bezier one applies. The log says which one is in use
+(`journalctl --user -u legshell | grep "animation curve"`). For new code:
+`Anim` / `ColorAnim` (in `components/`) instead of `NumberAnimation` /
+`ColorAnimation`.
+
+**Opening and closing panels** (launcher, session menu, window switcher, OSD,
+polkit, menus): they all **open** the same way, through
+`components/PanelEnter.qml` (they appear growing from 97% while fading in). The
+values are in `Theme.anim` (`theme/Theme.qml`): `enterScale` and `enter`
+(duration); menus use `fast`. To **close**, the window simply goes away and
+**Hyprland** fades the layer (with the blur along), at the speed of `global`
+in `animations.lua` (3 = 300 ms). The shell reads that speed in
+`Theme.anim.exit`, used where it has to draw the exit itself: a notification
+leaving while others stay on screen.
+
+**Reusable parts** (in new code, use these instead of repeating):
+
+- Folders: `components/` only has parts used by **more than one** part of the
+  shell (bar, launcher, panels). Those only the bar uses are in `bar/`:
+  `bar/parts/` (`BarItem`, `Capsule`, `BarTip`, `MarqueeText`) and `bar/popups/`
+  (`BarPopup`, `CalendarPopup`, `ClockPopup`); the widgets in `bar/widgets/`.
+  A new subfolder becomes a module (`qs.bar.parts`) and only works once
+  imported (`import qs.bar.parts`) in some file.
+- `components/AnchoredPopup.qml`: a card attached to an item (anchor, click
+  outside closes, entry animation, keys). Built on it: `bar/popups/BarPopup.qml`
+  (the bar's panels: calendar, clock — the card animates its size) and
+  `PopupMenu` (menus).
+- `bar/parts/Capsule.qml` with `clickable: true` + `onClicked`: a bar capsule
+  that changes color on hover. `bar/parts/BarTip.qml`: a bar item's floating
+  tooltip (the state lives in `services/Tooltip.qml`).
+- `config/JsonStore.qml`: a JSON state/config file (saves once per change,
+  ignores its own write, creates the file the 1st time).
+- `config/TimeUtil.js`: `pad2`, `formatMinutes`, `stepMinutes`, `inRange`,
+  `utcOffset`, `duration`, `capitalize`.
+- `Time.date` (changes every second, only for what shows seconds), `Time.minute`
+  and `Time.minutes` (minutes since midnight) for hh:mm, dates, "X min ago" and
+  schedules — and for periodic reads, `Connections { target: Time }` instead of
+  a `Timer` of your own.
+- `Screens.focused`: the focused monitor. `Theme.panels`: panel sizes and
+  margins that the position editor also uses.
+- Launcher page: each row type is a file in `launcher/rows/` (`RowHeader` =
+  icon + title, `LevelControl` = slider + %), registered at the end of
+  `launcher/PagePreview.qml`.
+
+**Translations:** the Portuguese text is the key itself (`I18n.t("Desligada")`),
+and the English is in `config/I18n.qml`. A text missing from the dictionary
+only shows in Portuguese. A new language = an entry in `languages` + a
+dictionary like the `en` one.
+
+## Updating the Lucide icons
+
+Instructions at the top of `tools/gen-lucide-icons.py` (downloads the
+`lucide-static` package with `npm pack`, copies the font and regenerates
+`theme/Icons.qml`).
+
+## Releasing a version
+
+1. Move the "Unreleased" notes in [CHANGELOG.md](../CHANGELOG.md) under a new
+   version heading (`## 0.2.0 — YYYY-MM-DD`).
+2. Commit, then tag it: `git tag -a v0.2.0 -m "LegShell 0.2.0"`.
+3. `git push origin main --follow-tags`.
+
+`install.sh` records the version it installed (`git describe --tags`) in
+`~/.local/state/legshell/install.env`.

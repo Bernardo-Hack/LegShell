@@ -117,7 +117,7 @@ Singleton {
     // between (0,0) and (1,1) — exactly what QML's Easing.BezierSpline takes,
     // so it's the same curve. Spring curves have no exact QML equivalent: the
     // bezier is used. Asked again whenever Hyprland reloads its config: change
-    // the curve (hypr/legshell/animations.lua, or yours in user/) and the shell follows.
+    // the curve (~/.config/hypr/user/animations.lua) and the shell follows.
 
     // Used until Hyprland answers, or if it can't (a gentle ease-out)
     readonly property var fallbackMotion: ({ name: "fallback", curve: [0.25, 1, 0.5, 1, 1, 1], duration: 300 })

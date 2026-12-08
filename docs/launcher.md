@@ -28,8 +28,10 @@ launcher/
 **Over IPC:**
 `qs -c legshell ipc call launcher toggle | open | close | toggleSection <key> | openSection <key>`.
 
-- Each tab has a key in `hypr/legshell/shell.lua` (`Super+Space` = All,
-  `Super+D` = Apps, `Super+V` = Paste...), which calls `toggleSection <key>`.
+- `Super+Space` (in `hypr/legshell/shell.lua`) calls `toggle`: closed, it opens
+  the launcher on All; open, it closes it, whatever the tab.
+- Each other tab has a key there too (`Super+D` = Apps, `Super+V` = Paste...),
+  which calls `toggleSection <key>`.
 - `toggleSection` opens the launcher on that section. If it is already open
   **on it**, it closes, which is why one key both opens and closes. `"all"` (or
   an unknown name) is the All tab.
@@ -399,9 +401,9 @@ is the slider with a percentage and an optional mute button.
 
 **Shortcuts** (`Binds.js`)
 - `hyprctl binds` won't do: with the Lua config it only says `exec_cmd #6`,
-  not **what** runs. So the section reads the files (`legshell/binds.lua`,
-  `legshell/shell.lua`, `user/binds.lua`) and understands what they use:
-  - string variables (local or from `variables.lua`, including
+  not **what** runs. So the section reads the files (`legshell/shell.lua`,
+  `user/binds.lua`) and understands what they use:
+  - string variables (local or from `user/variables.lua`, including
     `X = X or "default"`);
   - `..`, `digitCode(n)` and a table with a `for ... ipairs` loop;
   - the `-- comment` above each group, which gives the **group name**, and the

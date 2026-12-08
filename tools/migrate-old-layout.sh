@@ -185,14 +185,15 @@ review="$MIG/review.txt"
 out="$review"; [ "$DRY" = 0 ] || out=/dev/null
 {
     echo "Lines only in your old Hyprland files (~/.config/hypr.bak-$TS/config, also kept in"
-    echo "~/.config/hypr/config): what's yours goes into ~/.config/hypr/user/ (binds.lua, rules.lua,"
-    echo "overrides.lua for look/animations/misc). Lines that only differ in spacing or values show up too."
-    for pair in "binds:binds.lua shell.lua" "windowrules:rules.lua shell.lua" "decorations:decorations.lua" \
-                "animations:animations.lua" "misc:misc.lua"; do
-        name="${pair%%:*}"; files=(); for f in ${pair#*:}; do files+=("$REPO/hypr/legshell/$f"); done
+    echo "~/.config/hypr/config): what's yours goes into the same files in ~/.config/hypr/user/"
+    echo "(binds.lua, rules.lua, decorations.lua, animations.lua, misc.lua), which start as LegShell's."
+    echo "Lines that only differ in spacing or values show up too."
+    for pair in "binds:user/binds.lua legshell/shell.lua" "windowrules:user/rules.lua legshell/shell.lua" \
+                "decorations:user/decorations.lua" "animations:user/animations.lua" "misc:user/misc.lua legshell/shell.lua"; do
+        name="${pair%%:*}"; files=(); for f in ${pair#*:}; do files+=("$REPO/hypr/$f"); done
         lines="$(only_in_old "$OLD_HYPR/$name.lua" "${files[@]}")"
         [ -n "$lines" ] || continue
-        printf '\n===== config/%s.lua (%s line(s); LegShell: legshell/%s)\n%s\n' "$name" "$(printf '%s\n' "$lines" | wc -l)" "${pair#*:}" "$lines"
+        printf '\n===== config/%s.lua (%s line(s); LegShell: %s)\n%s\n' "$name" "$(printf '%s\n' "$lines" | wc -l)" "${pair#*:}" "$lines"
     done
 } > "$out"
 

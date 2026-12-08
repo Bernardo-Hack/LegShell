@@ -7,8 +7,9 @@ import qs.launcher
 import qs.launcher.providers
 
 // Spotlight-style launcher: several sections ("providers") in a single search.
-// Each tab has a key in binds.lua (Super+Space = All, Super+V = Clipboard...):
-// it opens the launcher on that tab, switches to it, or closes if already there.
+// Super+Space (hypr/legshell/shell.lua) calls toggle(): opens on All, or closes
+// from any tab. Each other tab has a key there (Super+V = Clipboard...): it
+// opens the launcher on that tab, switches to it, or closes if already there.
 Singleton {
     id: root
 
@@ -102,7 +103,7 @@ Singleton {
     function toggleSection(key: string) {
         const i = providers.findIndex(p => p.key === key);
         const t = i >= 0 ? tabOf(i) : -1;
-        // "all" (Super+Space) — or anything unknown — is the All tab
+        // "all" — or anything unknown — is the All tab
         const here = open && (t < 0 ? filter === 0
             : filter === t + 1 && (tabs[t].providers.length === 1 || currentProviderIndex === i
                                    || (providers[currentProviderIndex]?.shortcut ?? "") === ""));

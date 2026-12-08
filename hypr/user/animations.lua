@@ -1,6 +1,9 @@
--- LegShell animations (see https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/).
--- The shell follows the "global" one: its bezier and speed are its own animation
--- curve and closing speed (theme/Theme.qml asks Hyprland: hyprctl animations).
+-- Your animations (https://wiki.hypr.land/Configuring/Advanced-and-Cool/Animations/),
+-- starting from LegShell's. The shell follows the "global" one: its bezier and speed are its own animation
+-- curve and closing speed (shell/theme/Theme.qml asks Hyprland: hyprctl animations):
+-- keep a bezier on it.
+-- The curves come from Hyprland's example config (the beziers) and CachyOS's
+-- Hyprland config (overshoot and the springs): see THIRD-PARTY.md.
 
 -- Default beziers
 hl.curve("easeOutQuint",   { type = "bezier", points = { {0.23, 1},    {0.32, 1}    } })

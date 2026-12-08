@@ -55,7 +55,7 @@ Singleton {
     readonly property bool active: settings.mode === "on"
         || (settings.mode === "auto" && inSchedule(now))
 
-    // ===== hyprsunset ===== (a required package: README §1)
+    // ===== hyprsunset ===== (a required package: docs/install.md §1)
     Process {
         id: sunset
         running: root.active
