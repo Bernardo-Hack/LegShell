@@ -20,7 +20,8 @@ legshell/                   cloned to ~/.local/share/legshell
   greeter/                  login screen (greetd): install.sh, update.sh
   systemd/                  legshell.service (qs -c legshell), cliphist-images.service
   docs/                     how the code works: bar.md, launcher.md
-  tools/                    migrate-old-layout.sh, gen-lucide-icons.py
+  tools/                    check.sh, migrate-old-layout.sh, gen-lucide-icons.py,
+                            gen-emoji.py
 ```
 
 
@@ -110,6 +111,13 @@ and the English is in `config/I18n.qml`. A text missing from the dictionary
 only shows in Portuguese. A new language = an entry in `languages` + a
 dictionary like the `en` one.
 
+## Updating the emoji list
+
+`tools/gen-emoji.py` downloads Unicode's latest `emoji-test.txt` and CLDR's
+annotations, then rewrites `shell/assets/emoji.json` and its `LICENSE-emoji`.
+Part of every release (below). A new language for the shell also goes into
+its `LANGS`.
+
 ## Updating the Lucide icons
 
 Instructions at the top of `tools/gen-lucide-icons.py` (downloads the
@@ -118,10 +126,14 @@ Instructions at the top of `tools/gen-lucide-icons.py` (downloads the
 
 ## Releasing a version
 
-1. Move the "Unreleased" notes in [CHANGELOG.md](../CHANGELOG.md) under a new
+1. Run `tools/gen-emoji.py`. If `shell/assets/emoji.json` changed, check that
+   `noto-fonts-emoji` draws the new ones (Emojis tab) and add a CHANGELOG line.
+   Users get the list through `update.sh`'s `git pull`; it is never generated
+   on their machines.
+2. Move the "Unreleased" notes in [CHANGELOG.md](../CHANGELOG.md) under a new
    version heading (`## 0.2.0 — YYYY-MM-DD`).
-2. Commit, then tag it: `git tag -a v0.2.0 -m "LegShell 0.2.0"`.
-3. `git push origin main --follow-tags`.
+3. Commit, then tag it: `git tag -a v0.2.0 -m "LegShell 0.2.0"`.
+4. `git push origin main --follow-tags`.
 
 `install.sh` records the version it installed (`git describe --tags`) in
 `~/.local/state/legshell/install.env`.

@@ -27,10 +27,11 @@ Provider {
         try {
             return JSON.parse(data.text()).map((e, i) => Object.assign({}, e, {
                 index: i,
-                nameKey: root.normalize(e.name),
-                keywordsKey: root.normalize(e.keywords.join(" ")),
-                nameWords: root.normalize(e.name).split(" "),
-                keywordWords: root.normalize(e.keywords.join(" ")).split(" ")
+                keys: Object.keys(e.name).map(lang => {
+                    const name = root.normalize(e.name[lang]);
+                    const keywords = root.normalize((e.keywords[lang] ?? []).join(" "));
+                    return { name, keywords, nameWords: name.split(/[\s:,]+/), keywordWords: keywords.split(" ") };
+                })
             }));
         } catch (err) {
             return [];
@@ -54,27 +55,37 @@ Provider {
     }
 
     function score(e, query: string): int {
-        if (e.nameKey === query) return 100;
-        if (e.nameKey.startsWith(query)) return 80;
-        if (e.nameWords.some(w => w.startsWith(query))) return 60;
-        if (e.keywordWords.some(w => w.startsWith(query))) return 40;
-        if (e.nameKey.includes(query) || e.keywordsKey.includes(query)) return 20;
+        return Math.max(...e.keys.map(k => scoreIn(k, query)));
+    }
+
+    function scoreIn(k, query: string): int {
+        if (k.name === query) return 100;
+        if (k.name.startsWith(query)) return 80;
+        if (k.nameWords.some(w => w.startsWith(query))) return 60;
+        if (k.keywordWords.some(w => w.startsWith(query))) return 40;
+        if (k.name.includes(query) || k.keywords.includes(query)) return 20;
         return 0;
+    }
+
+    function localized(e, field: string): var {
+        return e[field][I18n.language] ?? e[field].en;
     }
 
     function item(e): var {
         return {
             key: "emoji:" + e.index,
             glyph: e.emoji,
-            title: TimeUtil.capitalize(e.name),
-            subtitle: I18n.t(categoryNames[e.category] ?? e.category),
+            title: TimeUtil.capitalize(localized(e, "name")),
+            subtitle: I18n.t(groupNames[e.group] ?? e.group),
+            keywords: localized(e, "keywords"),
             emoji: e
         };
     }
 
-    readonly property var categoryNames: ({
-        people: "Pessoas", animals: "Animais", nature: "Natureza", food: "Comida",
-        activity: "Atividades", travel: "Viagem e lugares", objects: "Objetos",
+    readonly property var groupNames: ({
+        "smileys-emotion": "Carinhas e emoções", "people-body": "Pessoas e corpo",
+        "animals-nature": "Animais e natureza", "food-drink": "Comida e bebida",
+        "travel-places": "Viagens e lugares", activities: "Atividades", objects: "Objetos",
         symbols: "Símbolos", flags: "Bandeiras"
     })
 

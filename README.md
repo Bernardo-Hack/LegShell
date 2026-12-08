@@ -79,5 +79,5 @@ Something not working: [common problems](docs/install.md#8-common-problems).
 ## License
 
 MIT ([LICENSE](LICENSE)). Some bundled parts come from other projects (Noctalia's
-palettes and emoji data, the Lucide icon font, parts of CachyOS's Hyprland config)
+palettes, Unicode's emoji data, the Lucide icon font, parts of CachyOS's Hyprland config)
 and keep their own licenses: see [THIRD-PARTY.md](THIRD-PARTY.md).

@@ -81,12 +81,12 @@ Singleton {
 
         // Emojis
         "⏎ colar   ⇧⏎ copiar": "⏎ paste   ⇧⏎ copy",
-        "Pessoas": "People",
-        "Animais": "Animals",
-        "Natureza": "Nature",
-        "Comida": "Food",
+        "Carinhas e emoções": "Smileys & Emotion",
+        "Pessoas e corpo": "People & Body",
+        "Animais e natureza": "Animals & Nature",
+        "Comida e bebida": "Food & Drink",
+        "Viagens e lugares": "Travel & Places",
         "Atividades": "Activities",
-        "Viagem e lugares": "Travel & places",
         "Objetos": "Objects",
         "Símbolos": "Symbols",
         "Bandeiras": "Flags",

@@ -21,6 +21,7 @@ end
 mine("variables")
 require("legshell.shell")
 require("legshell.autostart")
+
 for _, name in ipairs({ "monitors", "inputs", "layouts", "workspaces", "animations", "decorations",
                         "misc", "rules", "binds", "autostart", "overrides" }) do
     mine(name)

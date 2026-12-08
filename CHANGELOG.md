@@ -20,7 +20,8 @@ Lua config.
   notifications, network, volume, power. Floating tooltips on every item.
 - **Launcher** with tabs and one search over every section (`Super+Space`
   opens it on All and closes it from any tab): apps, clipboard
-  (with pinned items), emojis, media players and per-app volume,
+  (with pinned items), emojis (Unicode 18, searchable in English and
+  Portuguese), media players and per-app volume,
   notifications (grouped by time or app), hardware (audio, brightness, night
   light, network, Bluetooth, power profiles, idle), settings, Hyprland
   shortcuts (`?`), files (`/`), quick commands (`>`) and a calculator with unit

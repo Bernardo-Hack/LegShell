@@ -38,7 +38,7 @@ ColumnLayout {
     BarText {
         Layout.fillWidth: true
         visible: text !== ""
-        text: (emoji?.keywords ?? []).join(" · ")
+        text: (entry?.keywords ?? []).join(" · ")
         bold: false
         wrapMode: Text.Wrap
         horizontalAlignment: Text.AlignHCenter

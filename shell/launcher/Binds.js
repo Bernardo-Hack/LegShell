@@ -154,11 +154,50 @@ function describeCommand(cmd) {
     return cmd;
 }
 
+function codeOf(line) {
+    let quote = null, depth = 0;
+    for (let i = 0; i < line.length; i++) {
+        const c = line[i];
+        if (quote) {
+            if (c === "\\") i++;
+            else if (c === quote) quote = null;
+        } else if (c === '"' || c === "'") quote = c;
+        else if (c === "-" && line[i + 1] === "-") return { code: line.slice(0, i).trim(), depth };
+        else if (c === "(") depth++;
+        else if (c === ")") depth--;
+    }
+    return { code: line.trim(), depth };
+}
+
+function joinCalls(text) {
+    const out = [];
+    let call = null, depth = 0;
+    for (const raw of text.split("\n")) {
+        if (call === null) {
+            const first = codeOf(raw);
+            if (/^hl\.bind\(/.test(first.code) && first.depth > 0) {
+                call = first.code;
+                depth = first.depth;
+            } else {
+                out.push(raw);
+            }
+            continue;
+        }
+        const part = codeOf(raw);
+        if (!part.code) continue;
+        call += (call.endsWith("(") || part.code.startsWith(")") ? "" : " ") + part.code;
+        depth += part.depth;
+        if (depth <= 0) { out.push(call); call = null; }
+    }
+    if (call !== null) out.push(call);
+    return out;
+}
+
 function parse(bindsText, variablesText) {
     const vars = collectVars(variablesText ?? "", { LAUNCH: "uwsm app -- " });
     collectVars(bindsText, vars);
 
-    const lines = bindsText.split("\n");
+    const lines = joinCalls(bindsText);
     const tables = {};
     const out = [];
     let section = "", group = "";
