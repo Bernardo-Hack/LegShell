@@ -30,8 +30,6 @@ hl.config({
         dim_strength = 0.1,
         fullscreen_opacity = 1,
         blur = {
----@diagnostic disable-next-line: undefined-global
-            variant = prism,
             new_optimizations = true,
             size = 1,
             passes = 1,
