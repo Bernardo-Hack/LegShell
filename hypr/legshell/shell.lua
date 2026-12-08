@@ -8,24 +8,53 @@
 -- The launcher's "Atalhos" section lists this file too (keep the "-- comment"
 -- above each group).
 
+------------------
+---- LegShell ----
+------------------
+
 local mainMod = "SUPER"
 local launcherBind = mainMod .. " + Space"
 local qsCall = "qs -c legshell ipc call "
 
-------------------
----- LEGSHELL ----
-------------------
+---------------
+---- Binds ----
+---------------
 
 -- Switch windows (around the cursor)
-hl.bind(mainMod .. " + Tab",         hl.dsp.exec_cmd(qsCall .. "windows next"))
-hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd(qsCall .. "windows previous"))
+hl.bind(
+    mainMod .. " + Tab",
+    hl.dsp.exec_cmd(
+        qsCall .. "windows next"
+    )
+)
+hl.bind(
+    mainMod .. " + SHIFT + Tab",
+    hl.dsp.exec_cmd(
+        qsCall .. "windows previous"
+    )
+)
 
 -- Screen Capture
-hl.bind("Print", hl.dsp.exec_cmd(qsCall .. "screenshot region"))
+hl.bind(
+    "Print",
+    hl.dsp.exec_cmd(
+        qsCall .. "screenshot region"
+    )
+)
 
 -- Session
-hl.bind(mainMod .. " + L",       hl.dsp.exec_cmd(qsCall .. "lock lock"))
-hl.bind(mainMod .. " + ALT + C", hl.dsp.exec_cmd(qsCall .. "session toggle"))
+hl.bind(
+    mainMod .. " + ALT + C",
+    hl.dsp.exec_cmd(
+        qsCall .. "session toggle"
+    )
+)
+hl.bind(
+    mainMod .. " + L",
+    hl.dsp.exec_cmd(
+    qsCall .. "lock lock"
+    )
+)
 
 -- LegShell launcher: Super+Space opens it on the All tab and, with it open,
 -- closes it from any tab. The other keys are one per tab: they open the
@@ -63,30 +92,69 @@ hl.define_submap("qs-launcher", function()
 end)
 
 ---------------------------
----- HARDWARE CONTROLS ----
+---- Hardware Controls ----
 ---------------------------
 
 -- Audio
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(qsCall .. "volume up"),   { locked = true, repeating = true })
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(qsCall .. "volume down"), { locked = true, repeating = true })
-hl.bind("XF86AudioMute",        hl.dsp.exec_cmd(qsCall .. "volume toggleMute"), { locked = true })
-hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd(qsCall .. "mic toggleMute"),    { locked = true })
+hl.bind("XF86AudioRaiseVolume", 
+    hl.dsp.exec_cmd(qsCall .. "volume up"),
+    { locked = true, repeating = true }
+)
+hl.bind("XF86AudioLowerVolume", 
+    hl.dsp.exec_cmd(qsCall .. "volume down"),
+    { locked = true, repeating = true }
+)
+hl.bind("XF86AudioMute",        
+    hl.dsp.exec_cmd(qsCall .. "volume toggleMute"),
+    { locked = true }
+)
+hl.bind("XF86AudioMicMute",     
+    hl.dsp.exec_cmd(qsCall .. "mic toggleMute"),
+    { locked = true }
+)
 
 -- Media
-hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd(qsCall .. "media toggle"),   { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd(qsCall .. "media toggle"),   { locked = true })
-hl.bind("XF86AudioNext",  hl.dsp.exec_cmd(qsCall .. "media next"),     { locked = true })
-hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd(qsCall .. "media previous"), { locked = true })
+hl.bind("XF86AudioPlay",
+    hl.dsp.exec_cmd(qsCall .. "media toggle"),
+    { locked = true }
+)
+hl.bind("XF86AudioPause",
+    hl.dsp.exec_cmd(qsCall .. "media toggle"),
+    { locked = true }
+)
+hl.bind("XF86AudioNext",
+    hl.dsp.exec_cmd(qsCall .. "media next"),
+    { locked = true }
+)
+hl.bind("XF86AudioPrev",
+    hl.dsp.exec_cmd(qsCall .. "media previous"),
+    { locked = true }
+)
 
 -- Brightness
-hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd(qsCall .. "brightness up"),   { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(qsCall .. "brightness down"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp",
+    hl.dsp.exec_cmd(qsCall .. "brightness up"),
+    { locked = true, repeating = true }
+)
+hl.bind("XF86MonBrightnessDown",
+    hl.dsp.exec_cmd(qsCall .. "brightness down"),
+    { locked = true, repeating = true }
+)
 
 -- Caps / Num Lock: the key still goes to the apps (non_consuming); this only
 -- tells the shell to read the LEDs now (its Caps Lock OSD and warnings)
-local lockKeyOpts = { locked = true, non_consuming = true, ignore_mods = true, submap_universal = true }
+local lockKeyOpts = {
+    locked = true,
+    non_consuming = true,
+    ignore_mods = true,
+    submap_universal = true
+}
 hl.bind("Caps_Lock", hl.dsp.exec_cmd(qsCall .. "keyboard refresh"), lockKeyOpts)
 hl.bind("Num_Lock",  hl.dsp.exec_cmd(qsCall .. "keyboard refresh"), lockKeyOpts)
+
+---------------------------
+---- Shell Layer Rules ----
+---------------------------
 
 -- LegShell's panels: blur behind the see-through ones. ignore_alpha: the
 -- launcher's 15% dim behind it stays unblurred (shell/panels/AppLauncher.qml)
@@ -112,4 +180,14 @@ hl.config({
 })
 
 -- The screenshot editor (Print → edit) floats
-hl.window_rule({ match = { class = "^(.*swash)$", title = "^(Swash)$" }, min_size = { "max(monitor_w, monitor_h)*0.35", "min(monitor_w, monitor_h)*0.35" }, float = true })
+hl.window_rule({
+    match = {
+        class = "^(.*swash)$",
+        title = "^(Swash)$"
+    },
+    min_size = {
+        "max(monitor_w, monitor_h)*0.35",
+        "min(monitor_w, monitor_h)*0.35"
+    },
+    float = true
+})
