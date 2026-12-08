@@ -27,7 +27,7 @@ sudo pacman -S --needed quickshell hyprland uwsm xdg-desktop-portal-hyprland \
     wl-clipboard cliphist pavucontrol fd libnotify xdg-utils \
     noto-fonts noto-fonts-emoji ttf-fantasque-nerd \
     power-profiles-daemon upower ddcutil hyprsunset bluez bluez-utils \
-    hypridle cava swash matugen adw-gtk-theme qt6ct qt6-imageformats
+    hypridle cava swash matugen adw-gtk-theme qt6ct
 ```
 
 | Package | What for |
@@ -58,7 +58,6 @@ sudo pacman -S --needed quickshell hyprland uwsm xdg-desktop-portal-hyprland \
 | `swash` | editor that screenshots open in. Comes from the **CachyOS** repository; on plain Arch, from the AUR |
 | `matugen` | colors generated from the wallpaper and the matugen style (System → Appearance; [Theme and colors](usage.md#theme-and-colors)) |
 | `adw-gtk-theme` + `qt6ct` | GTK/Qt apps following the theme colors ([usage.md](usage.md#other-apps-colors)) |
-| `qt6-imageformats` | `.webp` wallpapers |
 
 The shell **doesn't check** whether these packages are installed: it counts on
 them. If one is missing, its feature simply doesn't work (no warning on screen).

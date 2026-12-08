@@ -22,7 +22,7 @@ Singleton {
     Process {
         id: finder
         command: ["find", Preferences.wallpaperDir, "-maxdepth", "3", "-type", "f",
-            "(", "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.webp", ")"]
+            "(", "-iname", "*.png", "-o", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", ")"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.images = text.split("\n").filter(p => p)

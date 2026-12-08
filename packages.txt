@@ -40,7 +40,6 @@ swash                        # the screenshot editor (CachyOS repo; AUR on Arch)
 matugen                      # colors from the wallpaper
 adw-gtk-theme                # GTK apps follow the theme
 qt6ct                        # Qt apps follow the theme
-qt6-imageformats             # .webp wallpapers
 
 [terminal]
 kitty                        # only if you have no terminal at all
