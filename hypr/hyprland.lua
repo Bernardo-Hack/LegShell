@@ -4,6 +4,8 @@
 --   legshell/shell     what the shell needs: its keys, the launcher submap, the
 --                      lock screen's settings, the blur behind its panels.
 --                      Updated with LegShell: don't edit it — override in user/
+--   legshell/rules     general window rules (dialogs, utility windows,
+--                      Picture-in-Picture, opacity). Updated with LegShell too
 --   legshell/autostart the session environment for systemd
 --   user/*             yours: monitors, input, look, animations, rules, binds...
 --                      Created once by the installer from the models in the
@@ -20,9 +22,10 @@ end
 
 mine("variables")
 require("legshell.shell")
+require("legshell.rules")
 require("legshell.autostart")
 
 for _, name in ipairs({ "monitors", "inputs", "layouts", "workspaces", "animations", "decorations",
-                        "misc", "rules", "binds", "autostart", "overrides" }) do
+                        "misc", "rules", "binds", "autostart" }) do
     mine(name)
 end

@@ -1,67 +1,97 @@
--- Your window rules (https://wiki.hypr.land/Configuring/Basics/Window-Rules/),
--- starting from LegShell's. (The shell's own rules — the blur behind its panels,
--- the screenshot editor — are in legshell/shell.lua.)
--- Most of these rules come from CachyOS's Hyprland config (cachyos-hypr-noctalia,
--- GPL-1.0-only as declared by its package): see THIRD-PARTY.md.
+-- Your window rules (https://wiki.hypr.land/Configuring/Basics/Window-Rules/)
+-- They load after legshell/rules.lua.
+-- Parts of these rules come from CachyOS's Hyprland config
+-- (cachyos-hypr-noctalia, GPL-1.0-only as declared by its package)
+-- see THIRD-PARTY.md.
 
--- Floating windows keep their size
-hl.window_rule({ match = { float = true }, persistent_size = true })
+-------------------------
+---- Games and Steam ----
+-------------------------
 
--- Picture-in-Picture: small, pinned, in a corner
-hl.window_rule({
-    match             = { title = "^([Pp]icture[-\\s]?[Ii]n[-\\s]?[Pp]icture)(.*)$" },
-    float             = true,
-    keep_aspect_ratio = true,
-    size              = { "max(monitor_w, monitor_h)*0.25", "min(monitor_w, monitor_h)*0.25" },
-    pin               = true,
-})
+local gamingApps = "^(steam_app.*|gamescope)$"
+local gamingWorkspace = "name:gaming"
 
--- Opacity: apps that look wrong see-through stay solid
-local terminals = "^(kitty|ghostty|[Kk]onsole|Alacritty|gnome-terminal|xfce[0-9]?-terminal|foot|org\\.wezfurlong\\.wezterm)$"
-hl.window_rule({ match = { class = "^(firefox|zen)$" }, opacity = "1.0 override" })
-hl.window_rule({ match = { class = terminals }, opacity = "1.0 override" }) -- (the terminal's own transparency setting wins)
-hl.window_rule({ match = { class = "^(mpv|org.kde.haruna|.*plex.*|org\\.kde\\.gwenview|.*vlc.*)$" }, opacity = "1.0 override" })
-
--- Utility windows float
-local floatApps = {
-    { class = "^(kvantummanager|qt[56]ct|nwg-look)$" },
-    { class = "^(org.pulseaudio.pavucontrol|blueman-manager|nm-applet|nm-connection-editor)$" },
-    { title = "^(Winetricks.*|Protontricks.*)$" },
+-- Games: their own workspace, never fullscreen
+local gameWindows = {
+    { class = gamingApps },
+    { content = "game" },
+    { xdg_tag = "^(.*game.*)$" },
+    { class = "^(steam)$", title = "^(Launching\\.{3})$" },
 }
-for _, m in ipairs(floatApps) do hl.window_rule({ match = m, float = true }) end
+for _, g in ipairs(gameWindows) do
+    hl.window_rule({
+        match = g,
+        workspace = gamingWorkspace,
+        suppress_event = "fullscreen"
+    })
+end
 
--- Common dialogs float
-local modalMatches = {
-    { title = "^(Open|Authentication Required|Add Folder to Workspace|Choose Files|Save As|Confirm to replace files|File Operation Progress)$" },
-    { initial_title = "^(Open File)$" },
-    { class = "^([Xx]dg-desktop-portal-gtk)$" },
-    { title = "^(File Upload|Choose wallpaper|Library)(.*)$" },
-    { class = "^(.*dialog.*)$" },
-    { title = "^(.*dialog.*)$" },
-    { class = "^(hyprland-share-picker)$" },
-}
-for _, m in ipairs(modalMatches) do hl.window_rule({ match = m, float = true }) end
+-- Steam floating windows
+local steamFloatTitles = { "^(Friends List)$", "^(Launching\\.{3})$" }
+for _, title in ipairs(steamFloatTitles) do
+    hl.window_rule({
+        match = { class = "^(steam)$", title = title },
+        float = true,
+        center = true,
+    })
+end
 
--- Apps asking to maximize themselves: ignored
+-- Steam's untitled game windows float centered
 hl.window_rule({
-    name  = "suppress-maximize-events",
-    match = { class = ".*" },
-    suppress_event = "maximize",
-})
-
--- XWayland drag-and-drop fix
-hl.window_rule({
-    name  = "fix-xwayland-drags",
     match = {
-        class      = "^$",
-        title      = "^$",
-        xwayland   = true,
-        float      = true,
-        fullscreen = false,
-        pin        = false,
+        class         = "^(steam_app.*)$",
+        initial_title = "^$",
     },
-    no_focus = true,
+    center           = true,
+    float            = true,
 })
 
--- Yours, for example:
--- hl.window_rule({ match = { class = "^(org\\.gnome\\.Calculator)$" }, float = true })
+--------------
+---- Apps ----
+--------------
+
+-- Exe
+hl.window_rule({
+    match = {
+        class = "^(.*\\.exe)$",
+        float = true
+    },
+    monitor = PRIMARY_MONITOR,
+    center = true,
+    fullscreen_state = 0
+})
+
+-- Launchers
+hl.window_rule({
+    match = {
+        class = "^(.*[Ll]auncher.*)$"
+    },
+    float = true,
+    monitor = PRIMARY_MONITOR
+})
+
+-- Ark
+hl.window_rule({
+    match = {
+        class = "^(org\\.kde\\.ark)$"
+    },
+    float = true,
+    size = {
+        "max(monitor_w, monitor_h)*0.40",
+        "min(monitor_w, monitor_h)*0.40"
+    }
+})
+
+-- Dolphin
+local dolphinDialogs = "^(Moving.*|Create New.*|Extract.*|Compress.*|Copying.*|Progress.*|Configure.*|Properties.*|Choose\\sApplication.*)$"
+hl.window_rule({
+    match = {
+        class = "^(org\\.kde\\.dolphin)$",
+        title = "negative:" .. dolphinDialogs,
+    },
+    float = true,
+    size = {
+        "max(monitor_w, monitor_h)*0.6",
+        "min(monitor_w, monitor_h)*0.6"
+    },
+})

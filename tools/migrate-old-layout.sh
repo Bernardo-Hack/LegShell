@@ -188,7 +188,7 @@ out="$review"; [ "$DRY" = 0 ] || out=/dev/null
     echo "~/.config/hypr/config): what's yours goes into the same files in ~/.config/hypr/user/"
     echo "(binds.lua, rules.lua, decorations.lua, animations.lua, misc.lua), which start as LegShell's."
     echo "Lines that only differ in spacing or values show up too."
-    for pair in "binds:user/binds.lua legshell/shell.lua" "windowrules:user/rules.lua legshell/shell.lua" \
+    for pair in "binds:user/binds.lua legshell/shell.lua" "windowrules:user/rules.lua legshell/rules.lua legshell/shell.lua" \
                 "decorations:user/decorations.lua" "animations:user/animations.lua" "misc:user/misc.lua legshell/shell.lua"; do
         name="${pair%%:*}"; files=(); for f in ${pair#*:}; do files+=("$REPO/hypr/$f"); done
         lines="$(only_in_old "$OLD_HYPR/$name.lua" "${files[@]}")"

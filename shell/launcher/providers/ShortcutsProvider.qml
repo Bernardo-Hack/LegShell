@@ -47,13 +47,16 @@ Provider {
         onLoaded: root.reparse()
     }
 
+    readonly property var monitorNames: Array.from(Quickshell.screens).sort((a, b) => a.x - b.x).map(s => s.name)
+    onMonitorNamesChanged: reparse()
+
     property var binds: []
     Component.onCompleted: reparse()
     function reparse() {
         const text = shellBindsFile.text();
         if (!text) return;
         try {
-            binds = Binds.parse([text, userBindsFile.text()].join("\n"), userVarsFile.text())
+            binds = Binds.parse([text, userBindsFile.text()].join("\n"), userVarsFile.text(), monitorNames)
                 .map(b => Object.assign(b, { hay: normalize([b.keys, b.action, b.group, b.section].join(" ")) }));
         } catch (e) {
             console.warn("Atalhos: couldn't read binds.lua:", e);

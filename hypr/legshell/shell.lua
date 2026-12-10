@@ -20,41 +20,17 @@ local qsCall = "qs -c legshell ipc call "
 ---- Binds ----
 ---------------
 
--- Switch windows (around the cursor)
-hl.bind(
-    mainMod .. " + Tab",
-    hl.dsp.exec_cmd(
-        qsCall .. "windows next"
-    )
-)
-hl.bind(
-    mainMod .. " + SHIFT + Tab",
-    hl.dsp.exec_cmd(
-        qsCall .. "windows previous"
-    )
-)
-
--- Screen Capture
-hl.bind(
-    "Print",
-    hl.dsp.exec_cmd(
-        qsCall .. "screenshot region"
-    )
-)
-
--- Session
-hl.bind(
-    mainMod .. " + ALT + C",
-    hl.dsp.exec_cmd(
-        qsCall .. "session toggle"
-    )
-)
-hl.bind(
-    mainMod .. " + L",
-    hl.dsp.exec_cmd(
-    qsCall .. "lock lock"
-    )
-)
+-- Shell: screenshot, window switcher, session, lock
+local generalBinds = {
+    {"Print",                     "screenshot region"}, -- Opens screenshot manager
+    {mainMod .. " + Tab",         "windows next"}, -- Switch to next window
+    {mainMod .. " + SHIFT + Tab", "windows previous"}, -- Switch to previous window
+    {mainMod .. " + ALT + C",     "session toggle"}, -- Opens session control
+    {mainMod .. " + L",           "lock lock"}, -- Locks the session
+}
+for _, g in ipairs(generalBinds) do
+    hl.bind(g[1],  hl.dsp.exec_cmd(qsCall .. g[2]))
+end
 
 -- LegShell launcher: Super+Space opens it on the All tab and, with it open,
 -- closes it from any tab. The other keys are one per tab: they open the
@@ -95,51 +71,40 @@ end)
 ---- Hardware Controls ----
 ---------------------------
 
--- Audio
-hl.bind("XF86AudioRaiseVolume", 
-    hl.dsp.exec_cmd(qsCall .. "volume up"),
-    { locked = true, repeating = true }
-)
-hl.bind("XF86AudioLowerVolume", 
-    hl.dsp.exec_cmd(qsCall .. "volume down"),
-    { locked = true, repeating = true }
-)
-hl.bind("XF86AudioMute",        
-    hl.dsp.exec_cmd(qsCall .. "volume toggleMute"),
-    { locked = true }
-)
-hl.bind("XF86AudioMicMute",     
-    hl.dsp.exec_cmd(qsCall .. "mic toggleMute"),
-    { locked = true }
-)
+-- Audio and Brightness
+local soundBinds = {
+    {"XF86AudioRaiseVolume",  "volume up"},
+    {"XF86AudioLowerVolume",  "volume down"},
+    {"XF86MonBrightnessUp",   "brightness up"},
+    {"XF86MonBrightnessDown", "brightness down"},
+}
+for _, b in ipairs(soundBinds) do
+    hl.bind(b[1],
+        hl.dsp.exec_cmd(qsCall .. b[2]),
+        {
+            locked = true,
+            repeating = true
+        }
+    )
+end
 
--- Media
-hl.bind("XF86AudioPlay",
-    hl.dsp.exec_cmd(qsCall .. "media toggle"),
-    { locked = true }
-)
-hl.bind("XF86AudioPause",
-    hl.dsp.exec_cmd(qsCall .. "media toggle"),
-    { locked = true }
-)
-hl.bind("XF86AudioNext",
-    hl.dsp.exec_cmd(qsCall .. "media next"),
-    { locked = true }
-)
-hl.bind("XF86AudioPrev",
-    hl.dsp.exec_cmd(qsCall .. "media previous"),
-    { locked = true }
-)
-
--- Brightness
-hl.bind("XF86MonBrightnessUp",
-    hl.dsp.exec_cmd(qsCall .. "brightness up"),
-    { locked = true, repeating = true }
-)
-hl.bind("XF86MonBrightnessDown",
-    hl.dsp.exec_cmd(qsCall .. "brightness down"),
-    { locked = true, repeating = true }
-)
+-- Media and Mic/Audio mute
+local mediaBinds = {
+    { "XF86AudioPlay",    "media toggle" },
+    { "XF86AudioPause",   "media toggle" },
+    { "XF86AudioNext",    "media next" },
+    { "XF86AudioPrev",    "media previous" },
+    { "XF86AudioMute",    "volume toggleMute" },
+    { "XF86AudioMicMute", "mic toggleMute" },
+}
+for _, m in ipairs(mediaBinds) do
+    hl.bind(m[1],
+        hl.dsp.exec_cmd(qsCall .. m[2]),
+        {
+            locked = true
+        }
+    )
+end
 
 -- Caps / Num Lock: the key still goes to the apps (non_consuming); this only
 -- tells the shell to read the LEDs now (its Caps Lock OSD and warnings)

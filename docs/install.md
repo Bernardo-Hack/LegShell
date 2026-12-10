@@ -104,9 +104,12 @@ gh repo clone Bernardo-Hack/quickshell ~/.local/share/legshell
 
 LegShell ships this ready (see "Repository layout" in [development.md](development.md#repository-layout)).
 Everything the shell needs from Hyprland is in `legshell/shell.lua`, which the
-full config loads and `install.sh --integrate` hooks into an existing one; the
-rest of LegShell's config (look, animations, rules, binds) is copied once into
-your `~/.config/hypr/user/` and is yours from then on. This section explains each
+full config loads and `install.sh --integrate` hooks into an existing one. The
+full config also loads `legshell/rules.lua`, the general window rules (dialogs
+and utility windows float, Picture-in-Picture, apps kept solid), updated with
+LegShell. The rest of LegShell's config (look, animations, layouts, workspaces,
+binds, game and app rules) is copied once into your `~/.config/hypr/user/` and
+is yours from then on. This section explains each
 part.
 
 **What the shell needs, and what is yours:**
@@ -121,7 +124,18 @@ part.
 | Blur behind the panels (`layer_rule "legshell"`) | `legshell/shell.lua` | see-through panels show what is behind them sharp; its strength is `decoration.blur` in `user/decorations.lua` |
 | The swash rule (floats) | `legshell/shell.lua` | the screenshot editor tiles |
 | The `global` animation with a bezier curve | `user/animations.lua` | the shell uses its own 300 ms ease-out |
-| Look, animations, window rules, window/workspace/app binds, apps and colors | `user/decorations.lua`, `animations.lua`, `misc.lua`, `rules.lua`, `binds.lua`, `variables.lua` | nothing the shell notices: they are taste |
+| General window rules (dialogs and utility windows float, PiP, opacity) | `legshell/rules.lua` (full config only) | nothing the shell notices: undo one by setting the same property in `user/rules.lua` |
+| Look, animations, layouts, workspaces, game/app window rules, window/workspace/app binds, apps and colors | `user/decorations.lua`, `animations.lua`, `misc.lua`, `layouts.lua`, `workspaces.lua`, `rules.lua`, `binds.lua`, `variables.lua` | nothing the shell notices: they are taste |
+
+What depends on the computer is not in the models. `user/variables.lua` finds
+the monitors itself each time the config loads (`hl.get_monitors()`):
+`MONITOR1` and `MONITOR2` are the connected ones, left to right (with one
+monitor, `MONITOR2 = MONITOR1`; with none found, `"DP-1"`), used by
+`workspaces.lua` (workspaces 1–2 on `MONITOR1`, 3 on `MONITOR2`), `binds.lua`
+(`Super+1`/`Super+2`) and `rules.lua`. A monitor plugged in later counts after
+`hyprctl reload`. `install.sh` writes `user/monitors.lua` (the monitors' modes
+as they are when it runs) and the keyboard layout in `user/inputs.lua`
+(`localectl`); the mouse sensitivity is left commented.
 
 Don't start any of these from Hyprland: `qs`, waybar, mako, dunst, swaync,
 hyprpaper, swww, hyprlock, a polkit agent, `wl-paste --watch cliphist`,

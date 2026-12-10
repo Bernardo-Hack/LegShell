@@ -41,7 +41,7 @@ never overwritten.
 - **Full** (default): LegShell's Hyprland config. Your `~/.config/hypr` is
   copied to `~/.config/hypr.bak-<date>`; its other files (`hypridle.conf`,
   `xdph.conf`, scripts…) stay in place. The monitors (as they are right now)
-  and the keyboard layout (`localectl`) go to `user/monitors.lua` and
+  go to `user/monitors.lua` and the keyboard layout (`localectl`) to
   `user/inputs.lua`.
 - **`--integrate`**: keeps your config (it must be `hyprland.lua`) and appends a
   `require("legshell.integrate")` at its end, which brings only the shell's

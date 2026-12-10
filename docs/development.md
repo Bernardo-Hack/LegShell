@@ -11,12 +11,16 @@ legshell/                   cloned to ~/.local/share/legshell
   shell/                    the shell (QML)       → linked at ~/.config/quickshell/legshell
   hypr/
     hyprland.lua            config entry point    → linked at ~/.config/hypr/hyprland.lua
-    legshell/               what the shell needs  → linked at ~/.config/hypr/legshell
-      shell.lua             its keys, launcher submap, lock screen settings, blur
+    legshell/               updated with LegShell → linked at ~/.config/hypr/legshell
+      shell.lua             what the shell needs: its keys, launcher submap, lock
+                            screen settings, blur
+      rules.lua             general window rules (dialogs, utility windows, PiP,
+                            opacity, fixes): the full config only
       autostart.lua         the session environment for systemd
       integrate.lua         both, for those who keep their own config
     user/*.lua              models: copied ONCE to ~/.config/hypr/user (yours):
-                            LegShell's look, animations, rules and binds
+                            LegShell's look, animations, layouts, workspaces,
+                            binds and its game/app rules
   greeter/                  login screen (greetd): install.sh, update.sh
   systemd/                  legshell.service (qs -c legshell), cliphist-images.service
   docs/                     how the code works: bar.md, launcher.md
@@ -25,17 +29,22 @@ legshell/                   cloned to ~/.local/share/legshell
 ```
 
 
-The Hyprland config loads `user/variables.lua`, then `legshell/shell.lua` and
-`legshell/autostart.lua`, and finally the rest of your `user/*` (which can change
-anything). Only what the shell can't work without lives in `legshell/` and
-is updated along with LegShell: don't edit it, override it in `user/`.
-Everything else — the look, animations, window rules, the window/workspace/app
-binds — starts as LegShell's models in `hypr/user/` and then belongs to the user:
-updates never change it. A `user/` file that doesn't exist is skipped.
+The Hyprland config loads `user/variables.lua`, then `legshell/shell.lua`,
+`legshell/rules.lua` and `legshell/autostart.lua`, and finally the rest of your
+`user/*` (which can change anything). `legshell/` is updated along with
+LegShell: don't edit it, override it in `user/`. It holds what the shell can't
+work without, plus the general window rules almost nobody wants different
+(dialogs and utility windows float, Picture-in-Picture, apps kept solid, the
+XWayland drag fix). Everything else — the look, animations, layouts,
+workspaces, the window/workspace/app binds, the game and app rules — starts as
+LegShell's models in `hypr/user/` and then belongs to the user: updates never
+change it. A `user/` file that doesn't exist is skipped.
 
 Keep it that way: a new Hyprland setting the shell depends on goes into
-`legshell/shell.lua` (so `--integrate` installs get it too); anything that is a
-matter of taste goes into the `hypr/user/` models.
+`legshell/shell.lua` (so `--integrate` installs get it too); a general window
+rule into `legshell/rules.lua` (a user undoes one by setting the same property
+again in `user/rules.lua`); anything that is a matter of taste goes into the
+`hypr/user/` models.
 
 ## Checking your changes
 

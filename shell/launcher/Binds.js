@@ -57,11 +57,14 @@ function stripComment(line) {
     return line;
 }
 
-function collectVars(text, vars) {
+function collectVars(text, vars, monitors) {
     for (const raw of text.split("\n")) {
         const line = stripComment(raw);
         const m = line.match(/^\s*(?:local\s+)?([A-Za-z_]\w*)\s*=\s*(.+?)\s*$/);
-        if (m && !/^(function|\{)/.test(m[2])) vars[m[1]] = evalExpr(m[2], vars);
+        if (!m || /^(function|\{)/.test(m[2])) continue;
+        const n = m[1].match(/^MONITOR(\d+)$/);
+        const live = n && !/^(["'])[^"']*\1$/.test(m[2]) ? monitors?.[n[1] - 1] : undefined;
+        vars[m[1]] = live ?? evalExpr(m[2], vars);
     }
     return vars;
 }
@@ -193,8 +196,8 @@ function joinCalls(text) {
     return out;
 }
 
-function parse(bindsText, variablesText) {
-    const vars = collectVars(variablesText ?? "", { LAUNCH: "uwsm app -- " });
+function parse(bindsText, variablesText, monitors) {
+    const vars = collectVars(variablesText ?? "", { LAUNCH: "uwsm app -- " }, monitors);
     collectVars(bindsText, vars);
 
     const lines = joinCalls(bindsText);
@@ -231,7 +234,7 @@ function parse(bindsText, variablesText) {
         if (tableStart) { tableName = tableStart[1]; tables[tableName] = []; continue; }
         if (tableName) {
             if (/^\}/.test(line)) { tableName = null; continue; }
-            const row = line.match(/^\{(.*)\},?$/);
+            const row = stripComment(line).match(/^\{(.*)\},?$/);
             if (row) tables[tableName].push(splitTop(row[1], ","));
             continue;
         }

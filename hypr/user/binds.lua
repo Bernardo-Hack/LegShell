@@ -3,10 +3,41 @@
 -- loaded before this file: binding one of those keys here replaces it. The
 -- launcher's Shortcuts section lists this file (keep a "-- comment" above each
 -- group: it names the group).
+
 -- Some of these binds come from CachyOS's Hyprland config (cachyos-hypr-noctalia,
 -- GPL-1.0-only as declared by its package): see THIRD-PARTY.md.
 
 local mainMod = "SUPER"
+
+-- AZERTY fix: the number-row keys emit symbols (& é " ' ...) without Shift, so
+-- binding to the digit characters fails. Bind by physical keycode instead.
+-- Digit d -> evdev keycode: 1..9 => 10..18, 0 => 19
+local function digitCode(d)
+    return "code:" .. (d == 0 and 19 or (9 + d))
+end
+
+local function zoomfunction(value)
+    local zoomvalue = hl.get_config("cursor:zoom_factor")
+    if (zoomvalue + value) > 5.0 then
+        hl.config({ cursor = { zoom_factor = 3.0 } })
+    elseif (zoomvalue + value) < 1.0 then
+        hl.config({ cursor = { zoom_factor = 1.0 } })
+    else
+        hl.config({ cursor = { zoom_factor = zoomvalue + value } })
+    end
+end
+
+-------------------
+---- MONITORS ----
+-------------------
+
+-- Move window between monitors
+hl.bind(mainMod .. " + SHIFT + " .. digitCode(1), hl.dsp.window.move({ monitor = MONITOR1 }))
+hl.bind(mainMod .. " + SHIFT + " .. digitCode(2), hl.dsp.window.move({ monitor = MONITOR2 }))
+
+-- Focus on monitors
+hl.bind(mainMod .. " + " .. digitCode(1), hl.dsp.focus({ monitor = MONITOR1 }))
+hl.bind(mainMod .. " + " .. digitCode(2), hl.dsp.focus({ monitor = MONITOR2 }))
 
 ---------------------------
 ---- WINDOW MANAGEMENT ----
@@ -75,12 +106,15 @@ hl.bind(mainMod .. " + S",         hl.dsp.workspace.toggle_special("scratch"))
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(LAUNCH .. TERMINAL))
 hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(LAUNCH .. FILE_MANAGER))
 hl.bind(mainMod .. " + T",      hl.dsp.exec_cmd(LAUNCH .. EDITOR))
-hl.bind(mainMod .. " + C",      hl.dsp.exec_cmd(LAUNCH .. CALCULATOR))
 hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd(LAUNCH .. BROWSER))
 
---------------
----- MINE ----
---------------
+-------------------
+---- UTILITIES ----
+-------------------
 
 -- Color picker
--- hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("hyprpicker -a -n"))
+hl.bind(mainMod .. " + P", hl.dsp.exec_cmd("hyprpicker -a -n"))
+
+-- Zoom
+hl.bind(mainMod .. " + CONTROL + ALT + mouse_up ",   function() zoomfunction(1.5) end, { repeating = false })
+hl.bind(mainMod .. " + CONTROL + ALT + mouse_down ", function() zoomfunction(-1.5) end, { repeating = false })

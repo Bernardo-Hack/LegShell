@@ -410,7 +410,12 @@ is the slider with a percentage and an optional mute button.
   `user/binds.lua`) and understands what they use:
   - string variables (local or from `user/variables.lua`, including
     `X = X or "default"`);
-  - `..`, `digitCode(n)` and a table with a `for ... ipairs` loop;
+  - `MONITOR1`, `MONITOR2`… computed in `user/variables.lua` (anything but a
+    plain string, like `hl.get_monitors()`'s result): the connected screens,
+    left to right (`monitorNames`, from `Quickshell.screens`), reparsed when
+    they change;
+  - `..`, `digitCode(n)` and a table with a `for ... ipairs` loop (its rows
+    may end with a `--` comment);
   - an `hl.bind(` call split over several lines (joined until its
     parentheses close; `--` comments inside it are dropped);
   - the `-- comment` above each group, which gives the **group name**, and the

@@ -232,6 +232,13 @@ current_monitors() {
 # part in front (it used to load first) and variables.lua gets its values for
 # what you didn't set; user_files then copies the new files (animations,
 # decorations, misc). Runs once: afterwards user/decorations.lua exists.
+# The models as they were then (hypr/user/ has changed since), so the result
+# still loads the same settings as before.
+ADOPT_FROM=f0828fc
+adopt_model() {
+    git -C "$REPO" show "$ADOPT_FROM:hypr/user/$1.lua" 2>/dev/null || cat "$REPO/hypr/user/$1.lua"
+}
+
 adopt_defaults() {
     local u="$HYPR/user" bak f tmp
     [ -d "$u" ] && [ ! -e "$u/decorations.lua" ] || return 0
@@ -246,10 +253,10 @@ adopt_defaults() {
         tmp="$(mktemp)"
         if [ "$f" = variables ]; then
             { cat "$u/$f.lua"; printf '\n-- LegShell'"'"'s values for what is not set above (added by install.sh)\n'
-              sed -n 's/^\([A-Z][A-Z0-9_]*\)[[:space:]]*=[[:space:]]*\(.*\)$/\1 = \1 or \2/p' "$REPO/hypr/user/$f.lua"
+              adopt_model "$f" | sed -n 's/^\([A-Z][A-Z0-9_]*\)[[:space:]]*=[[:space:]]*\(.*\)$/\1 = \1 or \2/p'
             } > "$tmp"
         else
-            { cat "$REPO/hypr/user/$f.lua"; echo
+            { adopt_model "$f"; echo
               awk 'started || !/^(--|[[:space:]]*$)/ { started = 1; print }' "$u/$f.lua"
             } > "$tmp"
         fi

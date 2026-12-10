@@ -1,16 +1,28 @@
--- Your variables. Loaded first: your other files (binds, decorations, misc...)
+-- Your variables. Loaded first: your other files (binds, rules, workspaces...)
 -- use them, and the login screen copies this file too.
 
--- Apps for Super+Return / E / T / C / W (user/binds.lua)
+-- Apps for Super+Return / E / T / W (user/binds.lua)
 TERMINAL     = "kitty"
 FILE_MANAGER = "dolphin"
 BROWSER      = "firefox"
-EDITOR       = "code"
-CALCULATOR   = "gnome-calculator"
+EDITOR       = "vscodium"
 
--- Monitors, by name (hyprctl monitors), for your monitors.lua / workspaces.lua
--- MONITOR1 = "DP-1"
--- MONITOR2 = "HDMI-A-1"
+-- Monitors, left to right (the ones connected when the config loads)
+local function monitorsLeftToRight()
+    local list = {}
+    for _, m in ipairs(hl.get_monitors()) do
+        list[#list + 1] = { name = m.name, x = m.x }
+    end
+    table.sort(list, function(a, b) return a.x < b.x end)
+    local names = {}
+    for i, m in ipairs(list) do names[i] = m.name end
+    return names
+end
+
+local found = monitorsLeftToRight()
+MONITOR1 = found[1] or "DP-1"        -- nothing found: these names
+MONITOR2 = found[2] or MONITOR1      -- a single monitor: the same one
+PRIMARY_MONITOR = MONITOR1
 
 -- Window borders and glow (user/decorations.lua, user/misc.lua)
 BORDER_ACTIVE   = "rgba(ffffff99)"
