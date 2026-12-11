@@ -67,8 +67,11 @@ Singleton {
     }
 
     // ===== Source 1: palette file =====
-    // Same format as Noctalia's palettes: { "dark": { "mPrimary": ..., "mOnPrimary": ... }, "light": {...} }
-    // To make your own: copy one of theme/palettes/*.json, rename and edit.
+    // Format: { "dark": { "mPrimary": ..., "mOnPrimary": ..., "terminal": {...} }, "light": {...} }
+    // (the same as Noctalia's palettes, so theirs work here too). To make your
+    // own: copy theme/palettes/Limine Splash.json, rename and edit.
+    // A palette that no longer exists (removed, renamed) goes back to the default.
+    readonly property string defaultPalette: "Limine Splash"
     property var paletteData: null
 
     FileView {
@@ -88,6 +91,8 @@ Singleton {
         onLoadFailed: error => {
             console.warn(`ColorScheme: palette "${root.settings.palette}" not found`);
             root.paletteData = null;
+            if (root.settings.palette !== root.defaultPalette)
+                root.settings.palette = root.defaultPalette;
         }
     }
 

@@ -379,10 +379,11 @@ back.
 
 The colors come from **one of two sources**, and you can switch at any time:
 
-- **Palette** (manual choice): a file in `theme/palettes/`. 27 ship with it
-  (Noctalia's; the default is `Limine Splash`). To make your own, copy one of
-  those JSON files, rename it and edit the colors; it shows up in the list by
-  itself.
+- **Palette** (manual choice): a file in `theme/palettes/`. One ships with it,
+  `Limine Splash` (the default). To make your own, copy that JSON file, rename
+  it and edit the colors; it shows up in the list by itself. The format is the
+  same as Noctalia's palettes, so those work here too. If the chosen palette's
+  file is gone, the shell goes back to `Limine Splash`.
 - **Wallpaper** (dynamic): `matugen` generates the colors from an image
   (Material You). While it generates (or if `matugen` fails), the palette stays
   in effect.
