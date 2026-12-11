@@ -409,7 +409,9 @@ is the slider with a percentage and an optional mute button.
   not **what** runs. So the section reads the files (`legshell/shell.lua`,
   `user/binds.lua`) and understands what they use:
   - string variables (local or from `user/variables.lua`, including
-    `X = X or "default"`);
+    `X = X or "default"` and long strings `[[...]]`);
+  - an app launched through `LAUNCH` (`uwsm app -- ` or the `sh -c` wrapper
+    that checks for uwsm) shows as "Abrir <app>";
   - `MONITOR1`, `MONITOR2`… computed in `user/variables.lua` (anything but a
     plain string, like `hl.get_monitors()`'s result): the connected screens,
     left to right (`monitorNames`, from `Quickshell.screens`), reparsed when

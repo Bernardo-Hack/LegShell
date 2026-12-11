@@ -53,11 +53,11 @@ Lua config.
   `~/.config/hypr/user/` and yours from then on.
 - The models are the author's own setup: master/scrolling/dwindle workspaces
   (1–2 on the main monitor, 3 on the second, a scrolling scratchpad on
-  `Super+S`), focus/move between two monitors (`Super+1`/`Super+2`), wheel
-  binds, a cursor zoom (`Super+Ctrl+Alt+wheel`), rules for games/Steam and
-  common apps. What depends on the computer is filled in: `user/variables.lua`
-  finds the monitors when the config loads (`MONITOR1`/`MONITOR2`, left to
-  right) and `install.sh` writes the monitors' modes and the keyboard layout.
+  `Super+S`), wheel binds, a cursor zoom (`Super+Ctrl+Alt+wheel`), rules for
+  games/Steam and common apps. What depends on the computer is filled in:
+  `user/variables.lua` finds the monitors when the config loads
+  (`MONITOR1`/`MONITOR2`, left to right) and `install.sh` writes the monitors'
+  modes and the keyboard layout.
 - Installs from before this version: `update.sh` adds LegShell's binds and
   rules to the top of your `user/binds.lua` and `user/rules.lua`, its default
   values to the end of `user/variables.lua`, and copies the new

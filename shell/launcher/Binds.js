@@ -28,6 +28,8 @@ function evalExpr(expr, vars) {
     return splitTop(expr.trim(), "..").map(part => {
         const str = part.match(/^"((?:[^"\\]|\\.)*)"$|^'((?:[^'\\]|\\.)*)'$/);
         if (str) return str[1] ?? str[2];
+        const long = part.match(/^\[(=*)\[([\s\S]*)\]\1\]$/);
+        if (long) return long[2];
         const digit = part.match(/^digitCode\((\d)\)$/);
         if (digit) return digit[1];
         if (/^-?\d+(\.\d+)?$/.test(part)) return part;
@@ -150,7 +152,7 @@ function describeCommand(cmd) {
         if (section) return `Launcher: ${SECTIONS[section[1]] ?? section[1]}`;
         return QS_ACTIONS[qs[1]] ?? `Shell: ${qs[1]}`;
     }
-    const app = cmd.match(/^uwsm app -- (.+)$/);
+    const app = cmd.match(/^(?:uwsm app -- |sh -c '[^']*\buwsm app\b[^']*' sh )(.+)$/);
     if (app) return `Abrir ${app[1]}`;
     if (/^hyprpicker\b/.test(cmd)) return "Seletor de cor (copia a cor)";
     if (cmd === "hyprctl kill") return "Fechar à força (clique na janela)";
