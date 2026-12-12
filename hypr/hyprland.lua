@@ -25,7 +25,13 @@ require("legshell.shell")
 require("legshell.rules")
 require("legshell.autostart")
 
-for _, name in ipairs({ "monitors", "inputs", "layouts", "workspaces", "animations", "decorations",
-                        "misc", "rules", "binds", "autostart" }) do
+local userFiles = {
+    "monitors", "inputs",
+    "layouts", "workspaces",
+    "animations", "decorations",
+    "misc", "rules",
+    "binds", "autostart"
+}
+for _, name in ipairs(userFiles) do
     mine(name)
 end
