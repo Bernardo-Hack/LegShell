@@ -35,7 +35,7 @@ Lua config.
 - **Polkit** password dialog.
 - **Wallpaper** and **theme**: palettes or colors from the wallpaper (matugen),
   light/dark/automatic, forced colors; the theme is written to GTK, Qt, KDE,
-  kitty, alacritty and btop.
+  kitty, alacritty, btop and VSCodium (through the Matugen Theme extension).
 - Settings for corners, transparency, font, text size, panel positions and
   sizes, weather city, terminal, language (Portuguese and English) and the
   computer's date and time.

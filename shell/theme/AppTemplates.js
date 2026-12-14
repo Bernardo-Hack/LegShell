@@ -1,6 +1,6 @@
 .pragma library
 
-// Color files for OTHER apps (GTK, kitty, alacritty, btop, Qt, KDE), built from
+// Color files for OTHER apps (GTK, kitty, alacritty, btop, Qt, KDE, VSCodium), built from
 // the shell's colors. Used by services/AppThemes.qml, which writes them.
 //
 //   c = ColorScheme.colors  (primary, primaryText, surface, surfaceText, ...)
@@ -212,6 +212,36 @@ function alacritty(c, t) {
         "[colors.hints.end]", `foreground = '${c.secondaryText}'`, `background = '${c.secondary}'`, "",
         ...block("normal", t.normal), ...block("bright", t.bright)
     ].join("\n");
+}
+
+// ===== VSCodium / VS Code ("Matugen Theme" extension, haikalllp.matugen-theme) =====
+// The extension reads ~/.cache/matugen/vscode-colors: 16 colors, one per line,
+// in terminal order (0 background, 1-6 red..cyan, 7 foreground, 8-15 bright).
+// Its README fills them with matugen templates; here they are the same terminal
+// colors as kitty's, with the theme's surface/text as background/foreground. No
+// header: the file must hold only the colors.
+function vscodeColors(c, t) {
+    return vscodeList(c, t).join("\n") + "\n";
+}
+
+// ~/.cache/matugen/vscode-colors.json (optional for the extension: it takes
+// background and foreground from "special")
+function vscodeJson(c, t) {
+    const colors = {};
+    vscodeList(c, t).forEach((h, i) => colors[`color${i}`] = h);
+    return JSON.stringify({
+        checksum: "legshell",
+        wallpaper: "",
+        alpha: "100",
+        special: { background: c.surface, foreground: c.surfaceText, cursor: t.cursor },
+        colors
+    }, null, 2) + "\n";
+}
+
+function vscodeList(c, t) {
+    const order = ["red", "green", "yellow", "blue", "magenta", "cyan"];
+    return [c.surface, ...order.map(n => t.normal[n]), c.surfaceText,
+            t.bright.black, ...order.map(n => t.bright[n]), t.bright.white];
 }
 
 // ===== btop =====

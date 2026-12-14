@@ -413,8 +413,10 @@ shell rewrites the other apps' color files:
 | btop | `~/.config/btop/themes/quickshell.theme` | `color_theme = "quickshell"` in `btop.conf` |
 | Qt (qt6ct) | `~/.config/qt6ct/colors/quickshell.conf` | `color_scheme_path=` and `custom_palette=true` in `qt6ct.conf` |
 | KDE apps | `~/.local/share/color-schemes/quickshell.colors` | the shell already puts the colors in `kdeglobals` |
+| VSCodium / VS Code | `~/.cache/matugen/vscode-colors` and `vscode-colors.json` | the [Matugen Theme](https://open-vsx.org/extension/haikalllp/matugen-theme) extension and its **Matugen** (or **Matugen Bordered**) color theme; skip its README's matugen setup: the shell writes these files, with a palette too |
 
-kitty and alacritty switch right away; the others, when the app is reopened.
+kitty, alacritty and VSCodium switch right away; the others, when the app is
+reopened.
 Dark/light also goes to `gsettings` (`color-scheme` and `gtk-theme`), which
 browsers and GTK apps follow. The 16 terminal colors come from the palette (the
 palettes bring their own); with the wallpaper, they are red, green, yellow,

@@ -15,10 +15,12 @@ import "../theme/AppTemplates.js" as Templates
 //   btop        ~/.config/btop/themes/quickshell.theme                       (color_theme in btop.conf)
 //   Qt          ~/.config/qt6ct/colors/quickshell.conf                       (color_scheme_path in qt6ct.conf)
 //   KDE apps    ~/.local/share/color-schemes/quickshell.colors + the color sections of kdeglobals
+//   VSCodium    ~/.cache/matugen/vscode-colors(.json)                        (for the "Matugen Theme" extension)
 //
-// Live: kitty (gets SIGUSR1) and alacritty (watches the file). The others pick
-// the colors up when reopened. Dark/light also goes to gsettings (color-scheme,
-// gtk-theme), which GTK apps, the portals and browsers follow.
+// Live: kitty (gets SIGUSR1), alacritty and the VSCodium extension (they watch
+// the file). The others pick the colors up when reopened. Dark/light also goes
+// to gsettings (color-scheme, gtk-theme), which GTK apps, the portals and
+// browsers follow.
 //
 // Terminal colors: with a palette, the palette's own terminal colors; with the
 // wallpaper, real red/green/yellow... tinted towards the theme (Templates.terminalFrom).
@@ -63,6 +65,8 @@ Singleton {
     Target { id: qt;        path: root.home + "/.config/qt6ct/colors/quickshell.conf" }
     Target { id: kdeScheme; path: root.home + "/.local/share/color-schemes/quickshell.colors" }
     Target { id: kdeglobals; path: root.home + "/.config/kdeglobals" }
+    Target { id: vscode;     path: root.home + "/.cache/matugen/vscode-colors" }
+    Target { id: vscodeJson; path: root.home + "/.cache/matugen/vscode-colors.json" }
 
     // Writes only what changed (true = it did write)
     function put(file, text: string): bool {
@@ -84,6 +88,8 @@ Singleton {
         put(btop, Templates.btop(c, t));
         put(qt, Templates.qt(c, dark));
         put(kdeScheme, Templates.kdeScheme(c, dark));
+        put(vscodeJson, Templates.vscodeJson(c, t));   // before the list: the extension rebuilds when the list changes
+        put(vscode, Templates.vscodeColors(c, t));
         kdeglobals.reload();   // other programs write it too: start from what's there now
         put(kdeglobals, Templates.kdeglobals(kdeglobals.text(), c, dark));
 
