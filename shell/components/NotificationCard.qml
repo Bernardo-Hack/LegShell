@@ -10,7 +10,7 @@ import qs.config
 // Card for one notification. Used in the popups and in the history.
 //   popup: true  → disappears on its own after the timeout (pauses on hover)
 //   popup: false → stays until dismissed (history)
-Rectangle {
+Surface {
     id: root
 
     required property Notification notification
@@ -32,10 +32,8 @@ Rectangle {
     implicitWidth: 360
     implicitHeight: content.implicitHeight + Theme.spacing.lg * 2
     radius: Theme.radius.lg
-    color: Theme.colors.panel
-    border.width: 1
     border.color: critical ? Theme.colors.error : Qt.alpha(Theme.colors.outline, 0.5)
-    clip: true
+    clipContent: true
 
     // ===== Enter and exit =====
     // "transform" moves the drawing without fighting the layout (which owns the real x).

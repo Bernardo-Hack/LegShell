@@ -4,6 +4,7 @@ import QtQuick
 import qs.theme
 import qs.components
 import qs.services
+import "PopupPlace.js" as PopupPlace
 
 // A card hanging a few px under an item (above it, with `upward`; beside it,
 // with `sideways` "left" / "right", for a bar standing at a screen's side): the base of
@@ -18,7 +19,9 @@ import qs.services
 //     the keyboard)
 // No floating hints (Tooltip) while it's open.
 // The content goes inside the card; place and size the card with cardX /
-// cardY / cardWidth / cardHeight.
+// cardY / cardWidth / cardHeight, inside an area of innerWidth × innerHeight.
+// The window is `pad` px bigger on every side (room for the shadow), so its
+// size is the area + pad * 2; only the card takes clicks (mask).
 PopupWindow {
     id: root
 
@@ -35,8 +38,13 @@ PopupWindow {
     property bool cardClip: false
     readonly property alias card: card
 
+    // Room for the shadow around the card (Theme.surface.shadowRoom)
+    readonly property int pad: Theme.surface.shadowRoom
+    readonly property real innerWidth: width - pad * 2
+    readonly property real innerHeight: height - pad * 2
+
     // The content
-    default property alias content: card.data
+    default property alias content: card.contentData
 
     signal keyPressed(var event)
     // It closed (Esc, a click outside, close()). (Not "closed": windows have one)
@@ -52,9 +60,8 @@ PopupWindow {
     }
 
     anchor.item: anchorItem
-    anchor.rect: sideways !== ""
-        ? Qt.rect(sideways === "left" ? -Theme.spacing.sm : 0, 0, (anchorItem?.width ?? 0) + Theme.spacing.sm, anchorItem?.height ?? 0)
-        : Qt.rect(0, upward ? -Theme.spacing.sm : 0, anchorItem?.width ?? 0, (anchorItem?.height ?? 0) + Theme.spacing.sm)
+    anchor.rect: PopupPlace.rect(anchorItem?.width ?? 0, anchorItem?.height ?? 0,
+        sideways !== "" ? sideways : upward ? "top" : "bottom", Theme.spacing.sm, pad, sideways !== "")
     anchor.edges: sideways === "left" ? Edges.Left | Edges.Top
         : sideways === "right" ? Edges.Right | Edges.Top
         : upward ? Edges.Top : Edges.Bottom
@@ -64,6 +71,7 @@ PopupWindow {
 
     visible: false
     color: "transparent"
+    mask: Region { item: card }
     Component.onDestruction: Tooltip.popupOpened(root, false)
 
     // A click anywhere outside closes it. The grab only takes once the popup's
@@ -84,18 +92,15 @@ PopupWindow {
         }
     }
 
-    Rectangle {
+    Surface {
         id: card
 
-        x: root.cardX
-        y: root.cardY
+        x: root.pad + root.cardX
+        y: root.pad + root.cardY
         width: root.cardWidth
         height: root.cardHeight
-        clip: root.cardClip
+        clipContent: root.cardClip
         radius: Theme.radius.lg
-        color: Theme.colors.panel
-        border.width: 1
-        border.color: Qt.alpha(Theme.colors.outline, 0.5)
         // Opens like the panels (a bit faster), growing from the item's side
         transformOrigin: root.sideways === "left" ? Item.Right : root.sideways === "right" ? Item.Left
             : root.upward ? Item.Bottom : Item.Top

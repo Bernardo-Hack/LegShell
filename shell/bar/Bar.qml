@@ -37,9 +37,14 @@ Scope {
 
             BarTooltip { bar: window }
 
-            Rectangle {
+            Surface {
+                shadow: false
+                readonly property int hide: -border.width
                 anchors.fill: parent
-                color: Theme.colors.panel
+                anchors.topMargin: window.edge === "bottom" ? 0 : hide
+                anchors.bottomMargin: window.edge === "top" ? 0 : hide
+                anchors.leftMargin: window.edge === "right" ? 0 : hide
+                anchors.rightMargin: window.edge === "left" ? 0 : hide
                 topLeftRadius: window.edge === "bottom" || window.edge === "right" ? Theme.bar.radius : 0
                 topRightRadius: window.edge === "bottom" || window.edge === "left" ? Theme.bar.radius : 0
                 bottomLeftRadius: window.edge === "top" || window.edge === "right" ? Theme.bar.radius : 0

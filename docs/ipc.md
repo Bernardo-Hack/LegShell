@@ -50,8 +50,13 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | | `regenerate` | runs matugen again (e.g. the image changed but kept its name) |
 | | `get` | config, errors and the colors in use (JSON) |
 | `preferences` | `setLanguage pt` / `en` | language |
+| | `setTheme <name>` | the look's theme: `default`, `glass`, `soft`, `solid`, `square`, `grain`, `paper`, or one of yours as `user:<name>` (sets corners, transparency, blur, border, texture, density and shadow at once) |
+| | `listThemes` | the themes, `*` on the one in use |
+| | `saveTheme <name>` / `deleteTheme <name>` | saves the look in use as your theme (the same name replaces it) / deletes one of yours |
 | | `setRadius <0-24>` | rounded corners, in px |
 | | `setTransparency <0-70>` | transparency of the bar and the panels, in % |
+| | `setBlur true` / `false` | blur behind the see-through panels (Hyprland's, switched live) |
+| | `setLook <key> <value>` | `border` none/thin/bold · `borderColor` outline/primary · `texture` none/grain/paper/dots · `textureStrength` light/medium/strong · `density` compact/normal/spacious · `shadow` none/soft/strong · `buttons` tinted/filled |
 | | `setFont "<name>"` / `resetFont` | font of the bar and the panels / back to the default (`Noto Sans Mono`) |
 | | `listFonts` | offered fonts (`*` is the one in use) |
 | | `setFontSize <10-16>` | text size, in px (small and large follow, ±2) |

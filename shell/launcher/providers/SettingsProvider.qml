@@ -28,12 +28,14 @@ PagedProvider {
                 subtitle: [
                     scheme.source === "wallpaper" ? I18n.t("Wallpaper") : scheme.palette,
                     AutoTheme.enabled ? I18n.t("Automático") : scheme.mode === "dark" ? I18n.t("Escuro") : I18n.t("Claro"),
-                    I18n.t("Cantos") + " " + I18n.t("%1 px", Preferences.radius),
-                    I18n.t("Transparência") + " " + Math.round((1 - Preferences.opacity) * 100) + "%"
+                    I18n.t("Tema") + " " + themeLabel(Preferences.theme).toLowerCase()
                 ].join(" · "),
                 icon: "palette",
                 words: "aparencia tema theme cores paleta colors escuro claro dark light automatico auto matugen "
-                    + "cantos arredondados raio radius corners transparencia transparency " + ColorScheme.palettes.join(" ")
+                    + "cantos arredondados raio radius corners transparencia transparency blur desfoque vidro glass "
+                    + "padrao default suave soft solido solid quadrado square borda border textura texture granulado grain "
+                    + "papel paper pontos dots densidade density compacta compact espacosa spacious sombra shadow botoes buttons preenchidos filled "
+                    + "salvar save meus temas " + Preferences.userThemes.map(t => t.label).join(" ") + " " + ColorScheme.palettes.join(" ")
             },
             {
                 key: "settings:bar",
@@ -388,9 +390,50 @@ PagedProvider {
         }
 
         list.push(
+            { key: "label:look", type: "label", title: I18n.t("Tema") },
+            {
+                key: "choice:theme", type: "choice", style: "select", kind: "theme", icon: "swatch-book",
+                title: I18n.t("Tema"),
+                current: Preferences.theme,
+                options: Preferences.allThemes.map(t => ({ value: t.name, label: themeLabel(t.name) }))
+                    .concat(Preferences.theme === "custom" ? [{ value: "custom", label: themeLabel("custom") }] : [])
+            },
+            ...(Preferences.theme === "custom" ? [{
+                key: "input:savetheme", type: "input", kind: "savetheme", icon: "save",
+                title: I18n.t("Salvar como tema"),
+                value: "",
+                placeholder: I18n.t("nome do tema"),
+                hint: I18n.t("⏎ editar · ⏎ de novo salva")
+            }] : Preferences.theme.startsWith("user:") ? [{
+                key: "theme:delete", type: "action", kind: "deletetheme", icon: "trash-2",
+                title: I18n.t("Apagar este tema"),
+                subtitle: themeLabel(Preferences.theme),
+                hint: I18n.t("⏎ apagar")
+            }] : []),
             { key: "radius", type: "radius", half: "left", icon: "square-round-corner", title: I18n.t("Cantos arredondados") },
-            { key: "opacity", type: "opacity", half: "right", icon: "square-dashed", title: I18n.t("Transparência") }
+            { key: "opacity", type: "opacity", half: "right", icon: "square-dashed", title: I18n.t("Transparência") },
+            {
+                key: "choice:blur", type: "choice", kind: "blur", icon: "droplets", half: "left",
+                title: I18n.t("Blur"),
+                current: Preferences.blur ? "on" : "off",
+                options: [{ value: "on", label: I18n.t("Ligado") }, { value: "off", label: I18n.t("Desligado") }]
+            },
+            lookRow("density", "unfold-horizontal", "right", I18n.t("Densidade"),
+                    { compact: I18n.t("Compacta"), normal: I18n.t("Normal"), spacious: I18n.t("Espaçosa") }),
+            lookRow("border", "square", "left", I18n.t("Borda"),
+                    { none: I18n.t("Nenhuma"), thin: I18n.t("Fina"), bold: I18n.t("Marcada") }),
+            lookRow("borderColor", "paintbrush", "right", I18n.t("Cor da borda"),
+                    { outline: I18n.t("Discreta"), primary: I18n.t("Destaque") }),
+            Object.assign(lookRow("texture", "layers", "left", I18n.t("Textura"), {
+                none: I18n.t("Nenhuma"), grain: I18n.t("Granulado"), paper: I18n.t("Papel"), dots: I18n.t("Pontos")
+            }), { style: "select" }),
+            lookRow("shadow", "layers-2", "right", I18n.t("Sombra"),
+                    { none: I18n.t("Nenhuma"), soft: I18n.t("Suave"), strong: I18n.t("Forte") }),
+            lookRow("buttons", "rectangle-horizontal", "left", I18n.t("Botões"),
+                    { tinted: I18n.t("Suaves"), filled: I18n.t("Preenchidos") })
         );
+        if (Preferences.texture !== "none") list.push(lookRow("textureStrength", "sliders-horizontal", "right", I18n.t("Intensidade"),
+                { light: I18n.t("Leve"), medium: I18n.t("Média"), strong: I18n.t("Forte") }));
 
         list.push({ key: "label:palettes", type: "label", title: I18n.t("Paletas") });
         for (const name of ColorScheme.palettes) list.push({
@@ -398,6 +441,25 @@ PagedProvider {
             active: s.source === "palette" && s.palette === name
         });
         return list;
+    }
+
+    function themeLabel(name: string): string {
+        return ({
+            default: I18n.t("Padrão"), glass: I18n.t("Vidro"), soft: I18n.t("Suave"),
+            solid: I18n.t("Sólido"), square: I18n.t("Quadrado"), grain: I18n.t("Granulado"),
+            paper: I18n.t("Papel"), custom: I18n.t("Personalizado")
+        })[name] ?? (name.startsWith("user:") ? name.slice(5) : name);
+    }
+
+    // A choice row for one of the look's text values (Preferences.lookOptions)
+    function lookRow(key: string, icon: string, half: string, title: string, labels: var): var {
+        const row = {
+            key: "choice:look:" + key, type: "choice", kind: "look:" + key, icon, title,
+            current: Preferences[key],
+            options: Preferences.lookOptions[key].map(v => ({ value: v, label: labels[v] }))
+        };
+        if (half) row.half = half;
+        return row;
     }
 
     function wallpaperRows(): var {
@@ -551,6 +613,11 @@ PagedProvider {
             Weather.findPlaces(text);
             return "";
         }
+        if (row?.kind === "savetheme") {
+            if (!text.trim()) return I18n.t("Digite um nome para o tema");
+            Preferences.saveTheme(text);
+            return "";
+        }
         if (row?.kind === "settime") {
             const when = parseTime(text);
             if (!when) return I18n.t("Data ou hora inválida");
@@ -648,6 +715,7 @@ PagedProvider {
                 Weather.clearMatches();
             } else if (row.kind === "weatherclear") Preferences.setWeatherPlace(null);
             else if (row.kind === "placement") Placement.edit(row.panel);
+            else if (row.kind === "deletetheme") Preferences.deleteTheme(Preferences.theme);
             break;
         }
         return true;
@@ -676,6 +744,9 @@ PagedProvider {
             return SystemTime.setTimezone(value);
         }
         if (kind === "terminal") return Preferences.setTerminal(value);
+        if (kind === "theme") return value === "custom" || Preferences.setTheme(value);
+        if (kind === "blur") return Preferences.setBlur(value === "on");
+        if (kind.startsWith("look:")) return Preferences.setLookValue(kind.slice(5), value);
         if (kind === "dockenabled") {
             Preferences.setDock("enabled", value === "on");
             return;

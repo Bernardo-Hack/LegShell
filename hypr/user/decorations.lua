@@ -31,8 +31,8 @@ hl.config({
         fullscreen_opacity = 1,
         blur = {
             new_optimizations = true,
-            size = 1,
-            passes = 1,
+            size = 6,
+            passes = 2,
             special = true,
             popups = false,
         },

@@ -31,7 +31,7 @@ PageRow {
         }
 
         RowLayout {
-            spacing: Theme.spacing.xs
+            spacing: Theme.spacing.sm
             Repeater {
                 model: [
                     { opacity: 1, label: I18n.t("Sólido") },
@@ -42,6 +42,7 @@ PageRow {
                 PillButton {
                     required property var modelData
                     text: modelData.label
+                    accent: Math.abs(Preferences.opacity - modelData.opacity) < 0.005 ? Theme.colors.primary : Theme.colors.surfaceVariantText
                     onClicked: Preferences.setOpacity(modelData.opacity)
                 }
             }

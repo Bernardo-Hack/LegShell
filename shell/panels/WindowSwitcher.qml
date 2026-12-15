@@ -93,7 +93,7 @@ Scope {
                 PanelEnter { target: wheel; backdrop: dim; running: true }
 
                 // --- Hub in the middle: the selected window ---
-                Rectangle {
+                Surface {
                     id: hub
                     readonly property var current: Windows.windows[Windows.selected] ?? null
 
@@ -102,9 +102,6 @@ Scope {
                     width: window.hubWidth
                     height: hubText.implicitHeight + Theme.spacing.lg * 2
                     radius: Math.min(Theme.radius.lg * 2, height / 2)
-                    color: Theme.colors.panel
-                    border.width: 1
-                    border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
                     ColumnLayout {
                         id: hubText

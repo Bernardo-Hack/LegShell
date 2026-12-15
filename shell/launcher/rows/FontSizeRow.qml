@@ -26,7 +26,7 @@ PageRow {
         }
 
         RowLayout {
-            spacing: Theme.spacing.xs
+            spacing: Theme.spacing.sm
             Repeater {
                 model: [
                     { px: 11, label: I18n.t("Pequeno") },

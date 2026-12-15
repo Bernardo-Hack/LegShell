@@ -6,6 +6,7 @@ import qs.config
 import qs.theme
 import qs.components
 import qs.services
+import "../components/PopupPlace.js" as PopupPlace
 
 // The dock: the pinned apps and the open ones (services/Dock.qml, shown by
 // components/DockApps.qml), one per monitor, at the bottom, left or right
@@ -41,12 +42,17 @@ Scope {
             readonly property int thickness: cell + pad * 2
 
             readonly property int length: apps.length + pad * 2
+            // The card and its gap to the screen's edge, across the dock
+            readonly property int across: thickness + edgeGap
+            // Room for the card's shadow: along the dock, and on the side
+            // towards the middle of the screen (Theme.surface.shadowRoom)
+            readonly property int room: Theme.surface.shadowRoom
 
             anchors.bottom: side === "bottom"
             anchors.left: side === "left"
             anchors.right: side === "right"
-            implicitWidth: vertical ? thickness + edgeGap : length
-            implicitHeight: vertical ? length : thickness + edgeGap
+            implicitWidth: vertical ? across + room : length + room * 2
+            implicitHeight: vertical ? length + room * 2 : across + room
 
             // Respects the bar's space, keeps none
             exclusionMode: ExclusionMode.Normal
@@ -62,9 +68,10 @@ Scope {
             readonly property rect area: {
                 const x0 = modelData.x + res[0], y0 = modelData.y + res[1];
                 const w = modelData.width - res[0] - res[2], h = modelData.height - res[1] - res[3];
-                if (side === "left") return Qt.rect(x0, y0 + (h - implicitHeight) / 2, implicitWidth, implicitHeight);
-                if (side === "right") return Qt.rect(x0 + w - implicitWidth, y0 + (h - implicitHeight) / 2, implicitWidth, implicitHeight);
-                return Qt.rect(x0 + (w - implicitWidth) / 2, y0 + h - implicitHeight, implicitWidth, implicitHeight);
+                // (the card and its gap, not the room for the shadow)
+                if (side === "left") return Qt.rect(x0, y0 + (h - length) / 2, across, length);
+                if (side === "right") return Qt.rect(x0 + w - across, y0 + (h - length) / 2, across, length);
+                return Qt.rect(x0 + (w - length) / 2, y0 + h - across, length, across);
             }
             readonly property bool covered: Preferences.dockHide === "always"
                 || (Preferences.dockHide === "windows" && Dock.covered(modelData.name, area))
@@ -88,13 +95,16 @@ Scope {
             }
 
             // Out: only a strip at the screen's edge takes the mouse. In: the
-            // whole window (with the gap to the edge: the mouse resting at the
-            // edge keeps it in)
+            // card and its gap to the edge (the mouse resting at the edge keeps
+            // it in), not the room for the shadow
             readonly property int strip: 3
             mask: Region { item: shown ? whole : edgeStrip }
             Item {
                 id: whole
-                anchors.fill: parent
+                x: window.side === "left" ? 0 : window.room
+                y: window.room
+                width: window.vertical ? window.across : window.length
+                height: window.vertical ? window.length : window.across
             }
             Item {
                 id: edgeStrip
@@ -107,22 +117,20 @@ Scope {
             HoverHandler { id: hover }
 
             // ===== The card =====
-            Rectangle {
+            Surface {
                 id: card
 
-                readonly property real outBy: window.shown ? 0 : (window.vertical ? width : height) + window.edgeGap
+                // Out: past the screen's edge, its shadow too
+                readonly property real outBy: window.shown ? 0 : window.across + window.room
                 width: window.vertical ? window.thickness : window.length
                 height: window.vertical ? window.length : window.thickness
-                x: window.side === "left" ? window.edgeGap - (window.shown ? 0 : outBy)
-                    : window.side === "right" ? (window.shown ? 0 : outBy) : 0
-                y: window.side === "bottom" ? (window.shown ? 0 : outBy) : 0
+                x: window.side === "left" ? window.edgeGap - outBy
+                    : window.side === "right" ? window.room + outBy : window.room
+                y: window.side === "bottom" ? window.room + outBy : window.room
                 Behavior on x { Anim { duration: Theme.anim.normal } }
                 Behavior on y { Anim { duration: Theme.anim.normal } }
 
                 radius: Math.min(Theme.radius.lg * 1.5, Theme.radius.pill(window.thickness))
-                color: Theme.colors.panel
-                border.width: 1
-                border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
                 DockApps {
                     id: apps
@@ -155,26 +163,27 @@ Scope {
         }
 
         readonly property int edge: dock.side === "left" ? Edges.Right : dock.side === "right" ? Edges.Left : Edges.Top
+        // (pad: room for the shadow around the box)
+        readonly property int pad: Theme.surface.shadowRoom
         anchor.item: at
-        anchor.rect: Qt.rect(dock.side === "right" ? -Theme.spacing.sm : 0, dock.side === "bottom" ? -Theme.spacing.sm : 0,
-                             (at?.width ?? 0) + (dock.vertical ? Theme.spacing.sm : 0), (at?.height ?? 0) + (dock.vertical ? 0 : Theme.spacing.sm))
+        anchor.rect: PopupPlace.rect(at?.width ?? 0, at?.height ?? 0,
+            dock.side === "left" ? "right" : dock.side === "right" ? "left" : "top", Theme.spacing.sm, pad, false)
         anchor.edges: edge
         anchor.gravity: edge
 
         visible: false
         color: "transparent"
-        implicitWidth: box.width
-        implicitHeight: box.height
+        implicitWidth: box.width + pad * 2
+        implicitHeight: box.height + pad * 2
         mask: Region {}
 
-        Rectangle {
+        Surface {
             id: box
+            x: tip.pad
+            y: tip.pad
             width: label.width + Theme.spacing.md * 2
             height: label.contentHeight + Theme.spacing.sm * 2
             radius: Theme.radius.md
-            color: Theme.colors.panel
-            border.width: 1
-            border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
             BarText {
                 id: label

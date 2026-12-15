@@ -3,6 +3,7 @@ import QtQuick
 import qs.theme
 import qs.components
 import qs.services
+import "../components/PopupPlace.js" as PopupPlace
 
 PopupWindow {
     id: root
@@ -21,27 +22,26 @@ PopupWindow {
         if (target) Qt.callLater(() => { if (root.at && root.at === root.target) root.visible = true; });
     }
 
+    readonly property int pad: Theme.surface.shadowRoom
     anchor.item: at
-    anchor.rect: sideways !== ""
-        ? Qt.rect(sideways === "left" ? -Theme.spacing.sm : 0, 0, (at?.width ?? 0) + Theme.spacing.sm, at?.height ?? 0)
-        : Qt.rect(0, upward ? -Theme.spacing.sm : 0, at?.width ?? 0, (at?.height ?? 0) + Theme.spacing.sm)
+    anchor.rect: PopupPlace.rect(at?.width ?? 0, at?.height ?? 0,
+        sideways !== "" ? sideways : upward ? "top" : "bottom", Theme.spacing.sm, pad, false)
     anchor.edges: edge
     anchor.gravity: edge
 
     visible: false
     color: "transparent"
-    implicitWidth: box.width
-    implicitHeight: box.height
+    implicitWidth: box.width + pad * 2
+    implicitHeight: box.height + pad * 2
     mask: Region {}
 
-    Rectangle {
+    Surface {
         id: box
+        x: root.pad
+        y: root.pad
         width: label.width + Theme.spacing.md * 2
         height: label.contentHeight + Theme.spacing.sm * 2
         radius: Theme.radius.md
-        color: Theme.colors.panel
-        border.width: 1
-        border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
         BarText {
             id: label

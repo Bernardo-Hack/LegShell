@@ -22,7 +22,7 @@ PageRow {
 
         Flow {
             Layout.fillWidth: true
-            spacing: Theme.spacing.xs
+            spacing: Theme.spacing.sm
 
             Repeater {
                 model: choice.row?.options ?? []
@@ -33,7 +33,7 @@ PageRow {
                     readonly property bool cursor: choice.focused && choice.provider.focusOption === index
                     text: modelData.label
                     accent: selected ? Theme.colors.primary : Theme.colors.surfaceVariantText
-                    border.width: cursor ? 2 : selected ? 1 : 0
+                    border.width: cursor ? 2 : selected && !filled ? 1 : 0
                     border.color: cursor ? Theme.colors.surfaceText : Theme.colors.primary
                     onClicked: {
                         choice.provider.focusAt(choice.rowIndex);

@@ -28,7 +28,7 @@ Singleton {
         blockLoading: true
         printErrors: false
     }
-    // { user, language, radius, opacity, mode, colors: {...}, wallpaper: "file name" }
+    // { user, language, radius, opacity, look: {...}, mode, colors: {...}, wallpaper: "file name" }
     readonly property var appearance: {
         if (!greeter) return null;
         try { return JSON.parse(appearanceFile.text()); } catch (e) { return {}; }
@@ -39,9 +39,40 @@ Singleton {
     readonly property string systemLanguage: (Quickshell.env("LANG") ?? "").startsWith("pt") ? "pt" : "en"
     readonly property string language: appearance?.language ?? (adapter.language || systemLanguage)
 
+    // ===== Look (Configurações → Aparência → Tema) =====
+    // Corner radius, transparency, blur, border, texture and density, saved
+    // together as ONE JSON string (adapter.look, with the keys in lookKeys; one
+    // property per change, see positionProps). Files from before it kept radius
+    // and opacity as their own properties: those are still read until the
+    // first change. The login screen gets it in appearance.json.
+    readonly property var look: {
+        if (greeter) return appearance?.look ?? {};
+        try { return JSON.parse(adapter.look || "{}"); } catch (e) { return {}; }
+    }
+    // Values of the default theme, used for anything the saved look lacks
+    readonly property var lookDefaults: ({
+        radius: 12, opacity: 1, blur: true, border: "thin", borderColor: "outline",
+        texture: "none", textureStrength: "medium", density: "normal", shadow: "none",
+        buttons: "tinted"
+    })
+    readonly property var lookKeys: Object.keys(lookDefaults)
+    // The values the text keys can take (Theme.qml turns them into sizes and colors)
+    readonly property var lookOptions: ({
+        border: ["none", "thin", "bold"],               // 0 / 1 / 2 px
+        borderColor: ["outline", "primary"],            // discreet / the accent color
+        texture: ["none", "grain", "paper", "dots"],    // assets/textures/<name>.png
+        textureStrength: ["light", "medium", "strong"],
+        density: ["compact", "normal", "spacious"],     // scales Theme.spacing
+        shadow: ["none", "soft", "strong"],
+        buttons: ["tinted", "filled"]                   // PillButton: see there
+    })
+    function lookChoice(key: string): string {
+        return lookOptions[key].includes(look[key]) ? look[key] : lookDefaults[key];
+    }
+
     // Corner radius in px for the "large" corners (panels, launcher, bar).
     // The smaller ones and the pills follow it (see Theme.radius).
-    readonly property int radius: appearance?.radius ?? adapter.radius
+    readonly property int radius: appearance?.radius ?? look.radius ?? adapter.radius
     readonly property int maxRadius: 24
 
     // Folder the Configurações → Wallpaper page lists images from (searched
@@ -50,8 +81,73 @@ Singleton {
 
     // Opacity of the bar and panel backgrounds: 1 = solid, minOpacity = most
     // see-through. Applied through Theme.colors.panel. (Text and icons stay solid.)
-    readonly property real opacity: appearance?.opacity ?? adapter.opacity
+    readonly property real opacity: appearance?.opacity ?? look.opacity ?? adapter.opacity
     readonly property real minOpacity: 0.3
+
+    // Blur behind the see-through panels. Drawn by Hyprland, switched by
+    // services/PanelBlur.qml. (Only visible with some transparency.)
+    readonly property bool blur: look.blur ?? true
+
+    // Outline of the panels, popups and cards (components/Surface.qml)
+    readonly property string border: lookChoice("border")
+    readonly property string borderColor: lookChoice("borderColor")
+    // A faint pattern over the panels' color, and how strong it shows
+    readonly property string texture: lookChoice("texture")
+    readonly property string textureStrength: lookChoice("textureStrength")
+    // Room inside and between things (Theme.spacing)
+    readonly property string density: lookChoice("density")
+    // A shadow under the panels, popups and cards (Theme.surface.shadow*)
+    readonly property string shadow: lookChoice("shadow")
+    // Buttons tinted with their color, or solid in it (components/PillButton.qml)
+    readonly property string buttons: lookChoice("buttons")
+
+    // Themes: ready-made sets of the look's values (what they don't say is as
+    // in lookDefaults). Picking one copies them all. The theme in use isn't
+    // saved, it's found by comparing: change one value and it's "custom"; put
+    // it back and the theme is found again. The names shown are in the
+    // settings page (SettingsProvider.themeLabel).
+    readonly property var themes: [
+        { name: "default" },                                         // the original look
+        { name: "glass", radius: 16, opacity: 0.55 },                // see-through, blurred
+        { name: "soft", radius: 24, opacity: 0.8, border: "none", density: "spacious", shadow: "soft" },
+        { name: "solid", radius: 6, blur: false, border: "none", shadow: "soft", buttons: "filled" },
+        { name: "square", radius: 0, opacity: 0.9, blur: false, border: "bold", density: "compact", buttons: "filled" },
+        { name: "grain", opacity: 0.85, texture: "grain" },
+        { name: "paper", radius: 8, blur: false, texture: "paper", shadow: "soft" }
+    ].map(t => Object.assign({}, lookDefaults, t))
+
+    // Your own themes (Configurações → Aparência → Salvar como tema): a look
+    // saved under a name. adapter.userThemes: JSON [{ label, radius, ... }].
+    // Here as { name: "user:<label>", label, ...the look }, after the ready ones.
+    readonly property var userThemes: {
+        let saved = [];
+        try { saved = JSON.parse(adapter.userThemes || "[]"); } catch (e) {}
+        return (Array.isArray(saved) ? saved : [])
+            .filter(t => typeof t?.label === "string" && t.label !== "")
+            .map(t => Object.assign(cleanLook(t), { name: "user:" + t.label, label: t.label }));
+    }
+    readonly property var allThemes: themes.concat(userThemes)
+    readonly property int maxThemeName: 32
+
+    // A valid look from any object: missing or wrong values become the defaults
+    function cleanLook(t: var): var {
+        const out = {};
+        for (const k of lookKeys) {
+            const v = t?.[k];
+            if (lookOptions[k]) out[k] = lookOptions[k].includes(v) ? v : lookDefaults[k];
+            else if (k === "blur") out[k] = typeof v === "boolean" ? v : lookDefaults[k];
+            else if (k === "radius") out[k] = typeof v === "number" ? Math.round(Math.max(0, Math.min(maxRadius, v))) : lookDefaults[k];
+            else if (k === "opacity") out[k] = typeof v === "number" ? Math.round(Math.max(minOpacity, Math.min(1, v)) * 100) / 100 : lookDefaults[k];
+        }
+        return out;
+    }
+
+    // (the texture's strength doesn't count while there's no texture)
+    function sameLook(t: var): bool {
+        return lookKeys.every(k => t[k] === root[k]
+            || (k === "textureStrength" && t.texture === "none" && root.texture === "none"));
+    }
+    readonly property string theme: allThemes.find(t => sameLook(t))?.name ?? "custom"
 
     // Font of the text in the bar and panels (Theme.font.family). The icons are
     // a font of their own (Lucide) and don't change.
@@ -491,12 +587,67 @@ Singleton {
         if (path.startsWith("/")) adapter.wallpaperDir = path.replace(/\/+$/, "");
     }
 
+    // Changes some of the look's values, keeping the others
+    // The look's values (lookKeys) taken from an object: a theme, or this one
+    // for the values in use. (QML's JavaScript has no Object.fromEntries.)
+    function lookValues(from: var): var {
+        const out = {};
+        for (const k of lookKeys) out[k] = from[k];
+        return out;
+    }
+
+    function setLook(changes: var) {
+        const now = lookValues(root);
+        adapter.look = JSON.stringify(Object.assign(now, changes));
+    }
+
+    // One of the text values (border, borderColor, texture, textureStrength, density)
+    function setLookValue(key: string, value: string): bool {
+        if (!lookOptions[key]?.includes(value)) return false;
+        setLook({ [key]: value });
+        return true;
+    }
+
     function setOpacity(value: real) {
-        adapter.opacity = Math.round(Math.max(minOpacity, Math.min(1, value)) * 100) / 100;
+        setLook({ opacity: Math.round(Math.max(minOpacity, Math.min(1, value)) * 100) / 100 });
     }
 
     function setRadius(px: real) {
-        adapter.radius = Math.round(Math.max(0, Math.min(maxRadius, px)));
+        setLook({ radius: Math.round(Math.max(0, Math.min(maxRadius, px))) });
+    }
+
+    function setBlur(on: bool) {
+        setLook({ blur: on });
+    }
+
+    function setTheme(name: string): bool {
+        const t = allThemes.find(t => t.name === name);
+        if (!t) return false;
+        setLook(lookValues(t));
+        return true;
+    }
+
+    // Saves the look in use as one of your themes. The same name again
+    // (upper/lower case ignored) replaces that one. Returns its name
+    // ("user:<label>"), or "" if the name is empty.
+    function saveTheme(label: string): string {
+        label = label.replace(/\s+/g, " ").trim().slice(0, maxThemeName).trim();
+        if (label === "") return "";
+        const same = t => t.label.toLowerCase() === label.toLowerCase();
+        const list = userThemes.map(t => Object.assign(lookValues(t), { label: t.label }));
+        const entry = Object.assign(lookValues(root), { label });
+        const at = list.findIndex(same);
+        if (at >= 0) list[at] = entry;
+        else list.push(entry);
+        adapter.userThemes = JSON.stringify(list);
+        return "user:" + label;
+    }
+
+    function deleteTheme(name: string): bool {
+        const rest = userThemes.filter(t => t.name !== name);
+        if (rest.length === userThemes.length) return false;
+        adapter.userThemes = JSON.stringify(rest.map(t => Object.assign(lookValues(t), { label: t.label })));
+        return true;
     }
 
     // Each change writes the file, and the file is watched (editing it by hand
@@ -508,9 +659,11 @@ Singleton {
         JsonAdapter {
             id: adapter
             property string language: ""          // "" = the system's (systemLanguage)
-            property int radius: 12
+            property string look: ""         // JSON: see look
+            property string userThemes: ""   // JSON: see userThemes
+            property int radius: 12          // before look (read until the first change)
             property string wallpaperDir: "/usr/share/wallpapers"
-            property real opacity: 1
+            property real opacity: 1         // before look
             property string fontFamily: ""   // "" = defaultFont
             property int fontSize: 12
             property int idleLock: 10        // minutes, 0 = never
@@ -529,7 +682,9 @@ Singleton {
         }
     }
 
-    // qs -c legshell ipc call preferences setLanguage en | setRadius 8 | setTransparency 20 | setFont "Open Sans"
+    // qs -c legshell ipc call preferences setLanguage en | setTheme glass | setRadius 8 | setTransparency 20
+    //                         | setBlur false | setLook texture grain | listThemes | saveTheme Mine
+    //                         | deleteTheme Mine | setFont "Open Sans"
     //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens
     //                         | setPosition notifications top-right | setCustomPosition osd 800 120
     //                         | setLauncherSize 1100 600 | setLauncherList 45
@@ -548,6 +703,35 @@ Singleton {
         function setRadius(px: int): string {
             if (px < 0 || px > root.maxRadius) return `radius must be 0–${root.maxRadius} px`;
             root.setRadius(px);
+            return "ok";
+        }
+        // A ready theme by its name, or one of yours by "user:<name>"
+        function setTheme(name: string): string {
+            if (!root.setTheme(name)) return `unknown theme "${name}". Valid: ${root.allThemes.map(t => t.name).join(", ")}`;
+            return "ok";
+        }
+        function listThemes(): string {
+            return root.allThemes.map(t => (t.name === root.theme ? "* " : "  ") + t.name).join("\n");
+        }
+        // Saves the look in use as your theme <name> (the same name replaces it)
+        function saveTheme(name: string): string {
+            const saved = root.saveTheme(name);
+            return saved ? `saved as ${saved}` : "the name can't be empty";
+        }
+        function deleteTheme(name: string): string {
+            if (!name.startsWith("user:")) name = "user:" + name;
+            return root.deleteTheme(name) ? "ok" : `no theme of yours called "${name.slice(5)}"`;
+        }
+        function setBlur(on: bool): string {
+            root.setBlur(on);
+            return "ok";
+        }
+        // border none|thin|bold · borderColor outline|primary · texture none|grain|paper|dots
+        // · textureStrength light|medium|strong · density compact|normal|spacious · shadow none|soft|strong
+        // · buttons tinted|filled
+        function setLook(key: string, value: string): string {
+            if (!root.lookOptions[key]) return `unknown key "${key}". Valid: ${Object.keys(root.lookOptions).join(", ")}`;
+            if (!root.setLookValue(key, value)) return `${key} must be one of: ${root.lookOptions[key].join(", ")}`;
             return "ok";
         }
         // Transparency in % (0 = solid, 70 = the most)
@@ -635,7 +819,7 @@ Singleton {
             return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
         }
         function get(): string {
-            return `language: ${root.language}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%, barScreens: ${adapter.barScreens || "all default"}`;
+            return `language: ${root.language}, theme: ${root.theme}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, blur: ${root.blur}, border: ${root.border} ${root.borderColor}, texture: ${root.texture} ${root.textureStrength}, density: ${root.density}, shadow: ${root.shadow}, buttons: ${root.buttons}, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%, barScreens: ${adapter.barScreens || "all default"}`;
         }
     }
 }

@@ -143,15 +143,16 @@ AnchoredPopup {
         } else {
             room = screenHeight - (anchorItem ? anchorItem.mapToItem(null, 0, anchorItem.height).y : 0);
         }
-        return Math.max(120, room - Theme.spacing.sm - Theme.spacing.lg * 2 - 60);
+        return Math.max(120, room - Theme.spacing.sm - Theme.spacing.lg * 2 - 60 - pad * 2);
     }
 
-    // The card fits the entries (200–360 wide); the window, the card
+    // The card fits the entries (200–360 wide); the window, the card (and the
+    // room for its shadow)
     readonly property int padding: Theme.spacing.xs
     cardWidth: Math.round(Math.min(360, Math.max(200, column.implicitWidth + padding * 2)))
     cardHeight: column.implicitHeight + padding * 2
-    implicitWidth: cardWidth
-    implicitHeight: cardHeight
+    implicitWidth: cardWidth + pad * 2
+    implicitHeight: cardHeight + pad * 2
 
     onKeyPressed: event => event.accepted = root.handleKey(event)
 

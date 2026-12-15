@@ -61,12 +61,46 @@ Singleton {
     }
 
     // Spacing
+    // Scaled by the theme's density (Configurações → Aparência → Densidade):
+    // compact 75%, normal, spacious 125%.
     readonly property QtObject spacing: QtObject {
-        readonly property int xs: 2
-        readonly property int sm: 4
-        readonly property int md: 8
-        readonly property int lg: 12
-        readonly property int xl: 16
+        readonly property real scale: ({ compact: 0.75, normal: 1, spacious: 1.25 })[Preferences.density] ?? 1
+        readonly property int xs: Math.max(1, Math.round(2 * scale))
+        readonly property int sm: Math.round(4 * scale)
+        readonly property int md: Math.round(8 * scale)
+        readonly property int lg: Math.round(12 * scale)
+        readonly property int xl: Math.round(16 * scale)
+    }
+
+    // Surfaces
+    // How components/Surface.qml draws the background of the bar, panels,
+    // popups and cards: the outline and the texture chosen in the theme.
+    readonly property QtObject surface: QtObject {
+        readonly property bool bold: Preferences.border === "bold"
+        readonly property int borderWidth: ({ none: 0, thin: 1, bold: 2 })[Preferences.border] ?? 1
+        readonly property color borderColor: Preferences.borderColor === "primary"
+            ? Qt.alpha(root.colors.primary, bold ? 1 : 0.7)
+            : Qt.alpha(root.colors.outline, bold ? 0.9 : 0.5)
+        // A white tile (assets/textures, made by tools/gen-textures.py), tinted
+        // with the text color and drawn at textureOpacity. "" = no texture.
+        readonly property string texture: Preferences.texture === "none" ? ""
+            : Qt.resolvedUrl(`../assets/textures/${Preferences.texture}.png`)
+        readonly property real textureOpacity: ({ light: 0.12, medium: 0.22, strong: 0.36 })[Preferences.textureStrength] ?? 0.22
+
+        // Buttons (components/PillButton.qml) solid in their accent color
+        // instead of tinted (Preferences.buttons)
+        readonly property bool filledButtons: Preferences.buttons === "filled"
+
+        // The shadow under them (Preferences.shadow: none / soft / strong):
+        // how far it spreads (px), how far down it falls, and how dark it is
+        readonly property bool shadow: Preferences.shadow !== "none"
+        readonly property int shadowBlur: ({ soft: 14, strong: 24 })[Preferences.shadow] ?? 0
+        readonly property int shadowOffset: ({ soft: 3, strong: 6 })[Preferences.shadow] ?? 0
+        readonly property real shadowOpacity: ({ soft: 0.6, strong: 0.95 })[Preferences.shadow] ?? 0
+        // Room a window keeps around its surface so the shadow isn't cut by
+        // the window's edge (0 without shadow). See docs/development.md.
+        // (the blur's faint tail reaches about 1.4 × shadowBlur)
+        readonly property int shadowRoom: shadow ? Math.round(shadowBlur * 1.4) + shadowOffset : 0
     }
 
     // Corner Radius

@@ -50,7 +50,7 @@ PageRow {
         }
 
         RowLayout {
-            spacing: Theme.spacing.xs
+            spacing: Theme.spacing.sm
             Repeater {
                 model: [0, 25, 50, 75, 100]
                 PillButton {

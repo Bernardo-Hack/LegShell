@@ -44,6 +44,17 @@ Lua config.
 - **Wallpaper** and **theme**: palettes or colors from the wallpaper (matugen),
   light/dark/automatic, forced colors; the theme is written to GTK, Qt, KDE,
   kitty, alacritty, btop and VSCodium (through the Matugen Theme extension).
+- **Themes** (Settings → Appearance → Theme): Default, Glass, Soft, Solid,
+  Square, Grain and Paper set at once the corners, the transparency, the blur
+  behind the panels, the border (none / thin / bold, subtle or accent color),
+  a texture (grain, paper or dots, three strengths), the density (compact /
+  normal / spacious), a shadow (soft / strong) under the panels, popups,
+  OSD, notifications and dock, and tinted or filled buttons; changing one by hand makes it Custom, which can
+  be saved as a theme of your own (and deleted). The blur is switched live
+  (`hyprctl eval` on the `legshell_blur` layer rule).
+- Terminal colors from the wallpaper reach a minimum contrast with the
+  background (5.5:1, 7:1 the bright ones): green, cyan and yellow no longer
+  wash out on a light terminal. In light mode kitty is at least 90% opaque.
 - Settings for corners, transparency, font, text size, panel positions and
   sizes, weather city, terminal, language (Portuguese and English) and the
   computer's date and time.

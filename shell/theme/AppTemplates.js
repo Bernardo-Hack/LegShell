@@ -46,22 +46,48 @@ function fromHsl(h, s, l) {
     return hex(f(0) * 255, f(8) * 255, f(4) * 255);
 }
 
+// Relative luminance and contrast ratio (WCAG 2): 1 = none, 21 = black on white
+function luminance(h) {
+    const lin = v => (v /= 255) <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    const [r, g, b] = rgb(h).map(lin);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function contrast(a, b) {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+}
+
 // ===== Terminal colors from the theme (source "wallpaper") =====
 // Real red / green / yellow... (so `git diff` and errors still read as such),
 // each hue turned a little towards the theme's primary color — at most 15°,
 // like Material's "harmonize".
+// Same lightness for every hue doesn't read the same: green, cyan and yellow
+// are much brighter than blue at equal lightness, and on a light background
+// they washed out. So each color starts at a lightness and is moved (darker on
+// light themes, lighter on dark ones) until it reaches a contrast with the
+// background: `minContrast` for the normal ones, `minBright` for the bright.
+// A see-through terminal (kitty's background_opacity) shows the wallpaper
+// too, so these stay well above the 4.5 readability minimum.
+const minContrast = 5.5;
+const minBright = 7;
 function terminalFrom(c, dark) {
     const base = { red: 5, green: 125, yellow: 48, blue: 215, magenta: 300, cyan: 180 };
     const p = hsl(c.primary)[0];
-    const tone = (hue, light) => {
+    const tone = (hue, light, min) => {
         const diff = ((p - hue + 540) % 360) - 180;          // shortest way round, -180..180
-        const turned = hue + Math.max(-15, Math.min(15, diff * 0.5));
-        return fromHsl((turned + 360) % 360, dark ? 0.6 : 0.65, light);
+        const turned = (hue + Math.max(-15, Math.min(15, diff * 0.5)) + 360) % 360;
+        const sat = dark ? 0.6 : 0.7;
+        let color = fromHsl(turned, sat, light);
+        for (let l = light; contrast(color, c.surface) < min && l > 0.12 && l < 0.92; ) {
+            l += dark ? 0.01 : -0.01;
+            color = fromHsl(turned, sat, l);
+        }
+        return color;
     };
     const normal = {}, bright = {};
     for (const name in base) {
-        normal[name] = tone(base[name], dark ? 0.70 : 0.40);
-        bright[name] = tone(base[name], dark ? 0.80 : 0.32);
+        normal[name] = tone(base[name], dark ? 0.70 : 0.40, minContrast);
+        bright[name] = tone(base[name], dark ? 0.80 : 0.32, minBright);
     }
     normal.black = dark ? mix(c.surface, c.surfaceText, 0.08) : c.surfaceText;
     bright.black = c.outline;
@@ -173,7 +199,9 @@ function gtk(c, version) {
 }
 
 // ===== kitty =====
-function kitty(c, t) {
+// opacity: a background_opacity to set (light mode, see AppThemes.qml), or
+// null to leave the user's own
+function kitty(c, t, opacity) {
     const order = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
     const lines = [`# ${header}`, ""];
     order.forEach((n, i) => lines.push(`color${i} ${t.normal[n]}`));
@@ -193,6 +221,8 @@ function kitty(c, t) {
         `inactive_tab_background ${c.surfaceVariant}`,
         `inactive_tab_foreground ${c.surfaceVariantText}`,
         `tab_bar_background ${c.surface}`);
+    if (opacity !== null && opacity !== undefined)
+        lines.push("", "# Light mode: a see-through light terminal lets the wallpaper grey it", `background_opacity ${opacity}`);
     return lines.join("\n") + "\n";
 }
 

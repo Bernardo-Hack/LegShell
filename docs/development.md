@@ -25,7 +25,7 @@ legshell/                   cloned to ~/.local/share/legshell
   systemd/                  legshell.service (qs -c legshell), cliphist-images.service
   docs/                     how the code works: bar.md, launcher.md
   tools/                    check.sh, migrate-old-layout.sh, gen-lucide-icons.py,
-                            gen-emoji.py
+                            gen-emoji.py, gen-textures.py
 ```
 
 
@@ -94,6 +94,28 @@ leaving while others stay on screen.
   (`BarPopup`, `CalendarPopup`, `ClockPopup`); the widgets in `bar/widgets/`.
   A new subfolder becomes a module (`qs.bar.parts`) and only works once
   imported (`import qs.bar.parts`) in some file.
+- `components/Surface.qml`: the background of the bar, panels, cards and
+  popups (the panel color with the theme's transparency, its outline and its
+  texture, from `Theme.surface`), and its shadow. Spacing comes from
+  `Theme.spacing`, which the theme's density scales: use it instead of fixed
+  numbers for room.
+- `Surface` is an `Item`: its children go into `contentItem` (a default
+  property alias), and `color`, `radius`, the per-corner radii and `border`
+  are aliases of its background. To cut the children at its edges, use
+  `clipContent: true`, never `clip` (that cuts the shadow too).
+- **Room for the shadow:** the shadow is drawn outside the surface (a
+  `RectangularShadow` with the surface's shape cut out by an inverted mask, so
+  it never greys a see-through panel), so a window the size of its surface
+  cuts it. Such a window grows by `Theme.surface.shadowRoom` on each side (0
+  without shadow), places the surface that far in, and sets a `mask` so the
+  extra room lets clicks through. Done in `AnchoredPopup` (`pad`,
+  `innerWidth`/`innerHeight`), the tooltips, `OsdPopup`, `NotificationPopups`
+  (less room toward a close screen edge, so the cards stay put) and
+  `DockPanel`. A popup's anchor point moves the same amount toward its item:
+  `components/PopupPlace.js`. Full-screen windows (launcher, session menu,
+  polkit, window switcher) need nothing; the bar has `shadow: false`.
+  Anything drawn as a panel uses it instead of a `Rectangle`, so the theme
+  (Settings → Appearance → Theme) reaches everything the same way.
 - `components/AnchoredPopup.qml`: a card attached to an item (anchor, click
   outside closes, entry animation, keys). Built on it: `bar/popups/BarPopup.qml`
   (the bar's panels: calendar, clock — the card animates its size) and
@@ -126,6 +148,17 @@ dictionary like the `en` one.
 annotations, then rewrites `shell/assets/emoji.json` and its `LICENSE-emoji`.
 Part of every release (below). A new language for the shell also goes into
 its `LANGS`.
+
+## Panel textures
+
+`tools/gen-textures.py` draws the textures of Settings → Appearance → Texture
+into `shell/assets/textures/` (plain Python, nothing downloaded, fixed seed:
+running it again gives the same files). Each is a 128×128 white tile that
+repeats without seams, the pattern in its alpha. `components/Surface.qml`
+tiles it, cuts it to the rounded shape with a `MultiEffect` mask, tints it
+with the text color and draws it at `Theme.surface.textureOpacity`. A new
+texture = a function there + its name in `Preferences.lookOptions.texture` +
+a label in the settings page.
 
 ## Updating the Lucide icons
 

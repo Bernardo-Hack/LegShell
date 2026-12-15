@@ -9,7 +9,7 @@ import qs.theme
 // Keeps the LOGIN screen looking like your session: the greeter runs as the
 // "greeter" user, who can't read your home, so your look is copied to
 // /var/lib/qs-greeter (created by greeter/install.sh, owned by you):
-//   appearance.json   colors, mode, corner radius, transparency, font, language, user
+//   appearance.json   colors, mode, the look (corners, transparency, border, texture…), font, language, user
 //   wallpaper.<ext>   a copy of the wallpaper (readable by anyone)
 // The greeter reads them in config/Preferences.qml and theme/ColorScheme.qml.
 // Does nothing while that folder isn't there (or isn't writable).
@@ -35,7 +35,7 @@ Singleton {
     // Anything the login screen shows → sync (once things settle)
     readonly property string signature: JSON.stringify([ColorScheme.colors, ColorScheme.settings.mode,
         ColorScheme.wallpaperPath, Preferences.language, Preferences.radius, Preferences.opacity,
-        Preferences.fontFamily, Preferences.fontSize])
+        Preferences.look, Preferences.fontFamily, Preferences.fontSize])
     onSignatureChanged: if (ready) syncLater.restart()
 
     Timer {
@@ -62,6 +62,7 @@ Singleton {
             language: Preferences.language,
             radius: Preferences.radius,
             opacity: Preferences.opacity,
+            look: Preferences.lookValues(Preferences),
             font: Preferences.fontFamily,
             fontSize: Preferences.fontSize,
             mode: ColorScheme.settings.mode,

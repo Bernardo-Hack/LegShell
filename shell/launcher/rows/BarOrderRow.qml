@@ -52,7 +52,7 @@ PageRow {
             Flow {
                 id: chips
                 anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.sm }
-                spacing: Theme.spacing.xs
+                spacing: Theme.spacing.sm
 
                 Repeater {
                     id: chipRepeater

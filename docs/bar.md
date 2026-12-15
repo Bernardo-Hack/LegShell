@@ -53,8 +53,10 @@ Bar.qml  (Variants: one PanelWindow per monitor with the bar on)
   don't fit there, and their `cell` shrinks when there are more apps than
   room. For a merged bar `barLayoutOf` already gives the center section's
   widgets at the end of `left` (and `center` empty).
-- The window is transparent. The background is a `Rectangle` inside it, because
-  that is the only way to round just the corners away from the screen edge.
+- The window is transparent. The background is a `Surface` (the theme's color,
+  outline and texture) inside it, because that is the only way to round just
+  the corners away from the screen edge. Its negative margins push the outline
+  off the window on every side but the inner one, so only that side shows it.
 - `chunks(section)` splits a section's widget list into pieces. "Groupable"
   icons (`keepawake`, `notifications`, `network`, `volume`) that sit next to
   each other become a single piece and share a capsule.

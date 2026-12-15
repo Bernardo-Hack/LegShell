@@ -43,17 +43,34 @@ Scope {
             left: place[1] === "left"
             right: place[1] === "right"
         }
+        // Where the cards go: their gap to each anchored edge
+        readonly property real gapLeft: custom ? Math.max(0, Math.min(custom.x, (screen?.width ?? 0) - Theme.panels.notificationWidth))
+            : Theme.panels.notificationMarginX
+        readonly property real gapTop: custom ? Math.max(0, Math.min(custom.y, (screen?.height ?? 0) - column.implicitHeight))
+            : Theme.panels.notificationMarginY
+        readonly property real gapRight: Theme.panels.notificationMarginX
+        readonly property real gapBottom: Theme.panels.notificationMarginY
+
+        // Room for the cards' shadow (Theme.surface.shadowRoom) on each side:
+        // taken from the gap on an anchored side (so the cards stay put), all
+        // of it on a free one
+        readonly property int room: Theme.surface.shadowRoom
+        readonly property int padLeft: anchors.left ? Math.min(room, gapLeft) : room
+        readonly property int padRight: anchors.right ? Math.min(room, gapRight) : room
+        readonly property int padTop: anchors.top ? Math.min(room, gapTop) : room
+        readonly property int padBottom: anchors.bottom ? Math.min(room, gapBottom) : room
         margins {
-            left: custom ? Math.max(0, Math.min(custom.x, (screen?.width ?? 0) - implicitWidth)) : Theme.panels.notificationMarginX
-            right: Theme.panels.notificationMarginX
-            top: custom ? Math.max(0, Math.min(custom.y, (screen?.height ?? 0) - implicitHeight)) : Theme.panels.notificationMarginY
-            bottom: Theme.panels.notificationMarginY
+            left: gapLeft - padLeft
+            right: gapRight - padRight
+            top: gapTop - padTop
+            bottom: gapBottom - padBottom
         }
 
-        // The window is exactly the size of the cards: outside them, clicks
-        // go straight through to the windows below.
-        implicitWidth: Theme.panels.notificationWidth
-        implicitHeight: column.implicitHeight
+        // Only the cards take clicks: around them (the room for the shadow)
+        // they go straight through to the windows below.
+        implicitWidth: Theme.panels.notificationWidth + padLeft + padRight
+        implicitHeight: column.implicitHeight + padTop + padBottom
+        mask: Region { item: column }
 
         // Stays clear of the bar (when they share an edge), and doesn't push windows
         // away. Custom: the margins count from the screen's edge, bar or not.
@@ -65,7 +82,9 @@ Scope {
 
         ColumnLayout {
             id: column
-            width: parent.width
+            x: window.padLeft
+            y: window.padTop
+            width: Theme.panels.notificationWidth
             spacing: Theme.spacing.md
 
             Repeater {

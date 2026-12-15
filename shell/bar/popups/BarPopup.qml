@@ -13,7 +13,7 @@ AnchoredPopup {
     default property alias content: body.data
     property Item bodyItem: Item {
         id: body
-        parent: root.card
+        parent: root.card.contentItem
         anchors { top: parent?.top; topMargin: Theme.spacing.lg; horizontalCenter: parent?.horizontalCenter }
         implicitWidth: children.length > 0 ? children[0].implicitWidth : 0
         implicitHeight: children.length > 0 ? children[0].implicitHeight : 0
@@ -57,12 +57,11 @@ AnchoredPopup {
     onTargetHeightChanged: roomHeight = Math.max(roomHeight, targetHeight)
     property bool animate: false
 
-    implicitWidth: Math.max(1, roomWidth)
-    implicitHeight: Math.max(1, roomHeight)
-    mask: Region { item: root.card }
+    implicitWidth: Math.max(1, roomWidth) + pad * 2
+    implicitHeight: Math.max(1, roomHeight) + pad * 2
 
-    cardX: Math.round((width - cardWidth) / 2)
-    cardY: upward && sideways === "" ? height - cardHeight : 0
+    cardX: Math.round((innerWidth - cardWidth) / 2)
+    cardY: upward && sideways === "" ? innerHeight - cardHeight : 0
     cardWidth: targetWidth
     cardHeight: targetHeight
     cardClip: true

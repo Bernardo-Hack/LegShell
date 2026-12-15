@@ -189,7 +189,7 @@ Scope {
                 }
             }
 
-            Rectangle {
+            Surface {
                 id: panel
 
                 readonly property real chrome: mainColumn.implicitHeight + Theme.spacing.md * 2
@@ -213,10 +213,7 @@ Scope {
                     : Preferences.launcherPosition === "top" ? barTop + Theme.panels.launcherTopOffset
                     : Math.round((window.height - height) / 2)
                 radius: Theme.radius.lg
-                color: Theme.colors.panel
-                border.width: 1
-                border.color: Qt.alpha(Theme.colors.outline, 0.5)
-                clip: true
+                clipContent: true
 
                 PanelEnter { target: panel; backdrop: dim; running: true }
 

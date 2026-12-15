@@ -199,7 +199,7 @@ Scope {
             }
 
             // ===== The preview: looks like the real panel =====
-            Rectangle {
+            Surface {
                 id: ghost
 
                 x: window.gx
@@ -208,7 +208,6 @@ Scope {
                 height: window.isLauncher ? window.gh : window.isOsd ? Theme.panels.osdHeight : noteRow.implicitHeight + Theme.spacing.lg * 2
                 onWidthChanged: Qt.callLater(window.startPlace)
                 radius: window.isOsd ? Theme.radius.pill(height) : Theme.radius.lg
-                color: Theme.colors.panel
                 border.width: 2
                 border.color: Theme.colors.primary
 
@@ -423,7 +422,7 @@ Scope {
             // ===== Floating toolbar =====
             // Bottom center, or the top when the preview is down there; drag it by
             // the grip to put it anywhere (then it stays where you left it).
-            Rectangle {
+            Surface {
                 id: toolbar
 
                 property bool moved: false
@@ -436,9 +435,6 @@ Scope {
                 y: atTop ? window.barTop + 48 : window.height - height - window.barBottom - 48
                 Behavior on y { enabled: !toolbar.moved; Anim {} }
                 radius: Theme.radius.lg
-                color: Theme.colors.panel
-                border.width: 1
-                border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
                 PanelEnter { target: toolbar; backdrop: dim; running: true }
 

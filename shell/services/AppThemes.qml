@@ -17,6 +17,13 @@ import "../theme/AppTemplates.js" as Templates
 //   KDE apps    ~/.local/share/color-schemes/quickshell.colors + the color sections of kdeglobals
 //   VSCodium    ~/.cache/matugen/vscode-colors(.json)                        (for the "Matugen Theme" extension)
 //
+// kitty in light mode: its background_opacity goes up to at least
+// kittyLightOpacity (the user's own value from kitty.conf, if higher, stays).
+// A see-through light terminal shows the wallpaper through it, which greys the
+// background and halves the contrast of the text; dark ones don't suffer that.
+// In dark mode the file sets no opacity, so kitty.conf's applies. This only
+// works while kitty.conf has the include AFTER its own background_opacity.
+//
 // Live: kitty (gets SIGUSR1), alacritty and the VSCodium extension (they watch
 // the file). The others pick the colors up when reopened. Dark/light also goes
 // to gsettings (color-scheme, gtk-theme), which GTK apps, the portals and
@@ -60,6 +67,24 @@ Singleton {
     Target { id: gtk3;      path: root.home + "/.config/gtk-3.0/quickshell.css" }
     Target { id: gtk4;      path: root.home + "/.config/gtk-4.0/quickshell.css" }
     Target { id: kitty;     path: root.home + "/.config/kitty/themes/quickshell.conf" }
+    // The user's kitty.conf, only read: for its background_opacity
+    FileView {
+        id: kittyConf
+        path: root.home + "/.config/kitty/kitty.conf"
+        blockLoading: true
+        printErrors: false
+        watchChanges: true
+        onFileChanged: { reload(); writeLater.restart(); }
+    }
+    readonly property real kittyLightOpacity: 0.9
+
+    // background_opacity for the kitty theme: null (leave kitty.conf's) in dark mode
+    function kittyOpacity() {
+        if (dark) return null;
+        const m = (kittyConf.text() ?? "").match(/^\s*background_opacity\s+([\d.]+)/m);
+        const own = m ? parseFloat(m[1]) : 1;
+        return Math.max(isNaN(own) ? 1 : own, kittyLightOpacity);
+    }
     Target { id: alacritty; path: root.home + "/.config/alacritty/themes/quickshell.toml" }
     Target { id: btop;      path: root.home + "/.config/btop/themes/quickshell.theme" }
     Target { id: qt;        path: root.home + "/.config/qt6ct/colors/quickshell.conf" }
@@ -94,7 +119,7 @@ Singleton {
         put(kdeglobals, Templates.kdeglobals(kdeglobals.text(), c, dark));
 
         // kitty re-reads its config (and the include) on SIGUSR1
-        if (put(kitty, Templates.kitty(c, t)))
+        if (put(kitty, Templates.kitty(c, t, kittyOpacity())))
             Quickshell.execDetached(["pkill", "-USR1", "-x", "kitty"]);
 
         // Dark / light for GTK, the portals (browsers, Electron) and libadwaita

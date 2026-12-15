@@ -149,13 +149,13 @@ Scope {
                     border.width: 2
                     border.color: Theme.colors.primary
 
-                    Rectangle {
+                    Surface {
                         // Above the selection; below it when there's no room above
                         y: parent.y > 30 ? -height - 6 : parent.height + 6
                         implicitWidth: sizeText.implicitWidth + Theme.spacing.md * 2
                         implicitHeight: Theme.font.size.small + 12
                         radius: Theme.radius.pill(height)
-                        color: Theme.colors.panel
+                        border.width: 0
 
                         BarText {
                             id: sizeText
@@ -167,7 +167,7 @@ Scope {
                 }
 
                 // ===== Hints (focused monitor only) =====
-                Rectangle {
+                Surface {
                     visible: shot.hasContent && !win.capturing && win.focusedScreen && Screenshot.mode === "region"
                     anchors.horizontalCenter: parent.horizontalCenter
                     anchors.bottom: parent.bottom
@@ -175,9 +175,6 @@ Scope {
                     implicitWidth: hints.implicitWidth + Theme.spacing.xl * 2
                     implicitHeight: 36
                     radius: Theme.radius.pill(height)
-                    color: Theme.colors.panel
-                    border.width: 1
-                    border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
                     RowLayout {
                         id: hints

@@ -6,14 +6,14 @@ import qs.theme
 // (The placement editor's "lista 40%" / "prévia 60%" on the launcher sample.)
 //
 //   LabelPill { text: "lista 40%" }
-Rectangle {
+Surface {
     property alias text: label.text
 
     anchors.centerIn: parent
     width: Math.min(label.implicitWidth + Theme.spacing.md * 2, parent.width - Theme.spacing.sm * 2)
     height: label.implicitHeight + Theme.spacing.xs * 2 + 4
     radius: Theme.radius.pill(height)
-    color: Theme.colors.panel
+    border.width: 0
     z: 1
 
     BarText {

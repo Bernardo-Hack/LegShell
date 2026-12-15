@@ -53,6 +53,7 @@ PageRow {
 
             Rectangle {
                 Layout.fillWidth: true
+                Layout.leftMargin: Theme.spacing.sm
                 implicitHeight: Theme.font.size.normal + 16
                 radius: Theme.radius.md
                 color: Qt.alpha(Theme.colors.surface, 0.85)

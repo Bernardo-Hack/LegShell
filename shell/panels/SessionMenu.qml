@@ -143,16 +143,13 @@ Scope {
             }
 
             // Panel
-            Rectangle {
+            Surface {
                 id: panel
                 anchors.centerIn: parent
 
                 implicitWidth: buttons.implicitWidth + Theme.spacing.xl * 2
                 implicitHeight: buttons.implicitHeight + Theme.spacing.xl * 2
                 radius: Theme.radius.lg
-                color: Theme.colors.panel
-                border.width: 1
-                border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
                 PanelEnter { target: panel; backdrop: backdrop; running: true }
 

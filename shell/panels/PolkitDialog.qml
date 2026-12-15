@@ -56,15 +56,12 @@ Scope {
             MouseArea { anchors.fill: parent }
         }
 
-        Rectangle {
+        Surface {
             id: card
             anchors.centerIn: parent
             width: 420
             height: content.implicitHeight + Theme.spacing.xl * 2
             radius: Theme.radius.lg * 2
-            color: Theme.colors.panel
-            border.width: 1
-            border.color: Qt.alpha(Theme.colors.outline, 0.5)
 
 
             ColumnLayout {

@@ -290,14 +290,19 @@ With transparency (Settings → Appearance), what is behind shows through sharp.
 To blur it (already in `legshell/shell.lua`):
 
 ```lua
-hl.layer_rule({
+legshell_blur = hl.layer_rule({
   name = "legshell",
-  match = { namespace = "^(quickshell|qs-(launcher|session|osd|notifications))$" },
+  match = { namespace = "^(quickshell|qs-(launcher|session|osd|notifications|dock))$" },
   ignore_alpha = 0.28,   -- doesn't blur the launcher's dimming (alpha 0.15)
   blur = true,
   blur_popups = true,
 })
 ```
+
+The rule is kept in the global `legshell_blur` so the shell can switch it
+live (Settings → Appearance → Blur runs
+`hyprctl eval 'legshell_blur:set_enabled(false)'`); without the global, that
+setting does nothing and the blur stays on.
 
 The blur **strength** is Hyprland's global one (`decoration.blur.size` /
 `passes`); with `size = 1` it is barely noticeable. After editing,

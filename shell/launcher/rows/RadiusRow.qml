@@ -28,7 +28,7 @@ PageRow {
         }
 
         RowLayout {
-            spacing: Theme.spacing.xs
+            spacing: Theme.spacing.sm
             Repeater {
                 model: [
                     { px: 0, label: I18n.t("Reto") },
@@ -38,6 +38,7 @@ PageRow {
                 PillButton {
                     required property var modelData
                     text: modelData.label
+                    accent: Preferences.radius === modelData.px ? Theme.colors.primary : Theme.colors.surfaceVariantText
                     onClicked: Preferences.setRadius(modelData.px)
                 }
             }
