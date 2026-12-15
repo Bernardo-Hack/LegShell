@@ -130,7 +130,11 @@ Scope {
                 Behavior on x { Anim { duration: Theme.anim.normal } }
                 Behavior on y { Anim { duration: Theme.anim.normal } }
 
-                radius: Math.min(Theme.radius.lg * 1.5, Theme.radius.pill(window.thickness))
+                // Concentric with the icons' highlight (DockApps: radius md, 2 px
+                // inside its cell): its radius plus the gap to the card's edge,
+                // so the room around the end icons is the same as along the sides
+                radius: Theme.radius.md > 0
+                    ? Math.min(Theme.radius.md + window.pad + 2, Theme.radius.pill(window.thickness)) : 0
 
                 DockApps {
                     id: apps
