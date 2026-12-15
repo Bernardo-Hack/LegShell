@@ -68,15 +68,28 @@ Singleton {
 
     // ===== Source 1: palette file =====
     // Format: { "dark": { "mPrimary": ..., "mOnPrimary": ..., "terminal": {...} }, "light": {...} }
-    // (the same as Noctalia's palettes, so theirs work here too). To make your
-    // own: copy theme/palettes/Limine Splash.json, rename and edit.
+    // (the same as Noctalia's palettes, so theirs work here too).
+    // Two places:
+    //   theme/palettes/<name>.json            the ready ones (in the repo)
+    //   ~/.config/legshell/palettes/<name>.json   yours: settings.palette "user:<name>"
+    // Yours are made in Configurações → Aparência → Paletas (theme/PaletteEditor.qml),
+    // or by dropping a palette file in that folder (Noctalia's work too).
     // A palette that no longer exists (removed, renamed) goes back to the default.
     readonly property string defaultPalette: "Limine Splash"
+    readonly property string userPaletteDir: Quickshell.env("HOME") + "/.config/legshell/palettes"
     property var paletteData: null
+
+    function isUserPalette(name: string): bool { return name.startsWith("user:"); }
+    // "user:Mine" → "Mine"; a ready one keeps its name
+    function paletteLabel(name: string): string { return isUserPalette(name) ? name.slice(5) : name; }
+    function palettePath(name: string): string {
+        return isUserPalette(name) ? `${userPaletteDir}/${name.slice(5)}.json`
+            : Quickshell.shellPath(`theme/palettes/${name}.json`);
+    }
 
     FileView {
         id: paletteFile
-        path: Quickshell.shellPath(`theme/palettes/${root.settings.palette}.json`)
+        path: root.palettePath(root.settings.palette)
         blockLoading: true
         watchChanges: true
         onFileChanged: reload()
@@ -111,7 +124,7 @@ Singleton {
 
     readonly property var paletteColors: fromNoctalia(paletteData?.[settings.mode])
 
-    // Every palette in theme/palettes/ (for listing via IPC / a future picker).
+    // Every palette: the ready ones, then yours ("user:<name>")
     FolderListModel {
         id: paletteFolder
         folder: "file://" + Quickshell.shellPath("theme/palettes")   // wants a URL, not a path
@@ -119,11 +132,34 @@ Singleton {
         showDirs: false
     }
 
+    // Your folder is created first: the model doesn't notice a folder that
+    // appears after it started looking
+    property bool userDirReady: false
+    Process {
+        running: !Preferences.greeter
+        command: ["mkdir", "-p", root.userPaletteDir]
+        onExited: root.userDirReady = true
+    }
+    FolderListModel {
+        id: userPaletteFolder
+        folder: root.userDirReady ? "file://" + root.userPaletteDir : ""
+        nameFilters: ["*.json"]
+        showDirs: false
+        sortField: FolderListModel.Name
+    }
+
+    readonly property var userPalettes: {
+        const list = [];
+        for (let i = 0; i < userPaletteFolder.count; i++)
+            list.push("user:" + userPaletteFolder.get(i, "fileBaseName"));
+        return list;
+    }
+
     readonly property var palettes: {
         const list = [];
         for (let i = 0; i < paletteFolder.count; i++)
             list.push(paletteFolder.get(i, "fileBaseName"));
-        return list;
+        return list.concat(userPalettes);
     }
 
     // ===== Source 2: wallpaper (matugen) =====
@@ -351,7 +387,7 @@ Singleton {
     IpcHandler {
         target: "theme"
 
-        // Colors from a palette in theme/palettes/ (switches the source to "palette")
+        // Colors from a palette (switches the source to "palette"); yours as "user:<name>"
         function setPalette(name: string): string {
             if (root.palettes.length > 0 && !root.palettes.includes(name))
                 return `palette "${name}" not found. Available: ${root.palettes.join(", ")}`;

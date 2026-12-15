@@ -41,7 +41,7 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | `wallpaper` | `set <path>` | changes the image (absolute or `~/...`); the color source doesn't change |
 | | `get` | current path |
 | `theme` | `setSource palette` / `wallpaper` | where the colors come from |
-| | `setPalette "<name>"` | uses a palette from `theme/palettes/` (and the source becomes palette) |
+| | `setPalette "<name>"` | uses a palette from `theme/palettes/`, or one of yours as `user:<name>` (and the source becomes palette) |
 | | `listPalettes` | lists the palettes |
 | | `setMode dark` / `light`, `toggleMode` | dark / light / toggle |
 | | `setScheme <style>` | matugen style: `tonal-spot` (default), `content`, `vibrant`, `expressive`, `fidelity`, `fruit-salad`, `monochrome`, `neutral`, `rainbow` |
@@ -49,6 +49,9 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | | `resetColor <color>` / `resetColors` | removes one / all forced colors |
 | | `regenerate` | runs matugen again (e.g. the image changed but kept its name) |
 | | `get` | config, errors and the colors in use (JSON) |
+| `palettes` | `create "#rrggbb"` | makes a palette of yours from that color (matugen, in the matugen style picked), and uses it |
+| | `setColor <color> "#rrggbb"` / `setBase "#rrggbb"` | in the palette of yours in use: one color (mode in use only) / all of them again from another color |
+| | `rename "<name>"` / `remove` | renames / deletes the palette of yours in use |
 | `preferences` | `setLanguage pt` / `en` | language |
 | | `setTheme <name>` | the look's theme: `default`, `glass`, `soft`, `solid`, `square`, `grain`, `paper`, or one of yours as `user:<name>` (sets corners, transparency, blur, border, texture, density and shadow at once) |
 | | `listThemes` | the themes, `*` on the one in use |

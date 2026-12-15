@@ -48,7 +48,16 @@ PageRow {
             Layout.fillWidth: true
             spacing: Theme.spacing.sm
 
-            Icon { name: input.row?.icon ?? ""; size: 16; color: Theme.colors.surfaceVariantText }
+            Rectangle {
+                visible: !!input.row?.swatch
+                implicitWidth: 16
+                implicitHeight: 16
+                radius: Theme.radius.sm
+                color: input.row?.swatch || "transparent"
+                border.width: 1
+                border.color: Qt.alpha(Theme.colors.outline, 0.6)
+            }
+            Icon { visible: !input.row?.swatch; name: input.row?.icon ?? ""; size: 16; color: Theme.colors.surfaceVariantText }
             BarText { text: input.row?.title ?? "" }
 
             Rectangle {

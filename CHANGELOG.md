@@ -42,7 +42,9 @@ Lua config.
 - **Screenshots** (region, window or screen) opening in swash.
 - **Polkit** password dialog.
 - **Wallpaper** and **theme**: palettes or colors from the wallpaper (matugen),
-  light/dark/automatic, forced colors; the theme is written to GTK, Qt, KDE,
+  light/dark/automatic, forced colors, your own palettes (from one color with
+  matugen, then any of the 16 colors by hand, in `~/.config/legshell/palettes/`);
+  the theme is written to GTK, Qt, KDE,
   kitty, alacritty, btop and VSCodium (through the Matugen Theme extension).
 - **Themes** (Settings → Appearance → Theme): Default, Glass, Soft, Solid,
   Square, Grain and Paper set at once the corners, the transparency, the blur

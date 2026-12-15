@@ -26,7 +26,7 @@ PagedProvider {
                 kind: "appearance",
                 title: I18n.t("Aparência"),
                 subtitle: [
-                    scheme.source === "wallpaper" ? I18n.t("Wallpaper") : scheme.palette,
+                    scheme.source === "wallpaper" ? I18n.t("Wallpaper") : ColorScheme.paletteLabel(scheme.palette),
                     AutoTheme.enabled ? I18n.t("Automático") : scheme.mode === "dark" ? I18n.t("Escuro") : I18n.t("Claro"),
                     I18n.t("Tema") + " " + themeLabel(Preferences.theme).toLowerCase()
                 ].join(" · "),
@@ -35,7 +35,8 @@ PagedProvider {
                     + "cantos arredondados raio radius corners transparencia transparency blur desfoque vidro glass exportar importar export import arquivo file "
                     + "padrao default suave soft solido solid quadrado square borda border textura texture granulado grain "
                     + "papel paper pontos dots densidade density compacta compact espacosa spacious sombra shadow botoes buttons preenchidos filled "
-                    + "salvar save meus temas " + Preferences.userThemes.map(t => t.label).join(" ") + " " + ColorScheme.palettes.join(" ")
+                    + "salvar save meus temas nova paleta new palette criar create editar edit cor color "
+                    + Preferences.userThemes.map(t => t.label).join(" ") + " " + ColorScheme.palettes.map(ColorScheme.paletteLabel).join(" ")
             },
             {
                 key: "settings:bar",
@@ -373,20 +374,22 @@ PagedProvider {
             }
         }
 
+        Qt.callLater(ColorScheme.ensurePreviews);
+        list.push({
+            key: "choice:scheme", type: "choice", style: "select", kind: "scheme", icon: "blend",
+            title: I18n.t("Estilo do matugen"),
+            current: s.scheme,
+            options: ColorScheme.schemes.map(v => ({
+                value: v,
+                label: v.replace("scheme-", "").replace("-", " "),
+                swatch: ColorScheme.schemePreviews[v]?.[s.mode] ?? null
+            }))
+        });
         if (s.source === "wallpaper") {
-            Qt.callLater(ColorScheme.ensurePreviews);
-            list.push({
-                key: "choice:scheme", type: "choice", style: "select", kind: "scheme", icon: "blend",
-                title: I18n.t("Estilo do matugen"),
-                current: s.scheme,
-                options: ColorScheme.schemes.map(v => ({
-                    value: v,
-                    label: v.replace("scheme-", "").replace("-", " "),
-                    swatch: ColorScheme.schemePreviews[v]?.[s.mode] ?? null
-                }))
-            });
             const note = ColorScheme.generating ? I18n.t("Gerando cores…") : ColorScheme.lastError;
             if (note) list.push({ key: "note:matugen", type: "note", title: note });
+        } else {
+            list.push(...paletteRows());
         }
 
         list.push(
@@ -447,12 +450,73 @@ PagedProvider {
         if (Preferences.texture !== "none") list.push(lookRow("textureStrength", "sliders-horizontal", "right", I18n.t("Intensidade"),
                 { light: I18n.t("Leve"), medium: I18n.t("Média"), strong: I18n.t("Forte") }));
 
-        list.push({ key: "label:palettes", type: "label", title: I18n.t("Paletas") });
+        return list;
+    }
+
+    // The palettes (source "palette" only): new one, the list, and yours being edited
+    function paletteRows(): var {
+        const s = ColorScheme.settings;
+        const list = [];
+        list.push({
+            key: "input:newpalette", type: "input", kind: "newpalette", icon: "plus",
+            title: I18n.t("Nova paleta"),
+            value: "",
+            placeholder: I18n.t("uma cor, ex.: #7c6cff"),
+            hint: I18n.t("O matugen faz a paleta inteira (claro e escuro) a partir dela, no estilo %1",
+                ColorScheme.settings.scheme.replace("scheme-", ""))
+        });
+        const note = PaletteEditor.busy ? I18n.t("Gerando a paleta…") : PaletteEditor.error;
+        if (note) list.push({ key: "note:palette", type: "note", title: note });
         for (const name of ColorScheme.palettes) list.push({
-            key: "palette:" + name, type: "palette", name,
+            key: "palette:" + name, type: "palette", name, label: ColorScheme.paletteLabel(name),
             active: s.source === "palette" && s.palette === name
         });
+        if (PaletteEditor.active) list.push(...paletteEditRows());
         return list;
+    }
+
+    readonly property var colorTitles: ({
+        primary: I18n.t("Primária"), primaryText: I18n.t("Texto na primária"),
+        secondary: I18n.t("Secundária"), secondaryText: I18n.t("Texto na secundária"),
+        tertiary: I18n.t("Terciária"), tertiaryText: I18n.t("Texto na terciária"),
+        error: I18n.t("Erro"), errorText: I18n.t("Texto no erro"),
+        surface: I18n.t("Fundo"), surfaceText: I18n.t("Texto"),
+        surfaceVariant: I18n.t("Fundo variante"), surfaceVariantText: I18n.t("Texto variante"),
+        outline: I18n.t("Contorno"), shadow: I18n.t("Sombra"),
+        hover: I18n.t("Realce"), hoverText: I18n.t("Texto no realce")
+    })
+
+    function paletteEditRows(): var {
+        const label = ColorScheme.paletteLabel(PaletteEditor.active);
+        const rows = [
+            { key: "label:editpalette", type: "label", title: I18n.t("Editar %1", label) },
+            {
+                key: "input:palettename", type: "input", kind: "palettename", icon: "pencil", half: "left",
+                title: I18n.t("Nome"), value: label, placeholder: I18n.t("nome da paleta")
+            },
+            {
+                key: "input:palettebase", type: "input", kind: "palettebase", half: "right",
+                title: I18n.t("Cor-base"), value: PaletteEditor.base, placeholder: "#7c6cff",
+                swatch: PaletteEditor.base || "", hint: I18n.t("Trocar refaz todas as cores")
+            },
+            {
+                key: "note:palettemode", type: "note",
+                title: ColorScheme.settings.mode === "dark"
+                    ? I18n.t("Cores do modo escuro (troque o modo para editar as do claro)")
+                    : I18n.t("Cores do modo claro (troque o modo para editar as do escuro)")
+            }
+        ];
+        ColorScheme.names.forEach((name, i) => rows.push({
+            key: "input:palettecolor:" + name, type: "input", kind: "palettecolor", color: name,
+            half: i % 2 === 0 ? "left" : "right",
+            title: colorTitles[name], value: ColorScheme.colors[name], swatch: ColorScheme.colors[name],
+            placeholder: "#rrggbb"
+        }));
+        rows.push({
+            key: "palette:delete", type: "action", kind: "deletepalette", icon: "trash-2",
+            title: I18n.t("Apagar esta paleta"), subtitle: label, hint: I18n.t("⏎ apagar")
+        });
+        return rows;
     }
 
     function themeLabel(name: string): string {
@@ -625,6 +689,18 @@ PagedProvider {
             Weather.findPlaces(text);
             return "";
         }
+        if (row?.kind === "newpalette") {
+            if (!ColorScheme.validColor(text)) return I18n.t("Cor inválida (use #rrggbb)");
+            PaletteEditor.create(text);
+            return "";
+        }
+        if (row?.kind === "palettebase") {
+            if (!ColorScheme.validColor(text)) return I18n.t("Cor inválida (use #rrggbb)");
+            PaletteEditor.setBase(text);
+            return "";
+        }
+        if (row?.kind === "palettecolor") return PaletteEditor.setColor(row.color, text);
+        if (row?.kind === "palettename") return PaletteEditor.rename(text);
         if (row?.kind === "savetheme") {
             if (!text.trim()) return I18n.t("Digite um nome para o tema");
             Preferences.saveTheme(text);
@@ -729,6 +805,7 @@ PagedProvider {
             else if (row.kind === "placement") Placement.edit(row.panel);
             else if (row.kind === "deletetheme") Preferences.deleteTheme(Preferences.theme);
             else if (row.kind === "exportthemes") ThemeFile.exportThemes();
+            else if (row.kind === "deletepalette") PaletteEditor.remove();
             else if (row.kind === "importthemes") ThemeFile.importThemes();
             break;
         }

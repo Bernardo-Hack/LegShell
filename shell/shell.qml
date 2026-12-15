@@ -11,11 +11,12 @@ import qs.bar
 import qs.panels
 import qs.wallpaper
 import qs.services
+import qs.theme
 
 ShellRoot {
     // Services nothing on screen uses: a singleton only starts once something
     // mentions it, so they're mentioned here.
-    readonly property var backgroundServices: [AppThemes, GreeterSync, AutoTheme, Run, PanelBlur, ThemeFile]
+    readonly property var backgroundServices: [AppThemes, GreeterSync, AutoTheme, Run, PanelBlur, ThemeFile, PaletteEditor]
 
     Wallpaper {}
     Bar {}

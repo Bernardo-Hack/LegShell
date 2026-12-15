@@ -16,7 +16,9 @@ PageRow {
 
     property var colors: ({})
     FileView {
-        path: pal.row?.name ? Quickshell.shellPath(`theme/palettes/${pal.row.name}.json`) : ""
+        path: pal.row?.name ? ColorScheme.palettePath(pal.row.name) : ""
+        watchChanges: true
+        onFileChanged: reload()
         onLoaded: {
             try {
                 pal.colors = JSON.parse(text())[ColorScheme.settings.mode] ?? {};
@@ -40,7 +42,7 @@ PageRow {
 
         BarText {
             Layout.fillWidth: true
-            text: pal.row?.name ?? ""
+            text: pal.row?.label ?? pal.row?.name ?? ""
             elide: Text.ElideRight
         }
         Icon {

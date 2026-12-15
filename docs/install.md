@@ -550,6 +550,7 @@ open on the focused monitor.
 | App usage counts (launcher order) | `~/.local/state/quickshell/by-shell/legshell/launcher.json` | optional |
 | Language, corners and wallpaper folder | `~/.local/state/quickshell/by-shell/legshell/preferences.json` | optional; without it, the system language and 12 px corners |
 | Theme choices and the wallpaper (palette, image, forced colors) | `~/.local/state/quickshell/by-shell/legshell/theme.json` | optional; without it, starts on the `Limine Splash` palette |
+| Your palettes | `~/.config/legshell/palettes/` | yes, if you made any |
 | Clipboard history | `~/.cache/cliphist/db` | **careful**: it stores everything that was copied, **unencrypted** |
 
 ---
