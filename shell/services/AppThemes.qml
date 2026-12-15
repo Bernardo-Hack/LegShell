@@ -88,8 +88,8 @@ Singleton {
         put(btop, Templates.btop(c, t));
         put(qt, Templates.qt(c, dark));
         put(kdeScheme, Templates.kdeScheme(c, dark));
-        put(vscodeJson, Templates.vscodeJson(c, t));   // before the list: the extension rebuilds when the list changes
-        put(vscode, Templates.vscodeColors(c, t));
+        put(vscodeJson, Templates.vscodeJson(c, t, dark));   // before the list: the extension rebuilds when the list changes
+        put(vscode, Templates.vscodeColors(c, t, dark));
         kdeglobals.reload();   // other programs write it too: start from what's there now
         put(kdeglobals, Templates.kdeglobals(kdeglobals.text(), c, dark));
 

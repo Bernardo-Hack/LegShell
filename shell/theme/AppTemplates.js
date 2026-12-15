@@ -218,29 +218,37 @@ function alacritty(c, t) {
 // The extension reads ~/.cache/matugen/vscode-colors: 16 colors, one per line,
 // in terminal order (0 background, 1-6 red..cyan, 7 foreground, 8-15 bright).
 // Its README fills them with matugen templates; here they are the same terminal
-// colors as kitty's, with the theme's surface/text as background/foreground. No
-// header: the file must hold only the colors.
-function vscodeColors(c, t) {
-    return vscodeList(c, t).join("\n") + "\n";
+// colors as kitty's, with the theme's text as foreground. No header: the file
+// must hold only the colors.
+function vscodeColors(c, t, dark) {
+    return vscodeList(c, t, dark).join("\n") + "\n";
+}
+
+// The editor's background. Dark: halfway between surface and surfaceVariant —
+// a dark surface (Material's, from the wallpaper) is nearly black, and the
+// extension builds its panels and borders by lightening the background by a
+// few percent, which barely shows on black. Light: the surface itself.
+function vscodeBackground(c, dark) {
+    return dark ? mix(c.surface, c.surfaceVariant, 0.5) : c.surface;
 }
 
 // ~/.cache/matugen/vscode-colors.json (optional for the extension: it takes
 // background and foreground from "special")
-function vscodeJson(c, t) {
+function vscodeJson(c, t, dark) {
     const colors = {};
-    vscodeList(c, t).forEach((h, i) => colors[`color${i}`] = h);
+    vscodeList(c, t, dark).forEach((h, i) => colors[`color${i}`] = h);
     return JSON.stringify({
         checksum: "legshell",
         wallpaper: "",
         alpha: "100",
-        special: { background: c.surface, foreground: c.surfaceText, cursor: t.cursor },
+        special: { background: vscodeBackground(c, dark), foreground: c.surfaceText, cursor: t.cursor },
         colors
     }, null, 2) + "\n";
 }
 
-function vscodeList(c, t) {
+function vscodeList(c, t, dark) {
     const order = ["red", "green", "yellow", "blue", "magenta", "cyan"];
-    return [c.surface, ...order.map(n => t.normal[n]), c.surfaceText,
+    return [vscodeBackground(c, dark), ...order.map(n => t.normal[n]), c.surfaceText,
             t.bright.black, ...order.map(n => t.bright[n]), t.bright.white];
 }
 
