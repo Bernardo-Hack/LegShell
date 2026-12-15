@@ -25,6 +25,10 @@ Item {
 
     property bool shadow: true
     property bool clipContent: false
+    // How opaque what's drawn under the surface in the same window is (the
+    // launcher's dimmed screen): Hyprland sees the two together, so the
+    // shadow keeps lighter there (Theme.surface.shadowPeakMax)
+    property real backdrop: 0
 
     property alias color: bg.color
     property alias border: bg.border
@@ -68,8 +72,19 @@ Item {
             height: root.height
             radius: Math.min(bg.radius, width / 2, height / 2)
             offset: Qt.vector2d(0, Theme.surface.shadowOffset)
-            blur: Theme.surface.shadowBlur
-            color: Qt.alpha(Theme.colors.shadow, Theme.surface.shadowOpacity)
+            // RectangularShadow's blur reaches about twice as far as
+            // MultiEffect's blurMax (what the Theme values were tuned on):
+            // half of it, a bit darker, draws the same soft edge. With the
+            // full value the shadow became a wide dark halo.
+            blur: Theme.surface.shadowBlur / 2
+            // As dark as the surface is solid: a see-through panel casts a
+            // lighter shadow (it used to come from the panel's own pixels)
+            // and never so dark that Hyprland blurs behind it: its darkest
+            // pixel (next to the surface) is ~0.8 of its color, and over the
+            // backdrop the two add up
+            readonly property real cap: (1 - (1 - Theme.surface.shadowPeakMax) / (1 - root.backdrop)) / 0.8
+            color: Qt.alpha(Theme.colors.shadow, Math.min(cap, 1,
+                Math.min(1, Theme.surface.shadowOpacity * 1.2) * bg.color.a))
         }
     }
 

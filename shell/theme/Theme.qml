@@ -97,6 +97,14 @@ Singleton {
         readonly property int shadowBlur: ({ soft: 14, strong: 24 })[Preferences.shadow] ?? 0
         readonly property int shadowOffset: ({ soft: 3, strong: 6 })[Preferences.shadow] ?? 0
         readonly property real shadowOpacity: ({ soft: 0.6, strong: 0.95 })[Preferences.shadow] ?? 0
+        // Hyprland blurs what's behind every pixel of the shell's panels that
+        // is more opaque than the blur rule's ignore_alpha (0.28,
+        // hypr/legshell/shell.lua). The darkest part of a shadow went past it
+        // and got a blurred band behind it, like a second panel. With the blur
+        // on, a shadow's darkest pixel (with whatever is under it in its
+        // window: Surface.backdrop) stays at most this. ignore_alpha can't go
+        // up instead: at 70% transparency the panels themselves are 0.3.
+        readonly property real shadowPeakMax: Preferences.blur ? 0.26 : 1
         // Room a window keeps around its surface so the shadow isn't cut by
         // the window's edge (0 without shadow). See docs/development.md.
         // (the blur's faint tail reaches about 1.4 × shadowBlur)

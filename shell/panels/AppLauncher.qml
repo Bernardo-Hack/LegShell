@@ -197,6 +197,8 @@ Scope {
 
             Surface {
                 id: panel
+                // (the dimmed screen is in this window: see Surface.backdrop)
+                backdrop: dim.color.a
 
                 readonly property real chrome: mainColumn.implicitHeight + Theme.spacing.md * 2
                 readonly property int defaultWidth: Math.round(1040 * window.textScale)
