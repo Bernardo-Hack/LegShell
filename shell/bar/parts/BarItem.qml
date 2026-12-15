@@ -14,6 +14,7 @@ Rectangle {
     property bool bold: true
     property int maxTextWidth: 250
     property string image: ""
+    property bool vertical: false
 
     signal clicked(var mouse)
     signal scrolled(int steps)
@@ -21,24 +22,29 @@ Rectangle {
     readonly property bool hovered: mouseArea.containsMouse
     readonly property bool hasText: text !== ""
 
-    implicitHeight: Theme.bar.itemHeight
-    implicitWidth: hasText ? row.implicitWidth + Theme.spacing.md * 2 : implicitHeight
-    radius: Theme.radius.pill(height)
+    implicitHeight: vertical && hasText ? row.implicitHeight + Theme.spacing.sm * 2 : Theme.bar.itemHeight
+    implicitWidth: vertical ? Math.max(Theme.bar.itemHeight, row.implicitWidth + Theme.spacing.sm * 2)
+        : hasText ? row.implicitWidth + Theme.spacing.md * 2 : implicitHeight
+    radius: Theme.radius.pill(vertical ? width : height)
 
     color: hovered ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0)
     Behavior on color { ColorAnim { duration: Theme.anim.fast } }
 
-    RowLayout {
+    GridLayout {
         id: row
         anchors.centerIn: parent
-        spacing: Theme.spacing.sm
+        flow: root.vertical ? GridLayout.TopToBottom : GridLayout.LeftToRight
+        columnSpacing: Theme.spacing.sm
+        rowSpacing: 0
 
         Icon {
+            Layout.alignment: Qt.AlignCenter
             name: root.icon
             color: root.iconColor
         }
 
         ClippingRectangle {
+            Layout.alignment: Qt.AlignCenter
             visible: root.image !== "" && thumb.status === Image.Ready
             implicitWidth: root.implicitHeight - 8
             implicitHeight: implicitWidth
@@ -57,12 +63,14 @@ Rectangle {
         }
 
         BarText {
+            Layout.alignment: Qt.AlignCenter
             visible: root.hasText
             text: root.text
             color: root.textColor
             bold: root.bold
+            font.pixelSize: root.vertical ? Theme.font.size.small : Theme.font.size.normal
             elide: Text.ElideRight
-            Layout.maximumWidth: root.maxTextWidth
+            Layout.maximumWidth: root.vertical ? Theme.bar.mergedHeight - Theme.spacing.sm * 2 : root.maxTextWidth
         }
     }
 

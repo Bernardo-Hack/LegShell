@@ -18,9 +18,10 @@ Rectangle {
     readonly property string tip: Media.label
         + (hasLength ? `\n${TimeUtil.duration(player.position)} / ${TimeUtil.duration(player.length)}` : "")
     readonly property bool hovered: mouseArea.containsMouse
+    property bool vertical: false
 
     implicitHeight: Theme.bar.itemHeight
-    implicitWidth: row.implicitWidth + Theme.spacing.md * 2
+    implicitWidth: row.implicitWidth + (vertical ? Theme.spacing.xs : Theme.spacing.md) * 2
     radius: Theme.radius.pill(height)
     color: hovered ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0)
     Behavior on color { ColorAnim { duration: Theme.anim.fast } }
@@ -31,6 +32,7 @@ Rectangle {
         spacing: Theme.spacing.sm
 
         Icon {
+            visible: !root.vertical
             name: Media.isPlaying ? "play" : "pause"
             color: Theme.colors.secondary
         }

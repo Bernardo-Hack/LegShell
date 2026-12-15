@@ -52,9 +52,10 @@ Capsule {
             readonly property bool hasWindows: modelData.toplevels.values.length > 0
             readonly property bool hovered: mouseArea.containsMouse
 
-            implicitHeight: root.pillSize
-            implicitWidth: isActive ? root.activePillWidth : root.pillSize
-            radius: Theme.radius.pill(height)
+            readonly property real long: isActive ? root.activePillWidth : root.pillSize
+            implicitHeight: root.vertical ? long : root.pillSize
+            implicitWidth: root.vertical ? root.pillSize : long
+            radius: Theme.radius.pill(root.pillSize)
 
             color: {
                 if (modelData.urgent) return Theme.colors.error;
@@ -67,6 +68,9 @@ Capsule {
             Behavior on implicitWidth {
                 Anim { duration: Theme.anim.normal }
             }
+            Behavior on implicitHeight {
+                Anim { duration: Theme.anim.normal }
+            }
             Behavior on color {
                 ColorAnim { duration: Theme.anim.fast }
             }
@@ -75,10 +79,10 @@ Capsule {
                 id: mouseArea
                 anchors {
                     fill: parent
-                    leftMargin: -2
-                    rightMargin: -2
-                    topMargin: -8
-                    bottomMargin: -8
+                    leftMargin: root.vertical ? -8 : -2
+                    rightMargin: root.vertical ? -8 : -2
+                    topMargin: root.vertical ? -2 : -8
+                    bottomMargin: root.vertical ? -2 : -8
                 }
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor

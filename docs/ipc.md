@@ -60,7 +60,7 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | | `setCustomPosition <panel> <x> <y>` | `notifications`/`osd`/`launcher` with the top-left corner at x, y (px on the monitor) |
 | | `setLauncherSize <width> <height>` | the launcher's fixed size in px (`0 0` = the default, which follows the text size) |
 | | `setLauncherList <25-75>` | how much of the launcher's width goes to the list, in % (the preview gets the rest; default 40) |
-| | `setBarShown` / `setBarPosition` / `setBarWidget` / `moveBarWidget` / `resetBarLayout` | the bar per monitor (see [Settings → Bar](usage.md#system--settings-superz)) |
+| | `setBarShown` / `setBarStyle` (`classic` \| `merged`) / `setBarPosition` (`left` / `right`: merged only) / `setBarWidget` / `moveBarWidget` / `resetBarLayout` | the bar per monitor (see [Settings → Bar and dock](usage.md#system--settings-superz)) |
 | | `get` | current preferences |
 | `volume` | `set <0-100>` | volume of the output in use |
 | | `up` / `down` | ±5% (for the volume keys) |

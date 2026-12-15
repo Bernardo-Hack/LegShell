@@ -5,7 +5,8 @@ import qs.theme
 import qs.components
 import qs.services
 
-// A card hanging a few px under an item (above it, with `upward`): the base of
+// A card hanging a few px under an item (above it, with `upward`; beside it,
+// with `sideways` "left" / "right", for a bar standing at a screen's side): the base of
 // the bar's popups (BarPopup: calendar, clock) and of the menus (PopupMenu:
 // tray, the launcher's selects). It takes care of:
 //   - the anchor (anchorItem) and the side it opens to
@@ -23,6 +24,9 @@ PopupWindow {
 
     property Item anchorItem: null
     property bool upward: false
+    // "" (above / below the item, by upward), "left" or "right": beside the item,
+    // its top at the item's top
+    property string sideways: ""
 
     property real cardX: 0
     property real cardY: 0
@@ -48,9 +52,15 @@ PopupWindow {
     }
 
     anchor.item: anchorItem
-    anchor.rect: Qt.rect(0, upward ? -Theme.spacing.sm : 0, anchorItem?.width ?? 0, (anchorItem?.height ?? 0) + Theme.spacing.sm)
-    anchor.edges: upward ? Edges.Top : Edges.Bottom
-    anchor.gravity: upward ? Edges.Top : Edges.Bottom
+    anchor.rect: sideways !== ""
+        ? Qt.rect(sideways === "left" ? -Theme.spacing.sm : 0, 0, (anchorItem?.width ?? 0) + Theme.spacing.sm, anchorItem?.height ?? 0)
+        : Qt.rect(0, upward ? -Theme.spacing.sm : 0, anchorItem?.width ?? 0, (anchorItem?.height ?? 0) + Theme.spacing.sm)
+    anchor.edges: sideways === "left" ? Edges.Left | Edges.Top
+        : sideways === "right" ? Edges.Right | Edges.Top
+        : upward ? Edges.Top : Edges.Bottom
+    anchor.gravity: sideways === "left" ? Edges.Left | Edges.Bottom
+        : sideways === "right" ? Edges.Right | Edges.Bottom
+        : upward ? Edges.Top : Edges.Bottom
 
     visible: false
     color: "transparent"
@@ -87,7 +97,8 @@ PopupWindow {
         border.width: 1
         border.color: Qt.alpha(Theme.colors.outline, 0.5)
         // Opens like the panels (a bit faster), growing from the item's side
-        transformOrigin: root.upward ? Item.Bottom : Item.Top
+        transformOrigin: root.sideways === "left" ? Item.Right : root.sideways === "right" ? Item.Left
+            : root.upward ? Item.Bottom : Item.Top
 
         PanelEnter { id: opening; target: card; duration: Theme.anim.fast }
 

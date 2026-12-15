@@ -25,7 +25,8 @@ a module cycle: `qs.bar` imports `qs.bar.widgets`, and the widgets import
 
 ```
 Bar.qml  (Variants: one PanelWindow per monitor with the bar on)
- └─ 3 sections: left · center · right  (Preferences.barLayoutOf(monitor))
+ └─ BarSection ×3: left · center · right  (Preferences.barLayoutOf(monitor))
+    or, merged: BarSection left · DockApps · BarSection right
      └─ BarChunk  (each widget alone, or a run of small icons together)
          └─ BarWidget  (Loader: creates the widget by name, if it is on)
              └─ widgets/Clock.qml, widgets/Tray.qml, ...
@@ -36,15 +37,35 @@ Bar.qml  (Variants: one PanelWindow per monitor with the bar on)
 - A `Variants` over `Quickshell.screens`, filtered by
   `Preferences.barShown(name)`. Turning the bar off on a monitor destroys its
   window.
-- `atBottom` comes from `Preferences.barPositionOf(name)`. The window anchors to
-  the top or the bottom. Popups and the tray menu read `atBottom` from the
-  window they hang from (`QsWindow.window.atBottom`) to open upward.
+- `merged` comes from `Preferences.barStyleOf(name)` ("classic" or "merged"),
+  `edge` from `Preferences.barPositionOf(name)`: top / bottom, and left / right
+  for a merged bar. The window anchors to that edge and spans the other side;
+  `thickness` is `Theme.bar.heightOf(name)` (a merged bar is thicker:
+  `Theme.bar.mergedHeight`, from the dock's icon size).
+- The window tells what hangs from it which way to open: `atBottom` (upward)
+  and `popupSide` ("right" for a bar at the left, "left" at the right, "" for
+  the others). Popups, the tray menu and the tooltip read them from
+  `QsWindow.window` (`AnchoredPopup.sideways`).
+- A `Loader` picks the layout: **classic** = three `BarSection`s (left,
+  center, right); **merged** = two `BarSection`s at the ends and
+  `components/DockApps.qml` (the dock's apps, shared with the dock) between
+  them. The apps sit centered on the bar, pushed aside by the ends when they
+  don't fit there, and their `cell` shrinks when there are more apps than
+  room. For a merged bar `barLayoutOf` already gives the center section's
+  widgets at the end of `left` (and `center` empty).
 - The window is transparent. The background is a `Rectangle` inside it, because
   that is the only way to round just the corners away from the screen edge.
 - `chunks(section)` splits a section's widget list into pieces. "Groupable"
   icons (`keepawake`, `notifications`, `network`, `volume`) that sit next to
   each other become a single piece and share a capsule.
 - Each bar has its own `BarTooltip`.
+
+### BarSection.qml
+
+A `GridLayout` with the chunks of one section (`bar.chunks(name)`): a row, or
+a column when the bar stands at a side (`bar.vertical`). A separate file:
+an inline component isn't seen from inside the `Component`s the `Loader`
+uses.
 
 ### BarChunk.qml
 
@@ -75,19 +96,33 @@ come from `widgets/`.
 All in `shell/config/Preferences.qml`, in the `barScreens` JSON:
 
 ```json
-{ "DP-3": { "hidden": false, "position": "bottom", "off": ["tray"],
-            "layout": { "left": [...], "center": [...], "right": [...] } } }
+{ "DP-3": { "hidden": false, "style": "merged",
+            "position": "bottom", "off": ["tray"],
+            "layout": { "left": [...], "center": [...], "right": [...] },
+            "merged": { "position": "left", "off": [], "layout": {...} } } }
 ```
 
+- `hidden` and `style` are the monitor's. Each style keeps its own
+  `position`, `off` and `layout`: the classic bar's at the monitor's level,
+  the merged bar's under `merged`. `barSettings(monitor)` gives the ones of
+  the style in use (`barStyleEntry(entry, style)`), and every getter and
+  setter goes through it (`editBarSettings`).
+- A monitor with no `merged` yet: its merged bar shows the classic one's
+  settings (the middle section folded into the first). Its first change
+  copies them under `merged`, and from then on the two are apart.
 - It only stores what differs from the default (`saveBarScreens` cleans up the
-  rest). A new monitor starts with `defaultBarLayout`.
-- Functions: `barShown`, `barPositionOf`, `barLayoutOf`, `barWidget`,
-  `setBarShown`, `setBarPosition`, `setBarWidget`,
+  rest). A new monitor starts with `defaultBarLayout`. A `merged` entry stays
+  even when all-default: it means "its own settings", no longer the classic
+  one's. Older files with a side position at the monitor's level get it moved
+  under `merged` on the next save.
+- Functions: `barShown`, `barStyleOf`, `barPositionOf`, `barPositionsOf`,
+  `barSectionsOf`, `barHasApps`, `barLayoutOf`, `barWidget`,
+  `setBarShown`, `setBarStyle`, `setBarPosition`, `setBarWidget`,
   `moveBarWidget(monitor, widget, section, index)`, `resetBarLayout`,
   `copyBarLayout`.
 - The same ones over IPC, for example
   `qs -c legshell ipc call preferences setBarWidget DP-3 tray false`.
-- The UI for all this is the launcher's **Settings → Bar** page (see
+- The UI for all this is the launcher's **Settings → Bar and dock** page (see
   [launcher.md](launcher.md), "Bar").
 
 ---
@@ -143,7 +178,8 @@ BarPopup {
 }
 ```
 
-- Opens away from the bar's edge (`upward` reads the window's `atBottom`).
+- Opens away from the bar's edge (`upward` reads the window's `atBottom`,
+  `sideways` its `popupSide`: beside the item, going down from its top).
 - **Size:** the card follows the content's size, **animated** (switching pages
   in the clock). The window doesn't follow frame by frame, because resizing a
   popup window every frame stutters. It only grows, up to the largest size
@@ -220,6 +256,21 @@ Conventions for every widget:
 | `NetworkIndicator` (`network`) | cable / Wi-Fi strength / disconnected | click opens `nmtui` in the terminal |
 | `Volume` (`volume`) | default output volume | wheel = ±5%; click = mute; right = pavucontrol |
 | `power` | button (in `BarWidget.qml`) | session menu |
+
+### Standing up (a bar at a side)
+
+`BarWidget` passes `vertical` to the widget when the widget has that property
+(a `Binding` with `when`), and `BarChunk` / `Capsule` / `BarItem` have it too:
+
+- `Capsule` and `BarItem` lay out with a `GridLayout` whose `flow` turns into
+  a column; `Capsule` centers each child (`Layout.alignment`) so narrow items
+  sit in the middle of the column. `BarItem` puts its text under the icon, in
+  the small font.
+- Compact forms: `Clock` = "hh\nmm" (no seconds, no clock icon, a running
+  timer shows only its icon); `Date` = the day; `Workspaces` = tall pills;
+  `SystemStats` = each value under its icon; `ActiveWindow` = the icon only (a
+  generic one when the app has none); `MediaPlayer` = the record only;
+  `PrivacyIndicator` = the icons only. The full text stays in each `tip`.
 
 ### Non-obvious details
 
@@ -312,7 +363,7 @@ monitor, which costs about 0.16% CPU per frame per second. So:
 3. In `shell/config/Preferences.qml`, put the name in a section of
    `defaultBarLayout`. `barWidgets`, the list of valid names, is derived from it.
 4. In `shell/launcher/providers/SettingsProvider.qml`, give it a name and an
-   icon in `barWidgetInfo` (the chips in Settings → Bar).
+   icon in `barWidgetInfo` (the chips in Settings → Bar and dock).
 5. If it is a small icon that should share a capsule with its neighbors, add
    its name to `groupable` in `Bar.qml`.
 6. Keep the redraw cost in mind (section 6).

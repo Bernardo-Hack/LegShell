@@ -178,5 +178,13 @@ Singleton {
         // Height of capsules and buttons: 24, more when the text is bigger (always
         // even, so the 16px icons sit exactly in the middle)
         readonly property int itemHeight: Math.max(24, 2 * Math.ceil((root.font.size.normal + 12) / 2))
+        // A merged bar (widgets + the dock's apps) is thicker: its apps' icons are
+        // the dock's size (Preferences.dockSize), with room around them
+        readonly property int appIconSize: ({ small: 24, medium: 32, large: 40 })[Preferences.dockSize] ?? 32
+        readonly property int mergedHeight: Math.max(height, appIconSize + 14)
+        // The bar's thickness on a monitor (its height; its width at a side)
+        function heightOf(screen: string): int {
+            return Preferences.barStyleOf(screen) === "merged" ? mergedHeight : height;
+        }
     }
 }

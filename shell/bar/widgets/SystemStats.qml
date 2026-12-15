@@ -17,36 +17,41 @@ Capsule {
 
     spacing: Theme.spacing.md
 
-    component Stat: Row {
+    component Stat: Grid {
+        id: stat
         property string icon
         property string value
         property bool warning: false
+        property bool stacked: false
 
-        spacing: Theme.spacing.sm
+        columns: stacked ? 1 : 2
+        spacing: stacked ? 0 : Theme.spacing.sm
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
 
         Icon {
-            name: parent.icon
+            name: stat.icon
             size: 14
-            color: parent.warning ? Theme.colors.error : Theme.colors.primary
-            anchors.verticalCenter: parent.verticalCenter
+            color: stat.warning ? Theme.colors.error : Theme.colors.primary
         }
 
         BarText {
-            text: parent.value
-            color: parent.warning ? Theme.colors.error : Theme.colors.surfaceText
+            text: stat.value
+            color: stat.warning ? Theme.colors.error : Theme.colors.surfaceText
             font.family: Theme.font.family
             font.pixelSize: Theme.font.size.small
-            anchors.verticalCenter: parent.verticalCenter
         }
     }
 
     Stat {
+        stacked: root.vertical
         icon: "cpu"
         value: `${String(Math.round(SysInfo.cpuUsage * 100)).padStart(2, "0")}%`
         warning: SysInfo.cpuUsage >= 0.9
     }
 
     Stat {
+        stacked: root.vertical
         icon: "gpu"
         visible: SysInfo.hasGpu
         value: `${String(Math.round(SysInfo.gpuUsage * 100)).padStart(2, "0")}%`
@@ -54,6 +59,7 @@ Capsule {
     }
 
     Stat {
+        stacked: root.vertical
         icon: "memory-stick"
         value: `${SysInfo.memUsed.toFixed(1)}G`
         warning: SysInfo.memTotal > 0 && SysInfo.memUsed / SysInfo.memTotal >= 0.9

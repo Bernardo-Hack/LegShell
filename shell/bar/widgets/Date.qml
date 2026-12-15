@@ -21,7 +21,7 @@ Capsule {
     }
 
     BarText {
-        text: Qt.formatDateTime(Time.minute, "yyyy-MM-dd")
+        text: Qt.formatDateTime(Time.minute, capsule.vertical ? "dd" : "yyyy-MM-dd")
     }
 
     CalendarPopup {

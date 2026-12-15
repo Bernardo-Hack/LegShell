@@ -38,21 +38,13 @@ PagedProvider {
             {
                 key: "settings:bar",
                 kind: "bar",
-                title: I18n.t("Barra"),
-                subtitle: barScreensText(),
+                title: I18n.t("Barra e dock"),
+                subtitle: [barScreensText(), Preferences.dockEnabled
+                    ? I18n.t("dock %1", dockLabel("position", Preferences.dockPosition).toLowerCase())
+                    : I18n.t("sem dock")].join(" · "),
                 icon: "panel-top",
-                words: "barra bar topbar painel panel monitor monitores tela telas screens widgets itens icones mostrar ocultar esconder show hide posicao cima baixo position top bottom"
-            },
-            {
-                key: "settings:dock",
-                kind: "dock",
-                title: I18n.t("Dock"),
-                subtitle: Preferences.dockEnabled
-                    ? [dockLabel("position", Preferences.dockPosition), dockLabel("hide", Preferences.dockHide),
-                       I18n.t("%1 fixados", Preferences.dockPinned.length)].join(" · ")
-                    : I18n.t("Desligada"),
-                icon: "dock",
-                words: "dock doca apps aplicativos fixados fixar pinned pin icones icons esconder ocultar auto hide barra de tarefas taskbar"
+                words: "barra bar topbar painel panel monitor monitores tela telas screens widgets itens icones mostrar ocultar esconder show hide posicao cima baixo position top bottom estilo style apps lateral esquerda direita left right merged "
+                    + "dock doca aplicativos fixados fixar pinned pin icons auto hide barra de tarefas taskbar"
             },
             {
                 key: "settings:position",
@@ -116,9 +108,8 @@ PagedProvider {
     function rows(kind: string): var {
         switch (kind) {
         case "appearance": return themeRows();
-        case "bar": return barRows();
+        case "bar": return barRows().concat(dockRows());
         case "position": return positionRows();
-        case "dock": return dockRows();
         case "wallpaper": return wallpaperRows();
         case "font": return fontRows();
         case "weather": return weatherRows();
@@ -156,7 +147,7 @@ PagedProvider {
     property var dropTarget: null
 
     function moveHeld(row, dx: int, dy: int) {
-        const names = Preferences.barSectionNames;
+        const names = Preferences.barSectionsOf(shownBarScreen);
         const layout = Preferences.barLayoutOf(shownBarScreen);
         let si = names.findIndex(sec => layout[sec].includes(heldWidget));
         if (si < 0) return;
@@ -210,13 +201,24 @@ PagedProvider {
             subtitle: [shown ? I18n.t("Ligada") : I18n.t("Desligada"), screen?.model ?? ""].filter(t => t).join(" · "),
             hint: shown ? I18n.t("⏎ desligar") : I18n.t("⏎ ligar")
         });
+        const style = Preferences.barStyleOf(name);
+        list.push({
+            key: "choice:barstyle", type: "choice", kind: "barstyle", icon: "dock",
+            title: I18n.t("Estilo"),
+            current: style,
+            options: [{ value: "classic", label: I18n.t("Só widgets") }, { value: "merged", label: I18n.t("Widgets + apps") }]
+        });
         const position = Preferences.barPositionOf(name);
         list.push({
             key: "choice:barposition", type: "choice", kind: "barposition",
-            icon: position === "bottom" ? "panel-bottom" : "panel-top",
+            icon: ({ bottom: "panel-bottom", left: "panel-left", right: "panel-right" })[position] ?? "panel-top",
             title: I18n.t("Posição"),
             current: position,
-            options: Preferences.positionOptions.bar.map(v => ({ value: v, label: positionLabel("bar", v) }))
+            options: Preferences.barPositionsOf(name).map(v => ({ value: v, label: positionLabel("bar", v) }))
+        });
+        if (style === "merged") list.push({
+            key: "note:barmerged", type: "note",
+            title: I18n.t("Os widgets ficam nas pontas e os apps da dock no meio: os fixados e os abertos, com o tamanho de ícones da seção Dock, abaixo. A dock não aparece neste monitor. Cada estilo guarda a sua posição, ordem e widgets ligados: mudar um não mexe no outro.")
         });
         if (!screens.some(s => Preferences.barShown(s.name))) list.push({
             key: "note:nobar", type: "note",
@@ -225,9 +227,10 @@ PagedProvider {
 
         list.push({ key: "label:barwidgets", type: "label", title: I18n.t("Widgets") });
         const layout = Preferences.barLayoutOf(name);
-        for (const sec of Preferences.barSectionNames) list.push({
+        for (const sec of Preferences.barSectionsOf(name)) list.push({
             key: "barorder:" + sec, type: "barorder", section: sec, optionCursor: true,
-            icon: barSectionInfo[sec].icon, title: barSectionInfo[sec].title,
+            icon: barSectionInfo[sec].icon,
+            title: style === "merged" ? (sec === "left" ? I18n.t("Início") : I18n.t("Fim")) : barSectionInfo[sec].title,
             options: layout[sec].map(w => ({
                 value: w, label: barWidgetInfo[w].label, icon: barWidgetInfo[w].icon,
                 on: Preferences.barWidget(name, w)
@@ -244,7 +247,8 @@ PagedProvider {
         if (screens.length > 1) list.push({
             key: "barlayout:copy", type: "action", kind: "barlayoutcopy", icon: "copy",
             title: I18n.t("Usar estes widgets nos outros monitores"),
-            subtitle: I18n.t("a mesma ordem, e os mesmos ligados e desligados"),
+            subtitle: style === "merged" ? I18n.t("nas barras Widgets + apps deles: a mesma ordem, e os mesmos ligados e desligados")
+                : I18n.t("a mesma ordem, e os mesmos ligados e desligados"),
             hint: I18n.t("⏎ copiar")
         });
         return list;
@@ -281,12 +285,14 @@ PagedProvider {
             current: ({ position: Preferences.dockPosition, hide: Preferences.dockHide, size: Preferences.dockSize })[key],
             options: Preferences.dockOptions[key].map(v => ({ value: v, label: dockLabel(key, v) }))
         });
-        const list = [{
+        const list = [{ key: "label:dock", type: "label", title: I18n.t("Dock (em todos os monitores)") }, {
             key: "choice:dockenabled", type: "choice", kind: "dockenabled", icon: "dock",
             title: I18n.t("Dock"),
             current: Preferences.dockEnabled ? "on" : "off",
             options: [{ value: "on", label: I18n.t("Ligada") }, { value: "off", label: I18n.t("Desligada") }]
         }];
+        const merged = Quickshell.screens.some(s => Preferences.barHasApps(s.name));
+        if (!Preferences.dockEnabled && merged) list.push(choice("size", "scaling", I18n.t("Tamanho dos ícones")));
         if (Preferences.dockEnabled) list.push(
             choice("position", "panel-bottom", I18n.t("Posição")),
             choice("hide", "eye-off", I18n.t("Esconder"), "select"),
@@ -296,6 +302,10 @@ PagedProvider {
                 title: I18n.t("Clique com o botão direito num app da dock para fixá-lo ou desafixá-lo; arraste um fixado para mudar a ordem. Escondida, ela volta com o mouse na borda da tela.")
             }
         );
+        if (merged) list.push({
+            key: "note:dockmerged", type: "note",
+            title: I18n.t("Num monitor com a barra Widgets + apps (Estilo, acima), os apps ficam na barra e a dock não aparece. O tamanho dos ícones vale para os dois.")
+        });
         return list;
     }
 
@@ -319,6 +329,8 @@ PagedProvider {
         return ({
             "top": panel === "launcher" ? I18n.t("Em cima, no centro") : I18n.t("Em cima"),
             "bottom": I18n.t("Embaixo"),
+            "left": I18n.t("À esquerda"),
+            "right": I18n.t("À direita"),
             "center": panel === "launcher" ? I18n.t("No centro da tela") : I18n.t("No meio da tela"),
             "top-left": I18n.t("Em cima à esquerda"),
             "top-center": I18n.t("Em cima no centro"),
@@ -690,6 +702,10 @@ PagedProvider {
         }
         if (kind.startsWith("dock")) {
             Preferences.setDock(kind.slice(4), value);
+            return;
+        }
+        if (kind === "barstyle") {
+            Preferences.setBarStyle(shownBarScreen, value);
             return;
         }
         if (kind === "barposition") {

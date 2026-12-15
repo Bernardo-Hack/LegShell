@@ -8,6 +8,7 @@ AnchoredPopup {
     id: root
 
     upward: anchorItem?.QsWindow.window?.atBottom ?? false
+    sideways: anchorItem?.QsWindow.window?.popupSide ?? ""
 
     default property alias content: body.data
     property Item bodyItem: Item {
@@ -61,7 +62,7 @@ AnchoredPopup {
     mask: Region { item: root.card }
 
     cardX: Math.round((width - cardWidth) / 2)
-    cardY: upward ? height - cardHeight : 0
+    cardY: upward && sideways === "" ? height - cardHeight : 0
     cardWidth: targetWidth
     cardHeight: targetHeight
     cardClip: true

@@ -14,7 +14,7 @@ Lua config.
 ### Shell
 
 - **Bar**, one per monitor, each with its own widgets, order and position (top
-  or bottom), edited in Settings → Bar or over IPC: system stats, workspaces,
+  or bottom), edited in Settings → Bar and dock or over IPC: system stats, workspaces,
   active window, date with calendar, clock with timer and stopwatch, privacy
   indicator, media player, tray with menus in the shell's style, keep awake,
   notifications, network, volume, power. Floating tooltips on every item.
@@ -31,6 +31,12 @@ Lua config.
 - **Window switcher** in a circle around the cursor (`Super+Tab`).
 - **Dock** on every monitor (bottom, left or right): pinned apps and the open
   ones, hiding when a window touches it, pin / reorder / close from the dock.
+- **Bar with the apps** (Settings → Bar and dock → Style → Widgets + apps): the widgets
+  at the ends and the dock's apps in the middle, per monitor; it can also sit
+  at the left or right side, with compact widgets. Each style keeps its own
+  position, order and widgets on/off. The `layouts.lua` model
+  sets `scrolling.follow_focus = 2`, so clicks on a side bar don't scroll a
+  scrolling workspace to the half-hidden column under it.
 - **Session menu**, **lock screen** (`ext-session-lock`, PAM) and a **login
   screen** for greetd with the same look.
 - **Screenshots** (region, window or screen) opening in swash.

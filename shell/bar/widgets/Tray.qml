@@ -18,6 +18,7 @@ Capsule {
     PopupMenu {
         id: popup
         upward: root.QsWindow.window?.atBottom ?? false
+        sideways: root.QsWindow.window?.popupSide ?? ""
     }
 
     Repeater {

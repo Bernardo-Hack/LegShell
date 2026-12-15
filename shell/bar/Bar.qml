@@ -3,6 +3,8 @@ import QtQuick
 import QtQuick.Layouts
 import qs.config
 import qs.theme
+import qs.components
+import qs.services
 
 Scope {
     Variants {
@@ -14,16 +16,22 @@ Scope {
             required property var modelData
             screen: modelData
 
-            readonly property bool atBottom: Preferences.barPositionOf(modelData.name) === "bottom"
+            readonly property bool merged: Preferences.barStyleOf(modelData.name) === "merged"
+            readonly property string edge: Preferences.barPositionOf(modelData.name)
+            readonly property bool vertical: edge === "left" || edge === "right"
+            readonly property bool atBottom: edge === "bottom"
+            readonly property string popupSide: edge === "left" ? "right" : edge === "right" ? "left" : ""
+            readonly property int thickness: Theme.bar.heightOf(modelData.name)
 
             anchors {
-                top: !atBottom
-                bottom: atBottom
-                left: true
-                right: true
+                top: edge !== "bottom"
+                bottom: edge !== "top"
+                left: edge !== "right"
+                right: edge !== "left"
             }
 
-            implicitHeight: Theme.bar.height
+            implicitHeight: thickness
+            implicitWidth: thickness
 
             color: "transparent"
 
@@ -32,10 +40,10 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 color: Theme.colors.panel
-                topLeftRadius: window.atBottom ? Theme.bar.radius : 0
-                topRightRadius: window.atBottom ? Theme.bar.radius : 0
-                bottomLeftRadius: window.atBottom ? 0 : Theme.bar.radius
-                bottomRightRadius: window.atBottom ? 0 : Theme.bar.radius
+                topLeftRadius: window.edge === "bottom" || window.edge === "right" ? Theme.bar.radius : 0
+                topRightRadius: window.edge === "bottom" || window.edge === "left" ? Theme.bar.radius : 0
+                bottomLeftRadius: window.edge === "top" || window.edge === "right" ? Theme.bar.radius : 0
+                bottomRightRadius: window.edge === "top" || window.edge === "left" ? Theme.bar.radius : 0
             }
 
             readonly property var groupable: ["keepawake", "notifications", "network", "volume"]
@@ -49,58 +57,78 @@ Scope {
                 return out;
             }
 
-            RowLayout {
-                anchors {
-                    left: parent.left
-                    leftMargin: Theme.bar.padding
-                    verticalCenter: parent.verticalCenter
-                }
-                spacing: Theme.spacing.md
+            Loader {
+                anchors.fill: parent
+                sourceComponent: window.merged ? mergedLayout : classicLayout
+            }
 
-                Repeater {
-                    model: window.chunks("left")
-                    BarChunk {
-                        required property var modelData
-                        widgets: modelData.widgets
-                        grouped: modelData.grouped
-                        screen: window.screen
-                        visible: wanted
+            Component {
+                id: classicLayout
+
+                Item {
+                    BarSection {
+                        bar: window
+                        name: "left"
+                        anchors {
+                            left: parent.left
+                            leftMargin: Theme.bar.padding
+                            verticalCenter: parent.verticalCenter
+                        }
+                    }
+                    BarSection {
+                        bar: window
+                        name: "center"
+                        anchors.centerIn: parent
+                    }
+                    BarSection {
+                        bar: window
+                        name: "right"
+                        anchors {
+                            right: parent.right
+                            rightMargin: Theme.bar.padding
+                            verticalCenter: parent.verticalCenter
+                        }
                     }
                 }
             }
 
-            RowLayout {
-                anchors.centerIn: parent
-                spacing: Theme.spacing.md
+            Component {
+                id: mergedLayout
 
-                Repeater {
-                    model: window.chunks("center")
-                    BarChunk {
-                        required property var modelData
-                        widgets: modelData.widgets
-                        grouped: modelData.grouped
-                        screen: window.screen
-                        visible: wanted
+                Item {
+                    id: body
+
+                    BarSection {
+                        id: start
+                        bar: window
+                        name: "left"
+                        x: window.vertical ? Math.round((body.width - width) / 2) : Theme.bar.padding
+                        y: window.vertical ? Theme.bar.padding : Math.round((body.height - height) / 2)
                     }
-                }
-            }
+                    BarSection {
+                        id: end
+                        bar: window
+                        name: "right"
+                        x: window.vertical ? Math.round((body.width - width) / 2) : body.width - width - Theme.bar.padding
+                        y: window.vertical ? body.height - height - Theme.bar.padding : Math.round((body.height - height) / 2)
+                    }
 
-            RowLayout {
-                anchors {
-                    right: parent.right
-                    rightMargin: Theme.bar.padding
-                    verticalCenter: parent.verticalCenter
-                }
-                spacing: Theme.spacing.md
+                    DockApps {
+                        id: apps
 
-                Repeater {
-                    model: window.chunks("right")
-                    BarChunk {
-                        required property var modelData
-                        widgets: modelData.widgets
-                        grouped: modelData.grouped
-                        screen: window.screen
-                        visible: wanted
+                        readonly property real from: (window.vertical ? start.y + start.height : start.x + start.width) + Theme.spacing.lg
+                        readonly property real to: (window.vertical ? end.y : end.x) - Theme.spacing.lg
+                        readonly property real room: Math.max(0, to - from)
+                        readonly property real middle: (window.vertical ? body.height : body.width) / 2
+                        readonly property int count: Math.max(1, Dock.apps.length)
+                        readonly property real at: Math.max(from, Math.min(to - length, middle - length / 2))
+
+                        side: window.edge
+                        cell: Math.max(20, Math.min(window.thickness, Math.floor((room - (hasSeparator ? separatorSize : 0)) / count)))
+                        iconSize: Math.min(Theme.bar.appIconSize, cell - 12)
+                        x: window.vertical ? Math.round((body.width - width) / 2) : Math.round(at)
+                        y: window.vertical ? Math.round(at) : Math.round((body.height - height) / 2)
+                        clip: length > room
                     }
                 }
             }

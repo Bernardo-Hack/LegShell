@@ -185,16 +185,28 @@ Singleton {
     }
 
     // ===== The bar, on each monitor =====
-    // Each monitor's bar is its own (Configurações → Barra), by the monitor's
+    // Each monitor's bar is its own (Configurações → Barra e dock), by the monitor's
     // connector name (screen.name: "DP-3", "HDMI-A-1"):
     //   shown or not          barShown(screen)
-    //   top or bottom         barPositionOf(screen) (not set: barPosition)
+    //   its style             barStyleOf(screen): "classic" (widgets only) or
+    //                         "merged" (the widgets at the ends, the dock's apps
+    //                         in the middle; the dock itself then stays off there)
+    // and, for the style in use (each style keeps its own):
+    //   where                 barPositionOf(screen) (not set: barPosition):
+    //                         top / bottom, and left / right for a merged one
     //   its widgets' order    barLayoutOf(screen): { left: [...], center: [...], right: [...] }
     //   which ones are on     barWidget(screen, widget)
     // Only what differs from the default is stored, so a new monitor starts
-    // with the whole bar. ONE property (JSON) for it all:
-    //   { "DP-3": { hidden: true, position: "bottom", off: ["tray"], layout: {...} } }
+    // with the whole bar. ONE property (JSON) for it all: the classic bar's
+    // settings at the monitor's level, the merged one's under "merged":
+    //   { "DP-3": { hidden: true, style: "merged", position: "bottom", off: ["tray"], layout: {...},
+    //               merged: { position: "left", off: [], layout: {...} } } }
+    // A monitor with no "merged" yet: its merged bar starts as a copy of its
+    // classic one (and keeps it from its first change on).
     readonly property var barSectionNames: ["left", "center", "right"]
+    readonly property var barStyles: ["classic", "merged"]
+    // Where each style can go
+    readonly property var barPlaces: ({ classic: ["top", "bottom"], merged: ["top", "bottom", "left", "right"] })
     readonly property var defaultBarLayout: ({
         left: ["stats", "workspaces", "window"],
         center: ["date", "launcher", "clock"],
@@ -210,42 +222,77 @@ Singleton {
         }
     }
 
+    // One style's settings in a monitor's entry, as saved: { position, off, layout }
+    // (a merged bar not set yet: a copy of the classic one's)
+    function barStyleEntry(entry, style: string): var {
+        const e = entry ?? {};
+        const classic = { position: e.position, off: e.off, layout: e.layout };
+        return style === "merged" ? (e.merged ?? classic) : classic;
+    }
+    function barSettings(screen: string): var { return barStyleEntry(barScreens[screen], barStyleOf(screen)); }
+
     function barShown(screen: string): bool { return !barScreens[screen]?.hidden; }
     function barWidget(screen: string, widget: string): bool {
-        return !(barScreens[screen]?.off ?? []).includes(widget);
+        return !(barSettings(screen).off ?? []).includes(widget);
     }
+    function barStyleOf(screen: string): string {
+        return barScreens[screen]?.style === "merged" ? "merged" : "classic";
+    }
+    function barPositionsOf(screen: string): var { return barPlaces[barStyleOf(screen)]; }
     function barPositionOf(screen: string): string {
-        const pos = barScreens[screen]?.position;
-        return positionOptions.bar.includes(pos) ? pos : barPosition;
+        const pos = barSettings(screen).position;
+        return barPositionsOf(screen).includes(pos) ? pos : barPosition;
+    }
+    // A bar with the apps, shown on this monitor (the dock stays off there)
+    function barHasApps(screen: string): bool { return barShown(screen) && barStyleOf(screen) === "merged"; }
+    // Its sections: a merged bar has only two, its ends (what's in the middle
+    // section goes to the end of the first one)
+    function barSectionsOf(screen: string): var {
+        return barStyleOf(screen) === "merged" ? ["left", "right"] : barSectionNames;
     }
 
-    // The saved order, cleaned: unknown names out, each widget once, and a
-    // widget missing from it (a new one) back in its default section, at the end
-    function barLayoutOf(screen: string): var {
-        const saved = barScreens[screen]?.layout ?? {};
+    // A saved order, cleaned: unknown names out, each widget once, and a widget
+    // missing from it (a new one) back in its default section, at the end. For
+    // a merged bar, the middle section joins the end of the first one.
+    function cleanBarLayout(saved, style: string): var {
         const seen = new Set();
         const out = {};
         for (const sec of barSectionNames) {
-            const list = Array.isArray(saved[sec]) ? saved[sec] : defaultBarLayout[sec];
+            const list = Array.isArray(saved?.[sec]) ? saved[sec] : defaultBarLayout[sec];
             out[sec] = list.filter(w => barWidgets.includes(w) && !seen.has(w) && seen.add(w));
         }
         for (const sec of barSectionNames)
             for (const w of defaultBarLayout[sec]) if (!seen.has(w)) out[sec].push(w);
+        if (style === "merged") {
+            out.left = out.left.concat(out.center);
+            out.center = [];
+        }
         return out;
     }
-    function barLayoutIsDefault(screen: string): bool { return !barScreens[screen]?.layout; }
+    function barLayoutOf(screen: string): var { return cleanBarLayout(barSettings(screen).layout, barStyleOf(screen)); }
+    function isDefaultBarLayout(saved, style: string): bool {
+        return !saved || JSON.stringify(cleanBarLayout(saved, style)) === JSON.stringify(cleanBarLayout(null, style));
+    }
+    function barLayoutIsDefault(screen: string): bool {
+        return isDefaultBarLayout(barSettings(screen).layout, barStyleOf(screen));
+    }
 
     function setBarShown(screen: string, shown: bool) {
         editBarScreen(screen, s => s.hidden = !shown);
     }
+    function setBarStyle(screen: string, style: string): bool {
+        if (!barStyles.includes(style)) return false;
+        editBarScreen(screen, s => s.style = style);
+        return true;
+    }
     function setBarPosition(screen: string, position: string): bool {
-        if (!positionOptions.bar.includes(position)) return false;
-        editBarScreen(screen, s => s.position = position);
+        if (!barPositionsOf(screen).includes(position)) return false;
+        editBarSettings(screen, s => s.position = position);
         return true;
     }
     function setBarWidget(screen: string, widget: string, on: bool): bool {
         if (!barWidgets.includes(widget)) return false;
-        editBarScreen(screen, s => {
+        editBarSettings(screen, s => {
             const off = (s.off ?? []).filter(w => w !== widget);
             s.off = on ? off : off.concat([widget]);
         });
@@ -254,26 +301,30 @@ Singleton {
     // Puts a widget in a section at a position (counted without the widget
     // itself: the list as it is once it's taken out)
     function moveBarWidget(screen: string, widget: string, section: string, index: int): bool {
-        if (!barWidgets.includes(widget) || !barSectionNames.includes(section)) return false;
+        if (!barWidgets.includes(widget) || !barSectionsOf(screen).includes(section)) return false;
         const layout = barLayoutOf(screen);
         const out = {};
         for (const sec of barSectionNames) out[sec] = layout[sec].filter(w => w !== widget);
         out[section].splice(Math.max(0, Math.min(index, out[section].length)), 0, widget);
-        editBarScreen(screen, s => s.layout = out);
+        editBarSettings(screen, s => s.layout = out);
         return true;
     }
     function resetBarLayout(screen: string) {
-        editBarScreen(screen, s => delete s.layout);
+        editBarSettings(screen, s => delete s.layout);
     }
-    // This monitor's order and widgets (on / off) on the others too
+    // This monitor's order and widgets (on / off) on the others too, for the
+    // same style (a merged bar's go to the others' merged bars)
     function copyBarLayout(screen: string) {
-        const from = barScreens[screen] ?? {};
+        const style = barStyleOf(screen);
+        const from = barSettings(screen);
         const all = Object.assign({}, barScreens);
         for (const s of Quickshell.screens) {
             if (s.name === screen) continue;
             const entry = Object.assign({}, all[s.name] ?? {});
-            entry.layout = from.layout;
-            entry.off = from.off;
+            const target = style === "merged" ? Object.assign({}, barStyleEntry(entry, "merged")) : entry;
+            target.layout = from.layout;
+            target.off = from.off;
+            if (style === "merged") entry.merged = target;
             all[s.name] = entry;
         }
         saveBarScreens(all);
@@ -287,15 +338,33 @@ Singleton {
         change(all[screen]);
         saveBarScreens(all);
     }
+    // Changes the settings of the style in use (a merged bar's: its own from
+    // now on, starting from what it shows)
+    function editBarSettings(screen: string, change) {
+        const merged = barStyleOf(screen) === "merged";
+        editBarScreen(screen, s => {
+            if (!merged) return change(s);
+            s.merged = Object.assign({}, barStyleEntry(s, "merged"));
+            change(s.merged);
+        });
+    }
     // What's the default isn't kept; a monitor back to all-default is dropped
+    // (a merged bar's own settings stay, even all-default: they're no longer
+    // the classic one's)
     function saveBarScreens(all) {
         for (const name of Object.keys(all)) {
             const e = all[name];
+            // (older files: a side position at the monitor's level was the merged bar's)
+            if (!e.merged && barPlaces.merged.includes(e.position) && !barPlaces.classic.includes(e.position))
+                e.merged = barStyleEntry(e, "merged");
             if (!e.hidden) delete e.hidden;
-            if (!e.off?.length) delete e.off;
-            if (!positionOptions.bar.includes(e.position) || e.position === barPosition) delete e.position;
-            if (!e.layout || barSectionNames.every(sec => (e.layout[sec] ?? []).join() === defaultBarLayout[sec].join()))
-                delete e.layout;
+            if (e.style !== "merged") delete e.style;
+            for (const [entry, style] of [[e, "classic"], [e.merged, "merged"]]) {
+                if (!entry) continue;
+                if (!entry.off?.length) delete entry.off;
+                if (!barPlaces[style].includes(entry.position) || entry.position === barPosition) delete entry.position;
+                if (isDefaultBarLayout(entry.layout, style)) delete entry.layout;
+            }
             if (Object.keys(e).length === 0) delete all[name];
         }
         adapter.barScreens = Object.keys(all).length ? JSON.stringify(all) : "";
@@ -544,14 +613,21 @@ Singleton {
         }
         function setBarPosition(screen: string, position: string): string {
             if (!Quickshell.screens.some(s => s.name === screen)) return `no monitor "${screen}". Valid: ${Quickshell.screens.map(s => s.name).join(", ")}`;
-            if (!root.setBarPosition(screen, position)) return `position must be one of ${root.positionOptions.bar.join(", ")}`;
+            if (!root.setBarPosition(screen, position))
+                return `position must be one of ${root.barPositionsOf(screen).join(", ")}` + (root.barStyleOf(screen) === "merged" ? "" : " (left / right: a merged bar only)");
             return "ok";
         }
-        // Section: left | center | right; index: position in it (0 = first)
+        // classic | merged (the widgets at the ends, the apps in the middle)
+        function setBarStyle(screen: string, style: string): string {
+            if (!Quickshell.screens.some(s => s.name === screen)) return `no monitor "${screen}". Valid: ${Quickshell.screens.map(s => s.name).join(", ")}`;
+            if (!root.setBarStyle(screen, style)) return `style must be one of ${root.barStyles.join(", ")}`;
+            return "ok";
+        }
+        // Section: left | center | right (a merged bar: left | right); index: position in it (0 = first)
         function moveBarWidget(screen: string, widget: string, section: string, index: int): string {
             if (!Quickshell.screens.some(s => s.name === screen)) return `no monitor "${screen}". Valid: ${Quickshell.screens.map(s => s.name).join(", ")}`;
             if (!root.moveBarWidget(screen, widget, section, index))
-                return `widget must be one of ${root.barWidgets.join(", ")}; section one of ${root.barSectionNames.join(", ")}`;
+                return `widget must be one of ${root.barWidgets.join(", ")}; section one of ${root.barSectionsOf(screen).join(", ")}`;
             return "ok";
         }
         function resetBarLayout(screen: string): void { root.resetBarLayout(screen); }

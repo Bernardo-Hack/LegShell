@@ -32,6 +32,7 @@ Capsule {
             required property string modelData
             widget: modelData
             screen: chunk.screen
+            vertical: chunk.vertical
             onWantedChanged: chunk.recount()
         }
     }

@@ -126,13 +126,17 @@ AnchoredPopup {
 
     // upward (AnchoredPopup) = opens ABOVE the item (e.g. the tray when the bar
     // is at the bottom). Assumes the item's window sits on the screen's bottom edge.
+    // sideways = beside the item, going down from its top.
 
     // Tallest the list of entries may get: from where the menu starts to the
     // screen's far edge (minus a margin and the card's own extras)
     readonly property real maxListHeight: {
         const screenHeight = screen?.height ?? 1080;
         let room;
-        if (upward) {
+        if (sideways !== "") {
+            // From the item's top down to the screen's bottom
+            room = screenHeight - (anchorItem ? anchorItem.mapToItem(null, 0, 0).y : 0);
+        } else if (upward) {
             // From the item's top up to the screen's top
             const below = anchorItem ? (anchorItem.Window.window?.height ?? 0) - anchorItem.mapToItem(null, 0, 0).y : 0;
             room = screenHeight - below;

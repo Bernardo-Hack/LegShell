@@ -19,25 +19,28 @@ Capsule {
     onClicked: clock.toggle(capsule)
 
     Icon {
+        name: "clock"
+        color: Theme.colors.primary
+    }
+    
+    BarText {
+        text: Qt.formatDateTime(Time.date, capsule.vertical ? "hh\nmm" : "hh:mm")
+        horizontalAlignment: Text.AlignHCenter
+        lineHeight: capsule.vertical ? 0.85 : 1
+    }
+
+    Icon {
         visible: Timers.timerActive || Timers.stopwatchActive
         name: Timers.timerActive ? "hourglass" : "timer"
         color: (Timers.timerActive ? Timers.timerRunning : Timers.stopwatchRunning) ? Theme.colors.primary : Theme.colors.outline
     }
+
     BarText {
-        visible: Timers.timerActive || Timers.stopwatchActive
+        visible: (Timers.timerActive || Timers.stopwatchActive) && !capsule.vertical
         text: Timers.timerActive ? Timers.timerText() : Timers.clock(Timers.stopwatchElapsed / 1000)
         color: (Timers.timerActive ? Timers.timerRunning : Timers.stopwatchRunning) ? Theme.colors.primary : Theme.colors.outline
     }
-
-    BarText {
-        text: Qt.formatDateTime(Time.date, "hh:mm:ss")
-    }
-
-    Icon {
-        name: "clock"
-        color: Theme.colors.primary
-    }
-
+    
     ClockPopup {
         id: clock
     }

@@ -12,6 +12,7 @@ Loader {
 
     property string widget
     property var screen: null
+    property bool vertical: false
 
     readonly property bool on: Preferences.barWidget(screen?.name ?? "", widget)
     readonly property bool wanted: on && (item?.wanted ?? true)
@@ -36,6 +37,13 @@ Loader {
     })[widget] ?? null
 
     BarTip { text: slot.item?.tip ?? "" }
+
+    Binding {
+        target: slot.item
+        property: "vertical"
+        value: slot.vertical
+        when: slot.item !== null && slot.item.vertical !== undefined
+    }
 
     Component { id: stats; SystemStats {} }
     Component { id: workspaces; Workspaces { screen: slot.screen } }

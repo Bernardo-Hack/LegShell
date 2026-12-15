@@ -15,6 +15,7 @@ RowLayout {
     readonly property bool wanted: title !== ""
 
     property int maxWidth: 300
+    property bool vertical: false
 
     readonly property Toplevel toplevel: ToplevelManager.activeToplevel
 
@@ -26,6 +27,12 @@ RowLayout {
 
     spacing: Theme.spacing.sm
 
+    Icon {
+        visible: root.vertical && root.iconSource === ""
+        name: "app-window"
+        color: Theme.colors.surfaceVariantText
+    }
+
     IconImage {
         source: root.iconSource
         visible: root.iconSource !== ""
@@ -35,6 +42,7 @@ RowLayout {
     }
 
     MarqueeText {
+        visible: !root.vertical
         text: root.title
         bold: false
         maxWidth: root.maxWidth

@@ -11,6 +11,8 @@ PopupWindow {
 
     readonly property Item target: Tooltip.shown && Tooltip.item?.QsWindow.window === bar ? Tooltip.item : null
     readonly property bool upward: bar.atBottom
+    readonly property string sideways: bar.popupSide ?? ""
+    readonly property int edge: sideways === "left" ? Edges.Left : sideways === "right" ? Edges.Right : upward ? Edges.Top : Edges.Bottom
 
     property Item at: null
     onTargetChanged: {
@@ -20,9 +22,11 @@ PopupWindow {
     }
 
     anchor.item: at
-    anchor.rect: Qt.rect(0, upward ? -Theme.spacing.sm : 0, at?.width ?? 0, (at?.height ?? 0) + Theme.spacing.sm)
-    anchor.edges: upward ? Edges.Top : Edges.Bottom
-    anchor.gravity: upward ? Edges.Top : Edges.Bottom
+    anchor.rect: sideways !== ""
+        ? Qt.rect(sideways === "left" ? -Theme.spacing.sm : 0, 0, (at?.width ?? 0) + Theme.spacing.sm, at?.height ?? 0)
+        : Qt.rect(0, upward ? -Theme.spacing.sm : 0, at?.width ?? 0, (at?.height ?? 0) + Theme.spacing.sm)
+    anchor.edges: edge
+    anchor.gravity: edge
 
     visible: false
     color: "transparent"

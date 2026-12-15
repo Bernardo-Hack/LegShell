@@ -389,17 +389,21 @@ is the slider with a percentage and an optional mute button.
   `hypridle.conf`.
 
 **Settings**
-- **Categories:** Appearance, Bar, Position, Wallpaper, Font, Weather,
+- **Categories:** Appearance, Bar and dock, Position, Wallpaper, Font, Weather,
   Applications, Language & time.
 - **Bar:**
   - the **Editing** selector picks the monitor (`shownBarScreen`; `""` = the
     focused one, marked "(current)") and the **Bar on this monitor** toggle;
-  - **Position** top or bottom, and three `barorder` rows (Left, Center,
-    Right). Chips are dragged with the mouse (`draggedWidget`/`dropTarget`; a
+  - **Style** (`barstyle`: classic or merged), **Position** (top or bottom;
+    left and right too for merged: `Preferences.barPositionsOf`), and the
+    `barorder` rows: three (Left, Center, Right), or two for a merged bar
+    (Start, End: `Preferences.barSectionsOf`). Chips are dragged with the mouse (`draggedWidget`/`dropTarget`; a
     copy of the chip follows the mouse over the whole window) or picked up with
     `⇧⏎` and moved with the arrows (`heldWidget`/`moveHeld`). A click or `⏎`
     turns them on/off;
-  - then **Restore the default order** and **Use these widgets on the other monitors**.
+  - then **Restore the default order** and **Use these widgets on the other monitors**;
+  - then the **Dock** section (`dockRows()`, appended by `rows("bar")`): the
+    same on every monitor.
 - **Language & time:** changing the computer's clock asks for the administrator
   password. Choices only apply on `⏎` or a click, so moving the cursor across
   them is safe.
