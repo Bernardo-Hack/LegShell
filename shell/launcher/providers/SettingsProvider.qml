@@ -467,12 +467,38 @@ PagedProvider {
         });
         const note = PaletteEditor.busy ? I18n.t("Gerando a paleta…") : PaletteEditor.error;
         if (note) list.push({ key: "note:palette", type: "note", title: note });
-        for (const name of ColorScheme.palettes) list.push({
-            key: "palette:" + name, type: "palette", name, label: ColorScheme.paletteLabel(name),
-            active: s.source === "palette" && s.palette === name
-        });
-        if (PaletteEditor.active) list.push(...paletteEditRows());
+        for (const name of ColorScheme.palettes) {
+            const active = s.source === "palette" && s.palette === name;
+            const editable = ColorScheme.isUserPalette(name);
+            const open = active && editable && paletteOpen;
+            list.push({
+                key: "palette:" + name, type: "palette", name, label: ColorScheme.paletteLabel(name),
+                active, editable, open
+            });
+            if (open) list.push(...paletteEditRows());
+        }
         return list;
+    }
+
+    property bool paletteOpen: false
+    property bool openNewPalette: false
+    function togglePalette(row) {
+        if (row.active) {
+            paletteOpen = !paletteOpen;
+            return;
+        }
+        ColorScheme.settings.palette = row.name;
+        ColorScheme.settings.source = "palette";
+        paletteOpen = true;
+    }
+    Connections {
+        target: PaletteEditor
+        function onActiveChanged() {
+            if (root.openNewPalette && PaletteEditor.active) {
+                root.paletteOpen = true;
+                root.openNewPalette = false;
+            }
+        }
     }
 
     readonly property var colorTitles: ({
@@ -691,6 +717,7 @@ PagedProvider {
         }
         if (row?.kind === "newpalette") {
             if (!ColorScheme.validColor(text)) return I18n.t("Cor inválida (use #rrggbb)");
+            openNewPalette = true;
             PaletteEditor.create(text);
             return "";
         }
@@ -777,8 +804,12 @@ PagedProvider {
         if (!row) return true;
         switch (row.type) {
         case "palette":
-            ColorScheme.settings.palette = row.name;
-            ColorScheme.settings.source = "palette";
+            if (row.active && row.editable) paletteOpen = !paletteOpen;
+            else {
+                ColorScheme.settings.palette = row.name;
+                ColorScheme.settings.source = "palette";
+                paletteOpen = false;
+            }
             break;
         case "wallpaper":
             ColorScheme.settings.wallpaper = row.path;
@@ -882,6 +913,7 @@ PagedProvider {
             } else {
                 root.tzRegion = "";
                 root.barScreen = "";
+                root.paletteOpen = false;
                 Weather.clearMatches();
             }
         }

@@ -45,6 +45,15 @@ PageRow {
             text: pal.row?.label ?? pal.row?.name ?? ""
             elide: Text.ElideRight
         }
+        PillButton {
+            visible: pal.row?.editable ?? false
+            text: pal.row?.open ? I18n.t("Fechar") : I18n.t("Editar cores")
+            accent: pal.row?.open ? Theme.colors.primary : Theme.colors.surfaceVariantText
+            onClicked: {
+                pal.provider.focusAt(pal.rowIndex);
+                pal.provider.togglePalette(pal.row);
+            }
+        }
         Icon {
             visible: pal.row?.active ?? false
             name: "circle-check"

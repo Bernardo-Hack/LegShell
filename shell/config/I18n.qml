@@ -474,6 +474,8 @@ Singleton {
         "⏎ apagar": "⏎ delete",
         "Exportar meus temas": "Export my themes",
         "Nova paleta": "New palette",
+        "Editar cores": "Edit colors",
+        "Fechar": "Close",
         "uma cor, ex.: #7c6cff": "one color, e.g. #7c6cff",
         "O matugen faz a paleta inteira (claro e escuro) a partir dela, no estilo %1": "matugen makes the whole palette (light and dark) from it, in the %1 style",
         "Gerando a paleta…": "Making the palette…",
