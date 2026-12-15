@@ -150,6 +150,7 @@ Same workings: categories on the left, page on the right, same keys.
 |---|---|---|
 | **Appearance** | **Colors**: color source (Palette / Wallpaper), mode (Dark / Light / **Automatic**: light by day and dark by night — **The day (sun)**: from sunrise to sunset in the Weather city, computed by the shell itself, offline; with no city, or **Fixed hours**: "Light from" / "Dark from", `−/+` or `←/→` in 15 min steps; picking Dark or Light by hand turns automatic off), **matugen style** (only with Wallpaper: a select — `⏎` or a click opens the list of the 9 styles, each with the colors it would give the current wallpaper, background + 3 accents as in the palettes, and the button shows the ones of the style in use; generated when the page opens, ~1 s the first time, and cached per wallpaper). Then, **rounded corners**: slider from 0 to 24 px + Square / Default (12) / Very round, with samples. Everything follows: bar, launcher, buttons, pills (at 0 everything is square). **Transparency** of the background of the bar, launcher, session menu, OSD and notifications: from 0% (solid) to 70%, with Solid / 15 / 30 / 50% shortcuts. At the end, the list of **palettes** with color samples | options: next (`←/→` too); corners ±2 px and transparency ±5% with `←/→`; palette: starts using it |
 | **Bar** | each monitor has **its own** bar. **Monitor**: with more than one, **Editing** picks the monitor the page edits (by output name, `DP-3`, `HDMI-A-1`; the focused one shows as "(current)") — everything below applies only to it: **Bar on this monitor** turns the bar on/off (`⏎` or a click), **Position** top or bottom (at the bottom, the calendar, the clock and the tray menu open upward). **Widgets**: the three sections (Left, Center, Right) with the widgets in order, as chips — **drag** one to change the order or take it to another section (a line shows where it will land); **click** (or `⏎`) turns it on/off (off is dimmed, and isn't even created on the bar). With the keyboard: `⇧⏎` picks the chip up, `←/→` move it (past the end, it goes to the neighboring section), `↑/↓` switch sections, `⏎` drops it. Small icons side by side (keep awake, notifications, network, volume) share a capsule. **Restore the default order** shows up when the order was changed; **Use these widgets on the other monitors** copies the order and the on/off state. A new monitor starts with the default bar: Left: system usage, workspaces, active window · Center: date, launcher, clock · Right: privacy, media, tray, keep awake, notifications, network, volume, power. Also over IPC: `qs -c legshell ipc call preferences setBarShown DP-3 false`, `setBarPosition DP-3 bottom`, `setBarWidget DP-3 tray false`, `moveBarWidget DP-3 clock left 0`, `resetBarLayout DP-3` (`setPosition bar bottom` changes the default for monitors without their own position) | options: `⏎` applies; on the chips, `⏎` turns on/off and `⇧⏎` picks up/drops |
+| **Dock** | **Dock** on/off; **Position** bottom / left / right; **Hide** when a window touches it / always / never; **Icon size** small / medium / large. Pinning and the order: on the dock itself (right click, drag) — see [Dock](#dock) | options: next (`←/→` too) |
 | **Position** | where the panels go, each in a select (`⏎` opens the list): **notifications** in one of the corners or at the center of the top/bottom edge (they slide in from the nearest side); **volume/brightness indicator** (OSD) at the top, middle or bottom. Notifications and OSD also have **Custom…**: opens the editor over the monitor, with a preview of the panel to **drag** (snaps to the center and the edges; `⇧` while dragging = no snapping; clicking the screen moves the preview there) and a **floating toolbar** with **X/Y** (in px from the monitor's top-left corner; `↑/↓` in the field = ±1, `⇧` ±10), Center, Cancel and Save. In the editor: `←↑↓→` moves 1 px (`⇧` 10), `⏎` saves, `esc` cancels. If it doesn't fit (smaller monitor, several notifications), the panel is pushed inside the screen. **Launcher**: **fixed** size (it doesn't grow or shrink with the content; the list and the preview scroll inside) and position at the center, at the top or custom. **Size and position…** opens the same editor with the launcher's preview, which can also be **resized** from the right/bottom edges and the corner (or `Alt+←↑↓→`), with **W/H** fields in the toolbar and **Default size**. The **line between the list and the preview** can also be dragged (or the **List %** field): how much of the width goes to the list, from 25% to 75% (default 40%; **Default size** resets it too). Left centered, it is saved as "centered" (stays centered on another monitor) | — (`←/→`: previous/next option) |
 | **Wallpaper** | the images in the folder (default `/usr/share/wallpapers`, up to 3 levels deep), with thumbnails | uses the image (if the colors come from the wallpaper, they follow) |
 | **Font** | the text **size** (slider from 10 to 16 px + Small / Default (12) / Large: the bar, the launcher's rows and tabs and the buttons grow along) and the **font** of the bar's and panels' text: the default (`Noto Sans Mono`) and the installed fonts, each written in itself. Noto's variants for other scripts and icon-only fonts are left out. The icons (Lucide) don't change | uses the font (`←/→` on the size: ±1 px) |
@@ -158,7 +159,8 @@ Same workings: categories on the left, page on the right, same keys.
 | **Language & time** | **Language**: Português (Brasil) / English (with no saved choice, follows the system language, `$LANG`), the whole UI switches right away. **Date & time** (the computer's clock, through `timedatectl`): the current time and time zone and whether it synced; **Set the clock** automatically (over the internet, NTP) or manually (manual shows **Set**: a field, `⏎` edits, `DD/MM/YYYY hh:mm` or just `hh:mm` = today, `⏎` applies); **Region** + **Time zone** (two selects: the region picks the cities in the list); **Motherboard clock** in UTC or local time (local time only with Windows on the same PC). These changes ask for the administrator password (the polkit dialog, which takes the launcher's keyboard while open); that's why `←/→` don't touch them, only `⏎` or a click | uses the language / the option |
 
 They are saved in `~/.local/state/quickshell/by-shell/legshell/preferences.json`
-(language, corners, transparency, font and size, wallpaper folder) and
+(language, corners, transparency, font and size, wallpaper folder, the dock and
+its pinned apps) and
 `theme.json` (colors and wallpaper).
 
 ### Media (`Super+A`)
@@ -242,6 +244,43 @@ title and the workspace of the selected one. It already starts on the
 
 To go to the window, the shell uses Hyprland's own focus
 (`hl.dsp.focus({ window = "address:…" })`), right after the switcher closes.
+
+## Dock
+
+The **pinned apps** and the **apps with windows open** (after a separator),
+one dock per monitor. Each app shows once, with its windows grouped by its
+`.desktop` file (or by window class, when there's none). Under each open app
+(on the screen's side), a line split in one part per open window (up to 6); the
+focused app's line is in the accent color, its focused window's part solid,
+and its icon is highlighted.
+
+| On an icon | Does |
+|---|---|
+| click | an app with no window: opens it (through `uwsm` when installed); with windows: goes to the most recent one (switching workspace); the focused app: goes to its next window (clicking again goes through all of them) |
+| middle click | opens a new window |
+| right click | menu: its windows (up to 8, to go to one), **New window** (**Open**), **Pin to dock** / **Unpin from dock**, **Close window(s)** (asks the app to close, like its own close button) |
+| drag a pinned app | changes its place among the pinned ones (a line shows where it will land) |
+| mouse over it | the app's name |
+
+**Hiding** (Settings → Dock → Hide): **When a window touches it** (default) —
+on a workspace with no window in its area it stays in view; a window in its
+area (or one in fullscreen) makes it slide out. **Always** — only with the
+mouse. **Never** — always in view. Out of view, a thin strip at the screen's
+edge (along the dock) brings it back when the mouse touches it; it stays while
+the mouse is on it or its menu is open. It doesn't keep space for itself
+(windows use the whole screen), but it sits inside the space the bar keeps: with
+the bar at the bottom, the dock goes right above it.
+
+**Settings → Dock**: on/off, position (**bottom**, **left** or **right**, the
+same on every monitor), hiding and icon size (small / medium / large). The
+pinned apps are saved by their `.desktop` id in `preferences.json` (an
+uninstalled one stays saved but isn't shown). Over IPC: `qs -c legshell ipc
+call dock pin firefox`, `unpin`, `list`, `toggle`, `set position left`
+([ipc.md](ipc.md)).
+
+The windows come from `hyprctl clients -j`, read again on Hyprland's window
+and workspace events, and every 2 s while a floating window is in view (moving
+or resizing one sends no event).
 
 ## Locking the screen (`Super+L`)
 

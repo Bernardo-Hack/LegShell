@@ -27,6 +27,12 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | `lock` | `lock` | locks the screen (`Super+L`). There is no "unlock": only the password unlocks |
 | | `preview` / `closePreview` | the lock screen in a regular window, without locking (the password is checked) |
 | | `get` | `locked` / `preview` / `unlocked` |
+| `dock` | `toggle` | turns the dock on / off |
+| | `pin <id>` / `unpin <id>` | pins / unpins an app by its `.desktop` file's name, without `.desktop` (`firefox`, `org.kde.dolphin`) |
+| | `set position bottom` / `left` / `right` | where it sits |
+| | `set hide windows` / `always` / `never` | when it hides |
+| | `set size small` / `medium` / `large` | icon size |
+| | `list` | the apps in it (`*` = pinned) and their windows |
 | `windows` | `next` / `previous` | opens the window switcher / moves through it (`Super+Tab` / `Super+Shift+Tab`) |
 | | `confirm` / `close` | goes to the selected window / closes without switching |
 | `screenshot` | `region` | screenshot: pick region / window / screen (the `Print` key) |

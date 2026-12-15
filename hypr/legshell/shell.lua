@@ -126,7 +126,7 @@ hl.bind("Num_Lock",  hl.dsp.exec_cmd(qsCall .. "keyboard refresh"), lockKeyOpts)
 hl.layer_rule({
     name = "legshell",
     match = {
-        namespace = "^(quickshell|qs-(launcher|session|osd|notifications))$",
+        namespace = "^(quickshell|qs-(launcher|session|osd|notifications|dock))$",
     },
     ignore_alpha = 0.28,
     blur = true,

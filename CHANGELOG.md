@@ -29,6 +29,8 @@ Lua config.
 - **Notifications** with popups, history and Do not disturb; **OSD** for
   volume, microphone, Caps/Num Lock and media.
 - **Window switcher** in a circle around the cursor (`Super+Tab`).
+- **Dock** on every monitor (bottom, left or right): pinned apps and the open
+  ones, hiding when a window touches it, pin / reorder / close from the dock.
 - **Session menu**, **lock screen** (`ext-session-lock`, PAM) and a **login
   screen** for greetd with the same look.
 - **Screenshots** (region, window or screen) opening in swash.

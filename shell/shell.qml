@@ -28,4 +28,5 @@ ShellRoot {
     LockScreen {}
     PolkitDialog {}
     PlacementEditor {}
+    DockPanel {}
 }

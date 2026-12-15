@@ -301,6 +301,52 @@ Singleton {
         adapter.barScreens = Object.keys(all).length ? JSON.stringify(all) : "";
     }
 
+    // ===== The dock (panels/DockPanel.qml, services/Dock.qml) =====
+    // ONE property (JSON) for it all; only what differs from the default is kept:
+    //   { enabled: false, position: "left", hide: "always", size: "large",
+    //     pinned: ["firefox", "org.kde.dolphin"] }
+    //   position  "bottom" | "left" | "right" (the same on every monitor)
+    //   hide      "windows" = hides when a window touches it, "always" = only
+    //             with the mouse at the screen's edge, "never" = always there
+    //   size      the icons: "small" | "medium" | "large"
+    //   pinned    desktop entry ids (DesktopEntry.id), in the dock's order
+    readonly property var dockOptions: ({
+        position: ["bottom", "left", "right"],
+        hide: ["windows", "always", "never"],
+        size: ["small", "medium", "large"]
+    })
+    readonly property var dockDefaults: ({ enabled: true, position: "bottom", hide: "windows", size: "medium" })
+    readonly property var dockSaved: {
+        try {
+            return adapter.dock ? JSON.parse(adapter.dock) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+    readonly property bool dockEnabled: dockSaved.enabled !== false
+    readonly property string dockPosition: dockOptions.position.includes(dockSaved.position) ? dockSaved.position : dockDefaults.position
+    readonly property string dockHide: dockOptions.hide.includes(dockSaved.hide) ? dockSaved.hide : dockDefaults.hide
+    readonly property string dockSize: dockOptions.size.includes(dockSaved.size) ? dockSaved.size : dockDefaults.size
+    readonly property var dockPinned: Array.isArray(dockSaved.pinned)
+        ? dockSaved.pinned.filter((id, i, all) => typeof id === "string" && id && all.indexOf(id) === i) : []
+
+    // key: "enabled" (bool) | "position" | "hide" | "size"
+    function setDock(key: string, value): bool {
+        if (key === "enabled") return saveDock({ enabled: !!value });
+        if (!dockOptions[key]?.includes(value)) return false;
+        return saveDock({ [key]: value });
+    }
+    function setDockPinned(ids: var): bool {
+        return saveDock({ pinned: ids.filter((id, i) => typeof id === "string" && id && ids.indexOf(id) === i) });
+    }
+    function saveDock(change: var): bool {
+        const all = Object.assign({}, dockSaved, change);
+        for (const k of Object.keys(dockDefaults)) if (all[k] === dockDefaults[k]) delete all[k];
+        if (!all.pinned?.length) delete all.pinned;
+        adapter.dock = Object.keys(all).length ? JSON.stringify(all) : "";
+        return true;
+    }
+
     // Launcher size, FIXED (it doesn't follow its content: growing and shrinking
     // under the mouse got in the way). Stored as "1100x620"; 0 / "" = the default,
     // which AppLauncher works out from the text size. Kept inside the screen.
@@ -410,6 +456,7 @@ Singleton {
             property string barScreens: ""         // JSON: see barScreens
             property string notificationGroup: "none"
             property string terminal: ""
+            property string dock: ""               // JSON: see dockSaved
         }
     }
 

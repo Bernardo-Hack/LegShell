@@ -44,6 +44,17 @@ PagedProvider {
                 words: "barra bar topbar painel panel monitor monitores tela telas screens widgets itens icones mostrar ocultar esconder show hide posicao cima baixo position top bottom"
             },
             {
+                key: "settings:dock",
+                kind: "dock",
+                title: I18n.t("Dock"),
+                subtitle: Preferences.dockEnabled
+                    ? [dockLabel("position", Preferences.dockPosition), dockLabel("hide", Preferences.dockHide),
+                       I18n.t("%1 fixados", Preferences.dockPinned.length)].join(" · ")
+                    : I18n.t("Desligada"),
+                icon: "dock",
+                words: "dock doca apps aplicativos fixados fixar pinned pin icones icons esconder ocultar auto hide barra de tarefas taskbar"
+            },
+            {
                 key: "settings:position",
                 kind: "position",
                 title: I18n.t("Posição"),
@@ -107,6 +118,7 @@ PagedProvider {
         case "appearance": return themeRows();
         case "bar": return barRows();
         case "position": return positionRows();
+        case "dock": return dockRows();
         case "wallpaper": return wallpaperRows();
         case "font": return fontRows();
         case "weather": return weatherRows();
@@ -261,6 +273,38 @@ PagedProvider {
                 hint: I18n.t("⏎ ajustar")
             }
         ];
+    }
+
+    function dockRows(): var {
+        const choice = (key, icon, title, style) => ({
+            key: "choice:dock" + key, type: "choice", kind: "dock" + key, icon, title, style: style ?? "",
+            current: ({ position: Preferences.dockPosition, hide: Preferences.dockHide, size: Preferences.dockSize })[key],
+            options: Preferences.dockOptions[key].map(v => ({ value: v, label: dockLabel(key, v) }))
+        });
+        const list = [{
+            key: "choice:dockenabled", type: "choice", kind: "dockenabled", icon: "dock",
+            title: I18n.t("Dock"),
+            current: Preferences.dockEnabled ? "on" : "off",
+            options: [{ value: "on", label: I18n.t("Ligada") }, { value: "off", label: I18n.t("Desligada") }]
+        }];
+        if (Preferences.dockEnabled) list.push(
+            choice("position", "panel-bottom", I18n.t("Posição")),
+            choice("hide", "eye-off", I18n.t("Esconder"), "select"),
+            choice("size", "scaling", I18n.t("Tamanho dos ícones")),
+            {
+                key: "note:dock", type: "note",
+                title: I18n.t("Clique com o botão direito num app da dock para fixá-lo ou desafixá-lo; arraste um fixado para mudar a ordem. Escondida, ela volta com o mouse na borda da tela.")
+            }
+        );
+        return list;
+    }
+
+    function dockLabel(key: string, value: string): string {
+        return ({
+            position: { bottom: I18n.t("Embaixo"), left: I18n.t("À esquerda"), right: I18n.t("À direita") },
+            hide: { windows: I18n.t("Quando uma janela encosta"), always: I18n.t("Sempre"), never: I18n.t("Nunca") },
+            size: { small: I18n.t("Pequeno"), medium: I18n.t("Médio"), large: I18n.t("Grande") }
+        })[key]?.[value] ?? value;
     }
 
     function launcherSizeText(): string {
@@ -640,6 +684,14 @@ PagedProvider {
             return SystemTime.setTimezone(value);
         }
         if (kind === "terminal") return Preferences.setTerminal(value);
+        if (kind === "dockenabled") {
+            Preferences.setDock("enabled", value === "on");
+            return;
+        }
+        if (kind.startsWith("dock")) {
+            Preferences.setDock(kind.slice(4), value);
+            return;
+        }
         if (kind === "barposition") {
             Preferences.setBarPosition(shownBarScreen, value);
             return;
