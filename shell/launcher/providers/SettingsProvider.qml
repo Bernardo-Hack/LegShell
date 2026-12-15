@@ -32,7 +32,7 @@ PagedProvider {
                 ].join(" · "),
                 icon: "palette",
                 words: "aparencia tema theme cores paleta colors escuro claro dark light automatico auto matugen "
-                    + "cantos arredondados raio radius corners transparencia transparency blur desfoque vidro glass "
+                    + "cantos arredondados raio radius corners transparencia transparency blur desfoque vidro glass exportar importar export import arquivo file "
                     + "padrao default suave soft solido solid quadrado square borda border textura texture granulado grain "
                     + "papel paper pontos dots densidade density compacta compact espacosa spacious sombra shadow botoes buttons preenchidos filled "
                     + "salvar save meus temas " + Preferences.userThemes.map(t => t.label).join(" ") + " " + ColorScheme.palettes.join(" ")
@@ -410,6 +410,18 @@ PagedProvider {
                 subtitle: themeLabel(Preferences.theme),
                 hint: I18n.t("⏎ apagar")
             }] : []),
+            ...(Preferences.userThemes.length > 0 ? [{
+                key: "theme:export", type: "action", kind: "exportthemes", icon: "upload",
+                title: I18n.t("Exportar meus temas"),
+                subtitle: ThemeFile.status || I18n.t("%1 tema(s) → %2", Preferences.userThemes.length, ThemeFile.shownPath),
+                hint: I18n.t("⏎ exportar")
+            }] : []),
+            ...(ThemeFile.exists ? [{
+                key: "theme:import", type: "action", kind: "importthemes", icon: "download",
+                title: I18n.t("Importar temas"),
+                subtitle: I18n.t("de %1 · o mesmo nome substitui", ThemeFile.shownPath),
+                hint: I18n.t("⏎ importar")
+            }] : []),
             { key: "radius", type: "radius", half: "left", icon: "square-round-corner", title: I18n.t("Cantos arredondados") },
             { key: "opacity", type: "opacity", half: "right", icon: "square-dashed", title: I18n.t("Transparência") },
             {
@@ -716,6 +728,8 @@ PagedProvider {
             } else if (row.kind === "weatherclear") Preferences.setWeatherPlace(null);
             else if (row.kind === "placement") Placement.edit(row.panel);
             else if (row.kind === "deletetheme") Preferences.deleteTheme(Preferences.theme);
+            else if (row.kind === "exportthemes") ThemeFile.exportThemes();
+            else if (row.kind === "importthemes") ThemeFile.importThemes();
             break;
         }
         return true;

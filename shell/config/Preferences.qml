@@ -631,16 +631,35 @@ Singleton {
     // (upper/lower case ignored) replaces that one. Returns its name
     // ("user:<label>"), or "" if the name is empty.
     function saveTheme(label: string): string {
-        label = label.replace(/\s+/g, " ").trim().slice(0, maxThemeName).trim();
+        label = themeName(label);
         if (label === "") return "";
-        const same = t => t.label.toLowerCase() === label.toLowerCase();
-        const list = userThemes.map(t => Object.assign(lookValues(t), { label: t.label }));
-        const entry = Object.assign(lookValues(root), { label });
-        const at = list.findIndex(same);
-        if (at >= 0) list[at] = entry;
-        else list.push(entry);
-        adapter.userThemes = JSON.stringify(list);
+        addThemes([Object.assign(lookValues(root), { label })]);
         return "user:" + label;
+    }
+
+    // A theme's name as kept: spaces squeezed, at most maxThemeName characters
+    function themeName(label: var): string {
+        return typeof label === "string" ? label.replace(/\s+/g, " ").trim().slice(0, maxThemeName).trim() : "";
+    }
+
+    // Adds looks ({ label, radius, ... }) to your themes in ONE write: the same
+    // name (upper/lower case ignored) replaces that one, wrong values become
+    // the defaults, nameless ones are skipped. Returns how many went in.
+    // (services/ThemeFile.qml imports with it.)
+    function addThemes(looks: var): int {
+        const list = userThemes.map(t => Object.assign(lookValues(t), { label: t.label }));
+        let count = 0;
+        for (const look of looks) {
+            const label = themeName(look?.label);
+            if (label === "") continue;
+            const entry = Object.assign(lookValues(cleanLook(look)), { label });
+            const at = list.findIndex(t => t.label.toLowerCase() === label.toLowerCase());
+            if (at >= 0) list[at] = entry;
+            else list.push(entry);
+            count++;
+        }
+        if (count > 0) adapter.userThemes = JSON.stringify(list);
+        return count;
     }
 
     function deleteTheme(name: string): bool {
