@@ -33,7 +33,7 @@ Singleton {
 
     readonly property string icon: {
         if (!connected) return Networking.wifiEnabled ? "wifi-off" : "unplug";
-        if (isWired) return "ethernet-port";
+        if (isWired) return "network";
         // signalStrength not tested here (this machine is wired only): accepts 0-1 or 0-100.
         const s = signal <= 1 ? signal * 100 : signal;
         if (s >= 66) return "wifi";
