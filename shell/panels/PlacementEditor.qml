@@ -102,9 +102,14 @@ Scope {
             }
 
             // Where the panel is now, as a starting point: its custom place, or
-            // where its preset ("bottom-left", "top"...) puts it.
+            // where its preset ("bottom-left", "top"...) puts it. Only once the
+            // window covers the monitor: before the compositor sizes it, it has
+            // a small size of its own, which cut the launcher to its minimum
+            // and placed it as on a small screen.
+            readonly property bool sized: width > 0 && height > 0
+                && Math.abs(width - (screen?.width ?? 0)) <= 1 && Math.abs(height - (screen?.height ?? 0)) <= 1
             function startPlace() {
-                if (placed || width <= 0 || height <= 0) return;
+                if (placed || !sized) return;
                 if (isLauncher && gw <= 0) {
                     // Its size first (the same clamping as AppLauncher)
                     gw = clamp(Preferences.launcherWidth || Launcher.defaultWidth, minW, width - 32);
@@ -126,8 +131,7 @@ Scope {
                 moveTo(h === "left" ? edgeX : h === "right" ? maxX - edgeX : maxX / 2,
                        v === "top" ? barTop + edgeY : maxY - barBottom - edgeY, false);
             }
-            onWidthChanged: Qt.callLater(startPlace)
-            onHeightChanged: Qt.callLater(startPlace)
+            onSizedChanged: Qt.callLater(startPlace)
 
             // Where the launcher's "top" preset puts it (as in AppLauncher)
             readonly property int launcherTop: barTop + Theme.panels.launcherTopOffset
