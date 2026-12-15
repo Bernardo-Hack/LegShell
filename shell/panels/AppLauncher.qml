@@ -55,6 +55,12 @@ Scope {
             WlrLayershell.namespace: "qs-launcher"
             WlrLayershell.keyboardFocus: Polkit.active ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
             color: "transparent"
+            // Hidden the moment it closes, before anything else reacts. Closing
+            // already empties the results (Launcher.qml) and resets the pages,
+            // and the window is only deleted a moment later: it drew one more
+            // frame with an empty panel, and Hyprland faded THAT out (the
+            // content vanished before the panel).
+            visible: Launcher.open
 
             function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
