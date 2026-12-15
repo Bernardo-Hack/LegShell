@@ -167,24 +167,25 @@ Scope {
         }
 
         readonly property int edge: dock.side === "left" ? Edges.Right : dock.side === "right" ? Edges.Left : Edges.Top
-        // (pad: room for the shadow around the box)
-        readonly property int pad: Theme.surface.shadowRoom
+        // Room for the shadow around the box, except towards the icon: the
+        // window must not cover it (PopupPlace.tipPads)
+        readonly property string place: dock.side === "left" ? "right" : dock.side === "right" ? "left" : "top"
+        readonly property var pads: PopupPlace.tipPads(place, Theme.spacing.sm, Theme.surface.shadowRoom)
         anchor.item: at
-        anchor.rect: PopupPlace.rect(at?.width ?? 0, at?.height ?? 0,
-            dock.side === "left" ? "right" : dock.side === "right" ? "left" : "top", Theme.spacing.sm, pad, false)
+        anchor.rect: PopupPlace.rect(at?.width ?? 0, at?.height ?? 0, place, Theme.spacing.sm, pads.near, false)
         anchor.edges: edge
         anchor.gravity: edge
 
         visible: false
         color: "transparent"
-        implicitWidth: box.width + pad * 2
-        implicitHeight: box.height + pad * 2
-        mask: Region {}
+        implicitWidth: box.width + pads.left + pads.right
+        implicitHeight: box.height + pads.top + pads.bottom
+        mask: Region { item: box }
 
         Surface {
             id: box
-            x: tip.pad
-            y: tip.pad
+            x: tip.pads.left
+            y: tip.pads.top
             width: label.width + Theme.spacing.md * 2
             height: label.contentHeight + Theme.spacing.sm * 2
             radius: Theme.radius.md

@@ -29,23 +29,24 @@ PopupWindow {
         if (target) Qt.callLater(() => { if (root.at && root.at === root.target) root.visible = true; });
     }
 
-    readonly property int pad: Theme.surface.shadowRoom
+    // Room for the shadow, except towards the item (PopupPlace.tipPads)
+    readonly property var pads: PopupPlace.tipPads("top", Theme.spacing.sm, Theme.surface.shadowRoom)
     anchor.item: at
-    anchor.rect: PopupPlace.rect(at?.width ?? 0, at?.height ?? 0, "top", Theme.spacing.sm, pad, false)
+    anchor.rect: PopupPlace.rect(at?.width ?? 0, at?.height ?? 0, "top", Theme.spacing.sm, pads.near, false)
     anchor.edges: Edges.Top
     anchor.gravity: Edges.Top
 
     visible: false
     color: "transparent"
-    implicitWidth: box.width + pad * 2
-    implicitHeight: box.height + pad * 2
-    // Clicks go through: it's only a label
-    mask: Region {}
+    implicitWidth: box.width + pads.left + pads.right
+    implicitHeight: box.height + pads.top + pads.bottom
+    // Clicks only on the box (the window never covers the item: see pads)
+    mask: Region { item: box }
 
     Surface {
         id: box
-        x: root.pad
-        y: root.pad
+        x: root.pads.left
+        y: root.pads.top
         width: label.width + Theme.spacing.md * 2
         height: label.contentHeight + Theme.spacing.sm * 2
         radius: Theme.radius.md

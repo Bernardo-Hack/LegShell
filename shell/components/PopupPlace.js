@@ -30,3 +30,22 @@ function rect(width, height, side, gap, pad, alignTop) {
     }
     }
 }
+
+// The room around a hover hint's box (bar, dock, launcher). On the side that
+// faces the item it's only `gap`, never the full shadow room: the hint's
+// window must not lie over the item. Hyprland puts the mouse on a popup that
+// covers it as soon as it maps, whatever its input mask says, so the item
+// lost the hover the moment its hint showed (and the hint went away). The
+// shadow is cut on that side, where it falls on the item anyway.
+//   rect(w, h, side, gap, pads.near, false) places it; the box goes at
+//   (pads.left, pads.top) in a window of box + left + right × box + top + bottom.
+function tipPads(side, gap, pad) {
+    const near = Math.min(gap, pad);
+    return {
+        near: near,
+        left: side === "right" ? near : pad,
+        right: side === "left" ? near : pad,
+        top: side === "bottom" ? near : pad,
+        bottom: side === "top" ? near : pad
+    };
+}

@@ -22,23 +22,23 @@ PopupWindow {
         if (target) Qt.callLater(() => { if (root.at && root.at === root.target) root.visible = true; });
     }
 
-    readonly property int pad: Theme.surface.shadowRoom
+    readonly property string side: sideways !== "" ? sideways : upward ? "top" : "bottom"
+    readonly property var pads: PopupPlace.tipPads(side, Theme.spacing.sm, Theme.surface.shadowRoom)
     anchor.item: at
-    anchor.rect: PopupPlace.rect(at?.width ?? 0, at?.height ?? 0,
-        sideways !== "" ? sideways : upward ? "top" : "bottom", Theme.spacing.sm, pad, false)
+    anchor.rect: PopupPlace.rect(at?.width ?? 0, at?.height ?? 0, side, Theme.spacing.sm, pads.near, false)
     anchor.edges: edge
     anchor.gravity: edge
 
     visible: false
     color: "transparent"
-    implicitWidth: box.width + pad * 2
-    implicitHeight: box.height + pad * 2
-    mask: Region {}
+    implicitWidth: box.width + pads.left + pads.right
+    implicitHeight: box.height + pads.top + pads.bottom
+    mask: Region { item: box }
 
     Surface {
         id: box
-        x: root.pad
-        y: root.pad
+        x: root.pads.left
+        y: root.pads.top
         width: label.width + Theme.spacing.md * 2
         height: label.contentHeight + Theme.spacing.sm * 2
         radius: Theme.radius.md

@@ -16,15 +16,21 @@ Singleton {
     // What it's about (the box hangs from it) and what it says
     property Item item: null
     property string text: ""
-    readonly property bool shown: item !== null && text !== "" && ready && popups.length === 0
+    readonly property bool shown: item !== null && text !== "" && ready && !popupOpen
 
     // The wait is over
     property bool ready: false
-    // Open popups
+    // Open popups. Only the ones still showing count: a popup destroyed while
+    // open (its row rebuilt, the launcher closed, a reload) may never get to
+    // say it closed, and would block every hint until the shell restarts.
     property var popups: []
+    readonly property bool popupOpen: popups.some(p => p?.visible === true)
 
     function show(target, value: string) {
         if (!value) return hide(target);
+        // Forget the popups that are gone (see popups)
+        const open = popups.filter(p => p?.visible === true);
+        if (open.length !== popups.length) popups = open;
         const quick = ready;   // one was just shown: no wait
         item = target;
         text = value;

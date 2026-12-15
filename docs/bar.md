@@ -156,8 +156,12 @@ BarTip (in the widget) ──show/hide──▶ services/Tooltip.qml (singleton)
 - Each bar has a `BarTooltip` (`PopupWindow`), which only shows when the
   `Tooltip` item is on it (`item.QsWindow.window === bar`). When the widget
   changes, it closes and reopens at the new spot.
-- The tooltip takes no clicks (`mask: Region {}`), fades in and wraps lines
-  from 420 px.
+- The tooltip's window never lies over the widget: towards it, the room
+  around the box is only the gap, not the shadow room
+  (`PopupPlace.tipPads`). Hyprland puts the mouse on a popup that covers it
+  as soon as it maps, whatever its input mask, so with a shadow the widget lost
+  the hover the moment its tooltip showed. It takes clicks only on its box,
+  fades in and wraps lines from 420 px.
 - Opening a bar popup (calendar, clock, tray menu) hides the tooltip:
   `AnchoredPopup` calls `Tooltip.popupOpened`.
 
