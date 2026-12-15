@@ -70,7 +70,7 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | | `setLauncherList <25-75>` | how much of the launcher's width goes to the list, in % (the preview gets the rest; default 40) |
 | | `setBarShown` / `setBarStyle` (`classic` \| `merged`) / `setBarPosition` (`left` / `right`: merged only) / `setBarWidget` / `moveBarWidget` / `resetBarLayout` | the bar per monitor (see [Settings → Bar and dock](usage.md#system--settings-superz)) |
 | | `get` | current preferences |
-| `themes` | `exportFile` / `importFile` | writes your saved themes to `~/legshell-themes.json` / adds the ones in it to yours (the same name replaces yours) |
+| `themes` | `exportFile` / `importFile` | writes your saved themes to `legshell-themes.json` in your Documents folder (`xdg-user-dir DOCUMENTS`, else `~/Documents`) / adds the ones in it to yours (the same name replaces yours) |
 | `volume` | `set <0-100>` | volume of the output in use |
 | | `up` / `down` | ±5% (for the volume keys) |
 | | `toggleMute` | mute/unmute |

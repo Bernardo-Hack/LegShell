@@ -7,7 +7,9 @@ import qs.config
 
 // Your own themes (Configurações → Aparência → Salvar como tema) to and from
 // a file, to take them to another computer or share them:
-// ~/legshell-themes.json.
+// legshell-themes.json in your Documents folder (xdg-user-dir DOCUMENTS, e.g.
+// ~/Documents or ~/Documentos; ~/Documents if it isn't set). The folder is
+// created on the first export if it doesn't exist.
 //
 //   exportThemes()  writes all of yours there (replacing the file)
 //   importThemes()  adds the ones in the file to yours; one with the same name
@@ -24,8 +26,22 @@ import qs.config
 Singleton {
     id: root
 
-    readonly property string path: Quickshell.env("HOME") + "/legshell-themes.json"
-    readonly property string shownPath: "~/legshell-themes.json"
+    readonly property string home: Quickshell.env("HOME")
+    // Found at startup; "" until then
+    property string dir: ""
+    readonly property string path: dir ? dir + "/legshell-themes.json" : ""
+    readonly property string shownPath: path.startsWith(home + "/") ? "~" + path.slice(home.length) : path
+
+    // (xdg-user-dir answers your home itself when Documents isn't set)
+    Process {
+        running: true
+        command: ["sh", "-c", "xdg-user-dir DOCUMENTS 2>/dev/null || true"]
+        stdout: StdioCollector { id: docs }
+        onExited: {
+            const found = docs.text.trim();
+            root.dir = found && found !== root.home ? found : root.home + "/Documents";
+        }
+    }
     property bool exists: false
     property string status: ""
     onStatusChanged: if (status) clearStatus.restart()
@@ -57,9 +73,19 @@ Singleton {
             status = I18n.t("Você ainda não tem temas salvos");
             return 0;
         }
-        file.setText(JSON.stringify({ legshell: "themes", version: 1, themes: list }, null, 2) + "\n");
+        if (!dir) return 0;
+        // The folder first (a fresh system may not have it yet)
+        makeDir.text = JSON.stringify({ legshell: "themes", version: 1, themes: list }, null, 2) + "\n";
+        makeDir.running = true;
         status = I18n.t("%1 exportado(s) para %2", list.length, shownPath);
         return list.length;
+    }
+
+    Process {
+        id: makeDir
+        property string text: ""
+        command: ["mkdir", "-p", root.dir]
+        onExited: file.setText(text)
     }
 
     // Returns how many were imported, or -1 if the file is missing or broken

@@ -53,7 +53,7 @@ Lua config.
   normal / spacious), a shadow (soft / strong) under the panels, popups,
   OSD, notifications and dock, and tinted or filled buttons; changing one by hand makes it Custom, which can
   be saved as a theme of your own (and deleted, exported to
-  `~/legshell-themes.json` and imported from it). The blur is switched live
+  `legshell-themes.json` in your Documents folder and imported from it). The blur is switched live
   (`hyprctl eval` on the `legshell_blur` layer rule).
 - Terminal colors from the wallpaper reach a minimum contrast with the
   background (5.5:1, 7:1 the bright ones): green, cyan and yellow no longer
