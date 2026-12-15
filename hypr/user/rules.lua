@@ -91,7 +91,7 @@ hl.window_rule({
     },
     float = true,
     size = {
-        "max(monitor_w, monitor_h)*0.6",
-        "min(monitor_w, monitor_h)*0.6"
+        "max(monitor_w, monitor_h)*0.65",
+        "min(monitor_w, monitor_h)*0.65"
     },
 })
