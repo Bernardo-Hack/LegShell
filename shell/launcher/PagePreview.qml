@@ -67,9 +67,10 @@ ColumnLayout {
                     required property var modelData
                     required property int index
 
-                    width: modelData.half ? Math.floor((column.width - column.spacing) / 2) : column.width
+                    width: modelData.third ? Math.floor((column.width - column.spacing * 2) / 3)
+                        : modelData.half ? Math.floor((column.width - column.spacing) / 2) : column.width
                     sourceComponent: modelData.type === "choice" && modelData.style === "tiles" ? tilesRow
-                        : modelData.type === "choice" && modelData.style === "select" ? selectRow : ({
+                        : root.provider?.isSelect(modelData) ? selectRow : ({
                         label: labelRow,
                         choice: choiceRow,
                         palette: paletteRow,
@@ -86,6 +87,7 @@ ColumnLayout {
                         audio: audioRow,
                         brightness: brightnessRow,
                         action: actionRow,
+                        section: sectionRow,
                         barorder: barOrderRow
                     })[modelData.type] ?? null
 
@@ -127,4 +129,5 @@ ColumnLayout {
     Component { id: audioRow; AudioRow {} }
     Component { id: brightnessRow; BrightnessRow {} }
     Component { id: actionRow; ActionRow {} }
+    Component { id: sectionRow; SectionRow {} }
 }

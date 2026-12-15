@@ -27,7 +27,7 @@ Scope {
         screen: Screens.focused
         visible: Notifications.popups.length > 0
 
-        // Placed by hand (Configurações → Posição → Personalizado): { x, y } of the
+        // Placed by hand (Configurações → Painéis → Notificações → Personalizado): { x, y } of the
         // top-left corner, kept inside this monitor (it may be smaller, or the
         // stack taller, than when it was placed). Otherwise a preset:
         // "bottom-left" → ["bottom", "left"]; "center" = no side anchor (layer-shell centers it).

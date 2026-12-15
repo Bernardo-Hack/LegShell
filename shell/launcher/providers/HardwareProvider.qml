@@ -282,17 +282,17 @@ PagedProvider {
             list.push({ key: "note:battery", type: "note", title: parts.join(" · ") });
         }
 
-        const idleChoice = (name, icon, title, current, options) => ({
-            key: "choice:idle:" + name, type: "choice", style: "select", kind: "idle:" + name, icon: icon, title: title,
+        const idleChoice = (name, icon, title, current, options, half) => ({
+            key: "choice:idle:" + name, type: "choice", style: "select", kind: "idle:" + name, icon: icon, title: title, half,
             current: String(current),
             options: options.map(m => ({ value: String(m), label: Idle.label(m) }))
         });
         list.push({ key: "label:idle", type: "label", title: I18n.t("Sem uso") });
-        list.push(idleChoice("lock", "lock", I18n.t("Bloquear após"), Idle.lockMinutes, Idle.lockOptions));
-        list.push(idleChoice("screenOff", "monitor-off", I18n.t("Desligar as telas após"), Idle.screenOffMinutes, Idle.screenOffOptions));
-        list.push(idleChoice("suspend", "moon", I18n.t("Suspender após"), Idle.suspendMinutes, Idle.suspendOptions));
+        list.push(idleChoice("lock", "lock", I18n.t("Bloquear após"), Idle.lockMinutes, Idle.lockOptions, "left"));
+        list.push(idleChoice("screenOff", "monitor-off", I18n.t("Desligar as telas após"), Idle.screenOffMinutes, Idle.screenOffOptions, "right"));
+        list.push(idleChoice("suspend", "moon", I18n.t("Suspender após"), Idle.suspendMinutes, Idle.suspendOptions, "left"));
         list.push({
-            key: "choice:keepAwake", type: "choice", kind: "keepAwake", icon: "coffee",
+            key: "choice:keepAwake", type: "choice", kind: "keepAwake", icon: "coffee", half: "right",
             title: I18n.t("Manter acordado"),
             current: Idle.keepAwake ? "on" : "off",
             options: [{ value: "off", label: I18n.t("Desligado") }, { value: "on", label: I18n.t("Ligado") }]

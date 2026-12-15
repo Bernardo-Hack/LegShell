@@ -32,9 +32,14 @@ Provider {
         return ["radius", "fontsize", "opacity", "audio", "brightness", "temperature", "time"].includes(row?.type);
     }
 
+    function isSelect(row): bool {
+        if (row?.type !== "choice" || row.style === "tiles" || row.style === "pills") return false;
+        return row.style === "select" || (row.options?.length ?? 0) > 2;
+    }
+
     property int focusOption: -1
     function hasOptions(row): bool {
-        return (row?.type === "choice" && row.style !== "select") || row?.optionCursor === true;
+        return (row?.type === "choice" && !isSelect(row)) || row?.optionCursor === true;
     }
     function resetOption(row) {
         focusOption = hasOptions(row) ? Math.max(0, row.options.findIndex(o => o.value === row.current)) : -1;
@@ -44,10 +49,12 @@ Provider {
         if (!hasOptions(row)) return null;
         const next = focusOption + step;
         if (next >= 0 && next < row.options.length) return { row: focusRow, option: next };
-        const side = step > 0 ? (row.half === "left" ? focusRow + 1 : -1)
-                              : (row.half === "right" ? focusRow - 1 : -1);
+        const besideThird = i => row.third === true && list[i]?.third === true;
+        const side = step > 0 ? (row.half === "left" || besideThird(focusRow + 1) ? focusRow + 1 : -1)
+                              : (row.half === "right" || besideThird(focusRow - 1) ? focusRow - 1 : -1);
         const other = list[side];
-        if (!other || !hasOptions(other) || other.half !== (step > 0 ? "right" : "left")) return null;
+        if (!other || !hasOptions(other)) return null;
+        if (!besideThird(side) && other.half !== (step > 0 ? "right" : "left")) return null;
         return { row: side, option: step > 0 ? 0 : other.options.length - 1 };
     }
 
@@ -107,7 +114,7 @@ Provider {
 
     function activate(item, alt: bool) {
         const row = focusedRow(item);
-        if (row?.type === "choice" && row.style === "select") {
+        if (isSelect(row)) {
             selectRequested(row.key);
             return true;
         }

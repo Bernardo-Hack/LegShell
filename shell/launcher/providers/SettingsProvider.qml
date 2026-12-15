@@ -39,24 +39,16 @@ PagedProvider {
                     + Preferences.userThemes.map(t => t.label).join(" ") + " " + ColorScheme.palettes.map(ColorScheme.paletteLabel).join(" ")
             },
             {
-                key: "settings:bar",
-                kind: "bar",
-                title: I18n.t("Barra e dock"),
-                subtitle: [barScreensText(), Preferences.dockEnabled
+                key: "settings:panels",
+                kind: "panels",
+                title: I18n.t("Painéis"),
+                subtitle: [I18n.t("Barra") + " " + barScreensText(), Preferences.dockEnabled
                     ? I18n.t("dock %1", dockLabel("position", Preferences.dockPosition).toLowerCase())
                     : I18n.t("sem dock")].join(" · "),
                 icon: "panel-top",
-                words: "barra bar topbar painel panel monitor monitores tela telas screens widgets itens icones mostrar ocultar esconder show hide posicao cima baixo position top bottom estilo style apps lateral esquerda direita left right merged "
-                    + "dock doca aplicativos fixados fixar pinned pin icons auto hide barra de tarefas taskbar"
-            },
-            {
-                key: "settings:position",
-                kind: "position",
-                title: I18n.t("Posição"),
-                subtitle: I18n.t("Notificações") + " " + positionLabel("notifications", Preferences.notificationPosition).toLowerCase()
-                    + " · " + I18n.t("Launcher") + " " + positionLabel("launcher", Preferences.launcherPosition).toLowerCase(),
-                icon: "layout-dashboard",
-                words: "posicao lugar painel paineis notificacoes notifications osd volume canto topo base cima baixo position panels launcher tamanho largura altura size"
+                words: "paineis panels barra bar topbar painel panel monitor monitores tela telas screens widgets itens icones mostrar ocultar esconder show hide posicao cima baixo position top bottom estilo style apps lateral esquerda direita left right merged "
+                    + "dock doca aplicativos fixados fixar pinned pin icons auto hide barra de tarefas taskbar "
+                    + "lugar notificacoes notifications osd volume brilho brightness canto topo base launcher tamanho largura altura size"
             },
             {
                 key: "settings:wallpaper",
@@ -111,8 +103,9 @@ PagedProvider {
     function rows(kind: string): var {
         switch (kind) {
         case "appearance": return themeRows();
-        case "bar": return barRows().concat(dockRows());
-        case "position": return positionRows();
+        case "panels":
+        case "bar":
+        case "position": return panelsRows();
         case "wallpaper": return wallpaperRows();
         case "font": return fontRows();
         case "weather": return weatherRows();
@@ -189,7 +182,6 @@ PagedProvider {
         const screens = Quickshell.screens;
         const name = shownBarScreen;
         const list = [{ key: "label:barscreens", type: "label", title: I18n.t("Monitor") }];
-        const screen = screens.find(s => s.name === name) ?? null;
         if (screens.length > 1) list.push({
             key: "choice:barwidgetscreen", type: "choice", kind: "barwidgetscreen", icon: "monitor",
             title: I18n.t("Editando"),
@@ -197,19 +189,18 @@ PagedProvider {
             options: screens.map(s => ({ value: s.name, label: screenLabel(s) }))
         });
         const shown = Preferences.barShown(name);
-        list.push({
-            key: "barscreen:toggle", type: "action", kind: "barscreentoggle",
-            icon: shown ? "panel-top" : "panel-top-close",
-            title: I18n.t("Barra neste monitor"),
-            subtitle: [shown ? I18n.t("Ligada") : I18n.t("Desligada"), screen?.model ?? ""].filter(t => t).join(" · "),
-            hint: shown ? I18n.t("⏎ desligar") : I18n.t("⏎ ligar")
-        });
         const style = Preferences.barStyleOf(name);
         list.push({
             key: "choice:barstyle", type: "choice", kind: "barstyle", icon: "dock",
             title: I18n.t("Estilo"),
             current: style,
             options: [{ value: "classic", label: I18n.t("Só widgets") }, { value: "merged", label: I18n.t("Widgets + apps") }]
+        });
+        list.push({
+            key: "barscreen:toggle", type: "action", kind: "barscreentoggle",
+            icon: shown ? "panel-top" : "panel-top-close", muted: true,
+            title: I18n.t("Barra habilitada"),
+            subtitle: "", hint: "", toggle: shown
         });
         const position = Preferences.barPositionOf(name);
         list.push({
@@ -219,11 +210,15 @@ PagedProvider {
             current: position,
             options: Preferences.barPositionsOf(name).map(v => ({ value: v, label: positionLabel("bar", v) }))
         });
+        list.slice(1).forEach((r, i) => r.half = i % 2 === 0 ? "left" : "right");
 
         list.push({ key: "label:barwidgets", type: "label", title: I18n.t("Widgets") });
         const layout = Preferences.barLayoutOf(name);
-        for (const sec of Preferences.barSectionsOf(name)) list.push({
+        const sections = Preferences.barSectionsOf(name);
+        for (const [i, sec] of sections.entries()) list.push({
             key: "barorder:" + sec, type: "barorder", section: sec, optionCursor: true,
+            third: sections.length === 3,
+            half: sections.length === 2 ? (i === 0 ? "left" : "right") : undefined,
             icon: barSectionInfo[sec].icon,
             title: style === "merged" ? (sec === "left" ? I18n.t("Início") : I18n.t("Fim")) : barSectionInfo[sec].title,
             options: layout[sec].map(w => ({
@@ -232,17 +227,71 @@ PagedProvider {
             }))
         });
         if (!Preferences.barLayoutIsDefault(name)) list.push({
-            key: "barlayout:reset", type: "action", kind: "barlayoutreset", icon: "rotate-ccw",
+            key: "barlayout:reset", type: "action", kind: "barlayoutreset", icon: "rotate-ccw", muted: true,
             title: I18n.t("Restaurar a ordem padrão"), subtitle: "", hint: I18n.t("⏎ restaurar")
         });
         if (screens.length > 1) list.push({
-            key: "barlayout:copy", type: "action", kind: "barlayoutcopy", icon: "copy",
+            key: "barlayout:copy", type: "action", kind: "barlayoutcopy", icon: "copy", muted: true,
             title: I18n.t("Usar estes widgets nos outros monitores"),
-            subtitle: style === "merged" ? I18n.t("nas barras Widgets + apps deles: a mesma ordem, e os mesmos ligados e desligados")
-                : I18n.t("a mesma ordem, e os mesmos ligados e desligados"),
+            subtitle: "",
             hint: I18n.t("⏎ copiar")
         });
         return list;
+    }
+
+    property var openSections: ({ bar: true })
+    function toggleSection(name: string) {
+        const open = Object.assign({}, openSections);
+        open[name] = !open[name];
+        openSections = open;
+    }
+
+    function panelsRows(): var {
+        const sections = [
+            { name: "bar", icon: "panel-top", title: I18n.t("Barra"), subtitle: barScreensText(),
+              rows: () => barRows() },
+            { name: "dock", icon: "dock", title: I18n.t("Dock"), subtitle: dockSummary(),
+              rows: () => dockRows() },
+            { name: "notifications", icon: "bell", title: I18n.t("Notificações"),
+              subtitle: positionLabel("notifications", Preferences.notificationPosition),
+              rows: () => [positionSelect("notifications", "move", I18n.t("Posição"), Preferences.notificationPosition)] },
+            { name: "osd", icon: "message-circle-code", title: I18n.t("OSD"),
+              subtitle: positionLabel("osd", Preferences.osdPosition),
+              rows: () => [
+                  Object.assign(positionSelect("osd", "move", I18n.t("Posição"), Preferences.osdPosition), { half: "left" }),
+                  placementRow("osd", "right", I18n.t("Posição personalizada…"), I18n.t("arraste o card até onde quiser"))
+              ] },
+            { name: "launcher", icon: "layout-grid", title: I18n.t("Launcher"),
+              subtitle: positionLabel("launcher", Preferences.launcherPosition) + " · " + launcherSizeText(),
+              rows: () => [
+                  Object.assign(positionSelect("launcher", "move", I18n.t("Posição"), Preferences.launcherPosition), { half: "left" }),
+                  placementRow("launcher", "right", I18n.t("Tamanho e posição…"), launcherSizeText())
+              ] }
+        ];
+        const list = [];
+        for (const sec of sections) {
+            const open = openSections[sec.name] === true;
+            list.push({
+                key: "section:" + sec.name, type: "section", section: sec.name,
+                icon: sec.icon, title: sec.title, subtitle: sec.subtitle, open
+            });
+            if (open) list.push(...sec.rows());
+        }
+        return list;
+    }
+
+    function placementRow(panel: string, half: string, title: string, subtitle: string): var {
+        return {
+            key: "placement:" + panel, type: "action", kind: "placement", panel, half,
+            icon: "scaling", muted: true, title, subtitle,
+            hint: I18n.t("⏎ ajustar")
+        };
+    }
+
+    function dockSummary(): string {
+        if (!Preferences.dockEnabled) return I18n.t("Desligada");
+        return [I18n.t("em todos os monitores"), dockLabel("position", Preferences.dockPosition),
+                dockLabel("size", Preferences.dockSize)].join(" · ").toLowerCase();
     }
 
     function positionSelect(panel: string, icon: string, title: string, current: string): var {
@@ -253,30 +302,13 @@ PagedProvider {
         };
     }
 
-    function positionRows(): var {
-        const select = positionSelect;
-        return [
-            select("notifications", "bell", I18n.t("Notificações"), Preferences.notificationPosition),
-            select("osd", "volume-2", I18n.t("Indicador de volume/brilho"), Preferences.osdPosition),
-            { key: "label:launcher", type: "label", title: I18n.t("Launcher") },
-            select("launcher", "layout-grid", I18n.t("Posição do launcher"), Preferences.launcherPosition),
-            {
-                key: "placement:launcher", type: "action", kind: "placement", panel: "launcher",
-                icon: "scaling",
-                title: I18n.t("Tamanho e posição…"),
-                subtitle: launcherSizeText(),
-                hint: I18n.t("⏎ ajustar")
-            }
-        ];
-    }
-
     function dockRows(): var {
         const choice = (key, icon, title, style) => ({
             key: "choice:dock" + key, type: "choice", kind: "dock" + key, icon, title, style: style ?? "",
             current: ({ position: Preferences.dockPosition, hide: Preferences.dockHide, size: Preferences.dockSize })[key],
             options: Preferences.dockOptions[key].map(v => ({ value: v, label: dockLabel(key, v) }))
         });
-        const list = [{ key: "label:dock", type: "label", title: I18n.t("Dock (em todos os monitores)") }, {
+        const list = [{
             key: "choice:dockenabled", type: "choice", kind: "dockenabled", icon: "dock",
             title: I18n.t("Dock"),
             current: Preferences.dockEnabled ? "on" : "off",
@@ -289,6 +321,7 @@ PagedProvider {
             choice("hide", "eye-off", I18n.t("Esconder"), "select"),
             choice("size", "scaling", I18n.t("Tamanho dos ícones"))
         );
+        list.forEach((r, i) => r.half = i % 2 === 0 ? "left" : "right");
         return list;
     }
 
@@ -341,7 +374,7 @@ PagedProvider {
                 options: [{ value: "palette", label: I18n.t("Paleta") }, { value: "wallpaper", label: I18n.t("Wallpaper") }]
             },
             {
-                key: "choice:mode", type: "choice", kind: "mode", icon: "sun-moon", half: "right",
+                key: "choice:mode", type: "choice", kind: "mode", icon: "sun-moon", half: "right", style: "pills",
                 title: I18n.t("Modo"),
                 current: AutoTheme.enabled ? "auto" : s.mode,
                 options: [
@@ -374,18 +407,18 @@ PagedProvider {
             }
         }
 
-        Qt.callLater(ColorScheme.ensurePreviews);
-        list.push({
-            key: "choice:scheme", type: "choice", style: "select", kind: "scheme", icon: "blend",
-            title: I18n.t("Estilo do matugen"),
-            current: s.scheme,
-            options: ColorScheme.schemes.map(v => ({
-                value: v,
-                label: v.replace("scheme-", "").replace("-", " "),
-                swatch: ColorScheme.schemePreviews[v]?.[s.mode] ?? null
-            }))
-        });
         if (s.source === "wallpaper") {
+            Qt.callLater(ColorScheme.ensurePreviews);
+            list.push({
+                key: "choice:scheme", type: "choice", style: "select", kind: "scheme", icon: "blend",
+                title: I18n.t("Estilo do matugen"),
+                current: s.scheme,
+                options: ColorScheme.schemes.map(v => ({
+                    value: v,
+                    label: v.replace("scheme-", "").replace("-", " "),
+                    swatch: ColorScheme.schemePreviews[v]?.[s.mode] ?? null
+                }))
+            });
             const note = ColorScheme.generating ? I18n.t("Gerando cores…") : ColorScheme.lastError;
             if (note) list.push({ key: "note:matugen", type: "note", title: note });
         } else {
@@ -427,12 +460,8 @@ PagedProvider {
             }] : []),
             { key: "radius", type: "radius", half: "left", icon: "square-round-corner", title: I18n.t("Cantos arredondados") },
             { key: "opacity", type: "opacity", half: "right", icon: "square-dashed", title: I18n.t("Transparência") },
-            {
-                key: "choice:blur", type: "choice", kind: "blur", icon: "droplets", half: "left",
-                title: I18n.t("Blur"),
-                current: Preferences.blur ? "on" : "off",
-                options: [{ value: "on", label: I18n.t("Ligado") }, { value: "off", label: I18n.t("Desligado") }]
-            },
+            lookRow("buttons", "rectangle-horizontal", "left", I18n.t("Botões"),
+                    { tinted: I18n.t("Suaves"), filled: I18n.t("Preenchidos") }),
             lookRow("density", "unfold-horizontal", "right", I18n.t("Densidade"),
                     { compact: I18n.t("Compacta"), normal: I18n.t("Normal"), spacious: I18n.t("Espaçosa") }),
             lookRow("border", "square", "left", I18n.t("Borda"),
@@ -443,11 +472,9 @@ PagedProvider {
                 none: I18n.t("Nenhuma"), grain: I18n.t("Granulado"), paper: I18n.t("Papel"), dots: I18n.t("Pontos")
             }), { style: "select" }),
             lookRow("shadow", "layers-2", "right", I18n.t("Sombra"),
-                    { none: I18n.t("Nenhuma"), soft: I18n.t("Suave"), strong: I18n.t("Forte") }),
-            lookRow("buttons", "rectangle-horizontal", "left", I18n.t("Botões"),
-                    { tinted: I18n.t("Suaves"), filled: I18n.t("Preenchidos") })
+                    { none: I18n.t("Nenhuma"), soft: I18n.t("Suave"), strong: I18n.t("Forte") })
         );
-        if (Preferences.texture !== "none") list.push(lookRow("textureStrength", "sliders-horizontal", "right", I18n.t("Intensidade"),
+        if (Preferences.texture !== "none") list.push(lookRow("textureStrength", "sliders-horizontal", "left", I18n.t("Intensidade"),
                 { light: I18n.t("Leve"), medium: I18n.t("Média"), strong: I18n.t("Forte") }));
 
         return list;
@@ -754,12 +781,22 @@ PagedProvider {
                 title: `${Qt.formatDateTime(Time.minute, "hh:mm")} · ${root.zoneLabel(st.timezone)} (${root.utcOffset()}) · ${status}`
             },
             {
-                key: "choice:ntp", type: "choice", kind: "ntp", icon: "refresh-cw",
+                key: "choice:ntp", type: "choice", kind: "ntp", icon: "refresh-cw", half: "left",
                 title: I18n.t("Acertar o relógio"),
                 current: st.ntp ? "auto" : "manual",
                 options: [
                     { value: "auto", label: I18n.t("Automático") },
                     { value: "manual", label: I18n.t("Manual") }
+                ]
+            },
+            {
+                key: "choice:rtc", type: "choice", kind: "rtc", icon: "cpu", half: "right",
+                title: I18n.t("Relógio da placa-mãe"),
+                info: I18n.t("Hora local só se o Windows estiver instalado no mesmo computador (ele usa a hora local; o Linux, UTC). Mudar pede a senha de administrador."),
+                current: st.localRtc ? "local" : "utc",
+                options: [
+                    { value: "utc", label: "UTC" },
+                    { value: "local", label: I18n.t("Hora local") }
                 ]
             },
             ...(st.ntp || !st.loaded ? [] : [{
@@ -770,29 +807,16 @@ PagedProvider {
                 hint: I18n.t("⏎ editar · DD/MM/AAAA hh:mm, ou só hh:mm (hoje)")
             }]),
             {
-                key: "choice:tzregion", type: "choice", style: "select", kind: "tzregion", icon: "globe",
+                key: "choice:tzregion", type: "choice", style: "select", kind: "tzregion", icon: "globe", half: "left",
                 title: I18n.t("Região"),
                 current: root.shownRegion,
                 options: st.regions.filter(r => st.zones[r]).map(r => ({ value: r, label: r }))
             },
             {
-                key: "choice:timezone", type: "choice", style: "select", kind: "timezone", icon: "map-pin",
+                key: "choice:timezone", type: "choice", style: "select", kind: "timezone", icon: "map-pin", half: "right",
                 title: I18n.t("Fuso horário"),
                 current: cities.includes(st.timezone) ? st.timezone : "",
                 options: cities.map(z => ({ value: z, label: root.zoneLabel(z) }))
-            },
-            {
-                key: "choice:rtc", type: "choice", kind: "rtc", icon: "cpu",
-                title: I18n.t("Relógio da placa-mãe"),
-                current: st.localRtc ? "local" : "utc",
-                options: [
-                    { value: "utc", label: "UTC" },
-                    { value: "local", label: I18n.t("Hora local") }
-                ]
-            },
-            {
-                key: "note:rtc", type: "note",
-                title: I18n.t("Hora local só se o Windows estiver instalado no mesmo computador (ele usa a hora local; o Linux, UTC). Mudar pede a senha de administrador.")
             }
         ];
         if (st.error) list.splice(2, 0, { key: "note:timeerror", type: "note", title: I18n.t("Não foi possível mudar: %1", st.error) });
@@ -803,6 +827,12 @@ PagedProvider {
     function useRow(row, alt: bool): bool {
         if (!row) return true;
         switch (row.type) {
+        case "section":
+            toggleSection(row.section);
+            break;
+        case "opacity":
+            Preferences.setBlur(!Preferences.blur);
+            break;
         case "palette":
             if (row.active && row.editable) paletteOpen = !paletteOpen;
             else {
@@ -914,6 +944,7 @@ PagedProvider {
                 root.tzRegion = "";
                 root.barScreen = "";
                 root.paletteOpen = false;
+                root.openSections = { bar: true };
                 Weather.clearMatches();
             }
         }

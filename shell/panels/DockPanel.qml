@@ -10,7 +10,7 @@ import "../components/PopupPlace.js" as PopupPlace
 
 // The dock: the pinned apps and the open ones (services/Dock.qml, shown by
 // components/DockApps.qml), one per monitor, at the bottom, left or right
-// (Configurações → Barra e dock). Not on a monitor whose bar is a merged one: the apps
+// (Configurações → Painéis). Not on a monitor whose bar is a merged one: the apps
 // are in that bar already.
 //
 // Hiding (Preferences.dockHide): "windows" = it slides out of the screen when a

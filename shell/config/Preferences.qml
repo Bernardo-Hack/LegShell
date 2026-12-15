@@ -208,7 +208,7 @@ Singleton {
         return true;
     }
 
-    // Where the panels sit on screen (Configurações → Posição):
+    // Where the panels sit on screen (Configurações → Painéis):
     //   bar            "top" | "bottom" (the default: each monitor can have its
     //                  own, barPositionOf)
     //   notifications  "top-left" | "top-center" | "top-right" | "bottom-left" | "bottom-center" | "bottom-right" | "custom"
@@ -281,7 +281,7 @@ Singleton {
     }
 
     // ===== The bar, on each monitor =====
-    // Each monitor's bar is its own (Configurações → Barra e dock), by the monitor's
+    // Each monitor's bar is its own (Configurações → Painéis), by the monitor's
     // connector name (screen.name: "DP-3", "HDMI-A-1"):
     //   shown or not          barShown(screen)
     //   its style             barStyleOf(screen): "classic" (widgets only) or

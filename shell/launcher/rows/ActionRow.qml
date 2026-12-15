@@ -30,7 +30,7 @@ PageRow {
             Icon {
                 name: action.row?.icon ?? ""
                 size: 20
-                color: Theme.colors.primary
+                color: action.row?.muted ? Theme.colors.surfaceVariantText : Theme.colors.primary
             }
             ColumnLayout {
                 Layout.fillWidth: true
@@ -48,6 +48,15 @@ PageRow {
                     elide: Text.ElideRight
                     font.pixelSize: Theme.font.size.small
                     color: Theme.colors.surfaceVariantText
+                }
+                ToggleSwitch {
+                    visible: action.row?.toggle !== undefined
+                    Layout.topMargin: Theme.spacing.sm
+                    checked: action.row?.toggle === true
+                    onToggled: {
+                        action.provider.focusAt(action.rowIndex);
+                        action.provider.useRow(action.row, false);
+                    }
                 }
             }
             BarText {

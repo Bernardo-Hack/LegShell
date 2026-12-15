@@ -477,7 +477,7 @@ Scope {
                     ColumnLayout {
                         spacing: 0
                         BarText {
-                            text: window.isLauncher ? I18n.t("Launcher") : window.isOsd ? I18n.t("Indicador de volume/brilho") : I18n.t("Notificações")
+                            text: window.isLauncher ? I18n.t("Launcher") : window.isOsd ? I18n.t("OSD") : I18n.t("Notificações")
                         }
                         BarText {
                             text: window.isLauncher

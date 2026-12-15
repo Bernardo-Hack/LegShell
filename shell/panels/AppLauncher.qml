@@ -68,6 +68,9 @@ Scope {
             readonly property int headerHeight: 18 + Theme.font.size.small
             readonly property real textScale: Math.max(1, Theme.font.size.normal / 12)
 
+            // Hover hints of the pages (the (i) next to a setting's title)
+            WindowTip { host: window }
+
             readonly property var results: Launcher.results
             Binding { target: Launcher; property: "text"; value: search.text }
             readonly property var current: results[list.currentIndex] ?? null

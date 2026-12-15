@@ -6,6 +6,21 @@ Versions follow [semantic versioning](https://semver.org): while LegShell is
 
 ## Unreleased
 
+### Changed
+
+- **Settings → Panels** replaces "Bar and dock" and "Position": one collapsible
+  section per panel (Bar, Dock, Notifications, OSD, Launcher), each header with
+  a summary of its settings. The bar's on/off is a **Bar enabled** switch, its
+  widget sections sit side by side, and the OSD and launcher have their custom
+  position button beside the position select.
+- Settings pages lay out more options two by two (Appearance, Language & time,
+  Power → When idle). Choices with more than two options are selects; the
+  theme mode stays three buttons.
+- **Appearance:** the blur is a switch after the transparency presets; the
+  matugen style only shows with Wallpaper as the color source.
+- **Language & time:** the note about the motherboard clock moved into an (i)
+  next to its title, shown on hover.
+
 ## 0.1.0 — 2026-12-08
 
 The first tagged version: a complete replacement for Noctalia on Hyprland with a

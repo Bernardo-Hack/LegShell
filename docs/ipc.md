@@ -68,7 +68,7 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | | `setCustomPosition <panel> <x> <y>` | `notifications`/`osd`/`launcher` with the top-left corner at x, y (px on the monitor) |
 | | `setLauncherSize <width> <height>` | the launcher's fixed size in px (`0 0` = the default, which follows the text size) |
 | | `setLauncherList <25-75>` | how much of the launcher's width goes to the list, in % (the preview gets the rest; default 40) |
-| | `setBarShown` / `setBarStyle` (`classic` \| `merged`) / `setBarPosition` (`left` / `right`: merged only) / `setBarWidget` / `moveBarWidget` / `resetBarLayout` | the bar per monitor (see [Settings → Bar and dock](usage.md#system--settings-superz)) |
+| | `setBarShown` / `setBarStyle` (`classic` \| `merged`) / `setBarPosition` (`left` / `right`: merged only) / `setBarWidget` / `moveBarWidget` / `resetBarLayout` | the bar per monitor (see [Settings → Panels](usage.md#system--settings-superz)) |
 | | `get` | current preferences |
 | `themes` | `exportFile` / `importFile` | writes your saved themes to `legshell-themes.json` in your Documents folder (`xdg-user-dir DOCUMENTS`, else `~/Documents`) / adds the ones in it to yours (the same name replaces yours) |
 | `volume` | `set <0-100>` | volume of the output in use |

@@ -124,7 +124,7 @@ All in `shell/config/Preferences.qml`, in the `barScreens` JSON:
   `copyBarLayout`.
 - The same ones over IPC, for example
   `qs -c legshell ipc call preferences setBarWidget DP-3 tray false`.
-- The UI for all this is the launcher's **Settings → Bar and dock** page (see
+- The UI for all this is the launcher's **Settings → Panels** page (Bar section) (see
   [launcher.md](launcher.md), "Bar").
 
 ---
@@ -365,7 +365,7 @@ monitor, which costs about 0.16% CPU per frame per second. So:
 3. In `shell/config/Preferences.qml`, put the name in a section of
    `defaultBarLayout`. `barWidgets`, the list of valid names, is derived from it.
 4. In `shell/launcher/providers/SettingsProvider.qml`, give it a name and an
-   icon in `barWidgetInfo` (the chips in Settings → Bar and dock).
+   icon in `barWidgetInfo` (the chips in Settings → Panels → Bar).
 5. If it is a small icon that should share a capsule with its neighbors, add
    its name to `groupable` in `Bar.qml`.
 6. Keep the redraw cost in mind (section 6).

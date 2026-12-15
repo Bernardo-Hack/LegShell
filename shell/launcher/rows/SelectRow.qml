@@ -7,6 +7,7 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.launcher
+import qs.launcher.rows
 
 PageRow {
     id: select
@@ -32,16 +33,16 @@ PageRow {
         select.provider.setChoice(row.kind, value);
     }
 
-    RowLayout {
+    ColumnLayout {
         id: selectBody
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
         spacing: Theme.spacing.sm
 
-        Icon { name: select.row?.icon ?? ""; size: 16; color: Theme.colors.surfaceVariantText }
-        BarText { Layout.fillWidth: true; text: select.row?.title ?? ""; elide: Text.ElideRight }
+        RowHeader { row: select.row }
 
         Rectangle {
             id: selectButton
+            Layout.maximumWidth: selectBody.width
             implicitWidth: Math.max(96, buttonContent.implicitWidth + Theme.spacing.md * 2)
             implicitHeight: Theme.font.size.normal + 12
             radius: Theme.radius.pill(height)
@@ -61,6 +62,7 @@ PageRow {
                 }
                 BarText {
                     Layout.fillWidth: true
+                    elide: Text.ElideRight
                     text: select.currentOption?.label ?? ""
                     color: Theme.colors.primary
                     font.pixelSize: Theme.font.size.normal

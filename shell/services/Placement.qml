@@ -6,7 +6,7 @@ import Quickshell.Io
 import QtQuick
 import qs.config
 
-// The "place a panel by hand" mode (Configurações → Posição → Personalizado…):
+// The "place a panel by hand" mode (Configurações → Painéis → Notificações/OSD/Launcher):
 // panels/PlacementEditor.qml draws a preview of the panel over the focused
 // monitor, to drag or type x/y into; saving stores it in Preferences
 // (setCustomPosition) and switches the panel to "custom".

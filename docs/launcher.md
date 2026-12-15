@@ -157,7 +157,7 @@ until the first real move.
 ```
 
 **Size and position**
-- The size is **fixed** (Settings → Position → Launcher). Growing and shrinking
+- The size is **fixed** (Settings → Panels → Launcher). Growing and shrinking
   with the content moved things under the mouse.
 - `0` in the preferences = the default: 1040 wide and a 440 px list, which grow
   with the text size. The list takes `Preferences.launcherList`% of the width,
@@ -389,12 +389,22 @@ is the slider with a percentage and an optional mute button.
   `hypridle.conf`.
 
 **Settings**
-- **Categories:** Appearance, Bar and dock, Position, Wallpaper, Font, Weather,
-  Applications, Language & time.
+- **Categories:** Appearance, Panels, Wallpaper, Font, Weather, Applications,
+  Language & time. (`rows("bar")` and `rows("position")` still answer, with
+  the Panels page.)
+- **Rows side by side:** `half: "left"/"right"` puts two rows in a line,
+  `third: true` three (the bar's widget sections); `←/→` cross from one to the
+  next. A choice with more than two options is drawn as a select
+  (`PagedProvider.isSelect`) unless it says `style: "pills"` or `"tiles"`. A
+  row with `info` shows an (i) after its title, with the text on hover
+  (`components/WindowTip.qml`).
+- **Panels:** `panelsRows()` makes one `section` row per panel (Bar, Dock,
+  Notifications, OSD, Launcher; `openSections`, reset when the launcher
+  closes, Bar open) followed by its rows when open.
 - **Bar:**
   - the **Editing** selector picks the monitor (`shownBarScreen`; `""` = the
-    focused one, marked "(current)") and the **Bar on this monitor** toggle;
-  - **Style** (`barstyle`: classic or merged), **Position** (top or bottom;
+    focused one, marked "(current)") then **Style** and the **Bar enabled** switch (an action row with `toggle`);
+  - **Position** (top or bottom;
     left and right too for merged: `Preferences.barPositionsOf`), and the
     `barorder` rows: three (Left, Center, Right), or two for a merged bar
     (Start, End: `Preferences.barSectionsOf`). Chips are dragged with the mouse (`draggedWidget`/`dropTarget`; a
@@ -402,8 +412,7 @@ is the slider with a percentage and an optional mute button.
     `⇧⏎` and moved with the arrows (`heldWidget`/`moveHeld`). A click or `⏎`
     turns them on/off;
   - then **Restore the default order** and **Use these widgets on the other monitors**;
-  - then the **Dock** section (`dockRows()`, appended by `rows("bar")`): the
-    same on every monitor.
+  - the **Dock** section (`dockRows()`) is the same on every monitor.
 - **Language & time:** changing the computer's clock asks for the administrator
   password. Choices only apply on `⏎` or a click, so moving the cursor across
   them is safe.

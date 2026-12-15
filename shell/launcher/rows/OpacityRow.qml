@@ -30,7 +30,8 @@ PageRow {
             onMoved: v => Preferences.setOpacity(1 - v * see.maxTransparency)
         }
 
-        RowLayout {
+        Flow {
+            Layout.fillWidth: true
             spacing: Theme.spacing.sm
             Repeater {
                 model: [
@@ -44,6 +45,28 @@ PageRow {
                     text: modelData.label
                     accent: Math.abs(Preferences.opacity - modelData.opacity) < 0.005 ? Theme.colors.primary : Theme.colors.surfaceVariantText
                     onClicked: Preferences.setOpacity(modelData.opacity)
+                }
+            }
+            Item {
+                implicitWidth: blurRow.implicitWidth + Theme.spacing.sm
+                implicitHeight: Theme.font.size.normal + 12
+                RowLayout {
+                    id: blurRow
+                    anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                    spacing: Theme.spacing.sm
+                    Icon { name: "droplets"; size: 14; color: Theme.colors.surfaceVariantText }
+                    BarText {
+                        text: I18n.t("Blur")
+                        bold: false
+                        font.pixelSize: Theme.font.size.small
+                    }
+                    ToggleSwitch {
+                        checked: Preferences.blur
+                        onToggled: {
+                            see.provider.focusAt(see.rowIndex);
+                            Preferences.setBlur(!Preferences.blur);
+                        }
+                    }
                 }
             }
         }
