@@ -216,14 +216,6 @@ PagedProvider {
             current: position,
             options: Preferences.barPositionsOf(name).map(v => ({ value: v, label: positionLabel("bar", v) }))
         });
-        if (style === "merged") list.push({
-            key: "note:barmerged", type: "note",
-            title: I18n.t("Os widgets ficam nas pontas e os apps da dock no meio: os fixados e os abertos, com o tamanho de ícones da seção Dock, abaixo. A dock não aparece neste monitor. Cada estilo guarda a sua posição, ordem e widgets ligados: mudar um não mexe no outro.")
-        });
-        if (!screens.some(s => Preferences.barShown(s.name))) list.push({
-            key: "note:nobar", type: "note",
-            title: I18n.t("Sem barra em nenhum monitor. Os atalhos continuam valendo: Super+Espaço abre o launcher.")
-        });
 
         list.push({ key: "label:barwidgets", type: "label", title: I18n.t("Widgets") });
         const layout = Preferences.barLayoutOf(name);
@@ -235,10 +227,6 @@ PagedProvider {
                 value: w, label: barWidgetInfo[w].label, icon: barWidgetInfo[w].icon,
                 on: Preferences.barWidget(name, w)
             }))
-        });
-        list.push({
-            key: "note:barwidgets", type: "note",
-            title: I18n.t("Arraste um widget para mudar a ordem ou a seção. Clique ou ⏎ liga e desliga. Pelo teclado: ⇧⏎ pega o widget, ←→↑↓ movem, ⏎ solta. Mídia, bandeja, privacidade e manter acordado só aparecem quando têm o que mostrar.")
         });
         if (!Preferences.barLayoutIsDefault(name)) list.push({
             key: "barlayout:reset", type: "action", kind: "barlayoutreset", icon: "rotate-ccw",
@@ -296,16 +284,8 @@ PagedProvider {
         if (Preferences.dockEnabled) list.push(
             choice("position", "panel-bottom", I18n.t("Posição")),
             choice("hide", "eye-off", I18n.t("Esconder"), "select"),
-            choice("size", "scaling", I18n.t("Tamanho dos ícones")),
-            {
-                key: "note:dock", type: "note",
-                title: I18n.t("Clique com o botão direito num app da dock para fixá-lo ou desafixá-lo; arraste um fixado para mudar a ordem. Escondida, ela volta com o mouse na borda da tela.")
-            }
+            choice("size", "scaling", I18n.t("Tamanho dos ícones"))
         );
-        if (merged) list.push({
-            key: "note:dockmerged", type: "note",
-            title: I18n.t("Num monitor com a barra Widgets + apps (Estilo, acima), os apps ficam na barra e a dock não aparece. O tamanho dos ícones vale para os dois.")
-        });
         return list;
     }
 
