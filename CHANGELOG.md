@@ -41,6 +41,7 @@ Versions follow [semantic versioning](https://semver.org): while LegShell is
   move 250 K.
 - Sliders add up the wheel's pieces (smooth-scrolling mice, touchpads) so one
   notch is one step.
+- **Wallpaper → Add a folder:** `Tab` completes the path.
 - **Panels:** every section starts closed (Bar used to start open).
 - The installed font list is a binding (`Preferences.installedFonts`): filling
   a cache while the launcher computed its rows logged a binding loop.

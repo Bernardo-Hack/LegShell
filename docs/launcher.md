@@ -422,6 +422,10 @@ is the slider with a percentage and an optional mute button.
 - **Appearance:** `themeRows()` is three sections through the same
   `sectioned()`: Cores (`colorRows()`, open), Tema (`lookRows()`) and Fonte
   (`fontRows()`; there is no Font page any more: kind `font` shows Appearance).
+- **Input completion:** an `input` row with `completes: true` sends `Tab` to
+  `completeRow(row, text)`; the provider answers with `completed(key, text)`
+  (Wallpaper → Add a folder: `find` lists the folder, the hint shows the
+  choices).
 - **Audio:** Saída, Entrada and Placas desligadas are `section` rows of kind
   `audioSection` (`openAudio`, reset when the launcher closes, Saída open).
 - **Bar:**

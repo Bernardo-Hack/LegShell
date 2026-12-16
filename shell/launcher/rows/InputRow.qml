@@ -104,6 +104,7 @@ PageRow {
 
                     Keys.onPressed: event => {
                         if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) input.submit();
+                        else if (event.key === Qt.Key_Tab && input.row?.completes) input.provider.completeRow(input.row, field.text);
                         else if (event.key === Qt.Key_Escape || event.key === Qt.Key_Up || event.key === Qt.Key_Down) {
                             input.error = "";
                             input.finish();
@@ -111,6 +112,16 @@ PageRow {
                         event.accepted = true;
                     }
                     onActiveFocusChanged: if (!activeFocus && input.editing) input.stop()
+                }
+
+                Connections {
+                    target: input.provider
+                    ignoreUnknownSignals: true
+                    function onCompleted(key, text) {
+                        if (key !== input.row?.key || !input.editing) return;
+                        field.text = text;
+                        field.cursorPosition = text.length;
+                    }
                 }
 
                 IconButton {

@@ -111,6 +111,8 @@ Provider {
 
     signal inputRequested(string key)
     function submitRow(row, text: string): string { return ""; }
+    signal completed(string key, string text)
+    function completeRow(row, text: string) {}
 
     function activate(item, alt: bool) {
         const row = focusedRow(item);

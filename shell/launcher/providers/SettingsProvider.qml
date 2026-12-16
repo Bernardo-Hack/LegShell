@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Io
 import QtQuick
 import qs.config
 import qs.launcher
@@ -648,9 +649,49 @@ PagedProvider {
         list.push({
             key: "input:wallpaperdir", type: "input", kind: "wallpaperdir", icon: "folder-plus",
             title: I18n.t("Adicionar uma pasta"), value: "", placeholder: I18n.t("caminho de uma pasta com imagens"),
-            hint: I18n.t("⏎ editar · ⏎ de novo adiciona")
+            completes: true,
+            hint: dirChoices || I18n.t("⏎ editar · ⏎ de novo adiciona · Tab completa o caminho")
         });
         return list;
+    }
+
+    property string dirChoices: ""
+    property var dirAsk: null
+
+    function completeRow(row, text: string) {
+        if (row?.kind !== "wallpaperdir") return;
+        const home = Quickshell.env("HOME");
+        const typed = text.trim() || "~/";
+        const full = typed === "~" ? home + "/" : typed.startsWith("~/") ? home + typed.slice(1) : typed;
+        if (!full.startsWith("/")) return;
+        const cut = full.lastIndexOf("/") + 1;
+        dirAsk = { key: row.key, tilde: typed.startsWith("~"), dir: full.slice(0, cut), base: full.slice(cut) };
+        dirLister.command = ["find", dirAsk.dir, "-mindepth", "1", "-maxdepth", "1", "-type", "d"];
+        dirLister.running = true;
+    }
+
+    Process {
+        id: dirLister
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const ask = root.dirAsk;
+                if (!ask) return;
+                const names = text.split("\n").filter(l => l).map(l => l.slice(ask.dir.length))
+                    .filter(n => n.startsWith(ask.base) && (ask.base.startsWith(".") || !n.startsWith(".")))
+                    .sort((a, b) => a.localeCompare(b));
+                if (names.length === 0) {
+                    root.dirChoices = I18n.t("Nenhuma pasta começa assim");
+                    return;
+                }
+                let common = names[0];
+                for (const n of names) while (!n.startsWith(common)) common = common.slice(0, -1);
+                let path = ask.dir + common + (names.length === 1 ? "/" : "");
+                const home = Quickshell.env("HOME");
+                if (ask.tilde && path.startsWith(home)) path = "~" + path.slice(home.length);
+                root.dirChoices = names.length === 1 ? "" : names.slice(0, 8).join("   ") + (names.length > 8 ? "   …" : "");
+                root.completed(ask.key, path);
+            }
+        }
     }
 
     function forgetRow(row): bool {
@@ -785,6 +826,7 @@ PagedProvider {
 
     function submitRow(row, text: string): string {
         if (row?.kind === "wallpaperdir") {
+            dirChoices = "";
             const problem = Preferences.addWallpaperDir(text);
             if (problem) return problem;
             const open = Object.assign({}, openFolders);
@@ -1015,6 +1057,7 @@ PagedProvider {
                 root.paletteOpen = false;
                 root.openSections = { colors: true };
                 root.openFolders = {};
+                root.dirChoices = "";
                 Weather.clearMatches();
             }
         }
