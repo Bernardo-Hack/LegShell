@@ -63,7 +63,6 @@ Singleton {
     onWantedChanged: apply()
     onEnabledChanged: apply()
 
-
     Component.onCompleted: apply()
 
     // ===== Actions =====

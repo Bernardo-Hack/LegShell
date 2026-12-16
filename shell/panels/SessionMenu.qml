@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import QtQuick
@@ -13,7 +12,6 @@ import qs.config
 //   1-5 = choose   ←/→ = navigate   Enter = confirm   Esc = cancel/close
 //   Actions with a countdown: pressing again (or Esc) cancels.
 Scope {
-    id: root
 
     // Lets it be opened/closed from outside:  qs -c legshell ipc call session toggle
     // (that's how a Hyprland keybind opens the menu)
@@ -181,7 +179,7 @@ Scope {
                     // would slide all the way from the left (x = 0) to the first button.
                     Behavior on x {
                         enabled: panel.opacity >= 1
-                        Anim { duration: Theme.anim.normal }
+                        Anim {}
                     }
                     Behavior on border.color { ColorAnim { duration: Theme.anim.normal } }
                 }

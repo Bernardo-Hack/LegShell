@@ -1,10 +1,8 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
-import qs.config
 import qs.theme
 import qs.components
 import qs.services

@@ -24,7 +24,7 @@ Rectangle {
     implicitWidth: row.implicitWidth + (vertical ? Theme.spacing.xs : Theme.spacing.md) * 2
     radius: Theme.radius.pill(height)
     color: hovered ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0)
-    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+    Behavior on color { ColorAnim {} }
 
     RowLayout {
         id: row
@@ -139,14 +139,8 @@ Rectangle {
             else Media.togglePlaying();
         }
 
-        property real wheelAccum: 0
-        onWheel: wheel => {
-            wheelAccum += wheel.angleDelta.y;
-            const steps = Math.trunc(wheelAccum / 120);
-            if (steps !== 0) {
-                root.scrolled(steps);
-                wheelAccum -= steps * 120;
-            }
+        WheelStep {
+            onStepped: steps => root.scrolled(steps)
         }
     }
 

@@ -1,4 +1,3 @@
-import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
@@ -13,7 +12,6 @@ Rectangle {
     property color textColor: Theme.colors.surfaceText
     property bool bold: true
     property int maxTextWidth: 250
-    property string image: ""
     property bool vertical: false
 
     signal clicked(var mouse)
@@ -28,7 +26,7 @@ Rectangle {
     radius: Theme.radius.pill(vertical ? width : height)
 
     color: hovered ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0)
-    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+    Behavior on color { ColorAnim {} }
 
     GridLayout {
         id: row
@@ -41,25 +39,6 @@ Rectangle {
             Layout.alignment: Qt.AlignCenter
             name: root.icon
             color: root.iconColor
-        }
-
-        ClippingRectangle {
-            Layout.alignment: Qt.AlignCenter
-            visible: root.image !== "" && thumb.status === Image.Ready
-            implicitWidth: root.implicitHeight - 8
-            implicitHeight: implicitWidth
-            radius: Theme.radius.sm
-            color: "transparent"
-
-            Image {
-                id: thumb
-                anchors.fill: parent
-                source: root.image
-                sourceSize: Qt.size(parent.width * 2, parent.height * 2)
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: false
-            }
         }
 
         BarText {
@@ -82,14 +61,8 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         onClicked: mouse => root.clicked(mouse)
 
-        property real wheelAccum: 0
-        onWheel: wheel => {
-            wheelAccum += wheel.angleDelta.y;
-            const steps = Math.trunc(wheelAccum / 120);
-            if (steps !== 0) {
-                root.scrolled(steps);
-                wheelAccum -= steps * 120;
-            }
+        WheelStep {
+            onStepped: steps => root.scrolled(steps)
         }
     }
 }

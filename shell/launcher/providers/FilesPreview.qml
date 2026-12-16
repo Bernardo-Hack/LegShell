@@ -1,4 +1,3 @@
-import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
@@ -90,7 +89,7 @@ ColumnLayout {
         visible: root.info !== null
         text: root.info
             ? (root.entry?.isDir ? "" : root.sizeText(root.info.size) + "   ·   ")
-              + root.info.time.toLocaleString(Qt.locale(Preferences.language === "en" ? "en_US" : "pt_BR"), Locale.ShortFormat)
+              + root.info.time.toLocaleString(Qt.locale(I18n.locale), Locale.ShortFormat)
             : ""
         bold: false
         horizontalAlignment: Text.AlignHCenter

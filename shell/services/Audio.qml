@@ -24,7 +24,6 @@ Singleton {
     readonly property string sinkName: nodeName(sink)
 
     readonly property real micVolume: source?.audio?.volume ?? 0
-    readonly property int micPercent: Math.round(micVolume * 100)
     readonly property string sourceName: nodeName(source)
 
     function toggleMicMute() {

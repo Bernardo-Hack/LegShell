@@ -1,6 +1,5 @@
 import QtQuick
 import qs.theme
-import qs.components
 
 Text {
     property var row

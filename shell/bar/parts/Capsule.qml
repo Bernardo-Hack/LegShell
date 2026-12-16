@@ -20,7 +20,7 @@ Rectangle {
 
     radius: Theme.radius.pill(vertical ? width : height)
     color: clickable && hovered ? Qt.alpha(Theme.colors.primary, 0.18) : Theme.colors.surfaceVariant
-    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+    Behavior on color { ColorAnim {} }
 
     MouseArea {
         id: mouse

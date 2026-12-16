@@ -2,7 +2,6 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 import qs.theme
-import qs.components
 import qs.services
 import "PopupPlace.js" as PopupPlace
 

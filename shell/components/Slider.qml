@@ -15,7 +15,6 @@ Item {
 
     property real value: 0          // 0.0 to 1.0
     property real step: 0.05        // mouse wheel, per notch
-    property real wheelAccum: 0
     property color color: Theme.colors.primary
     property bool muted: false      // greyed out (e.g. muted volume)
 
@@ -32,7 +31,6 @@ Item {
 
     // Track
     Rectangle {
-        id: track
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
         height: 6
@@ -71,12 +69,9 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onPressed: e => root.emitAt(e.x - 4)
         onPositionChanged: e => { if (pressed) root.emitAt(e.x - 4); }
-        onWheel: e => {
-            root.wheelAccum += e.angleDelta.y;
-            const notches = Math.trunc(root.wheelAccum / 120);
-            if (notches === 0) return;
-            root.wheelAccum -= notches * 120;
-            root.moved(Math.max(0, Math.min(1, root.value + notches * root.step)));
+
+        WheelStep {
+            onStepped: steps => root.moved(Math.max(0, Math.min(1, root.value + steps * root.step)))
         }
     }
 }

@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
@@ -62,7 +61,6 @@ Scope {
             width: 420
             height: content.implicitHeight + Theme.spacing.xl * 2
             radius: Theme.radius.lg * 2
-
 
             ColumnLayout {
                 id: content

@@ -1,4 +1,3 @@
-import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.Notifications
 import QtQuick
@@ -201,7 +200,7 @@ Surface {
                         implicitHeight: Theme.font.size.small + 16
                         radius: Theme.radius.pill(height)
                         color: actionMouse.containsMouse ? Theme.colors.hover : Theme.colors.surfaceVariant
-                        Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+                        Behavior on color { ColorAnim {} }
 
                         BarText {
                             id: label

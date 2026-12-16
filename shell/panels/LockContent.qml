@@ -1,4 +1,3 @@
-import Quickshell
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -14,6 +13,7 @@ import "../config/TimeUtil.js" as TimeUtil
 //   login: greeter.qml,           auth = Greeter   (services/Greeter.qml), greeter = true
 // "auth" is the logic behind it; both have the same properties and functions
 // (password, error, checking, unlocking, fadeDuration, user, submit(), closePreview()).
+// The login screen also uses Greeter's sessions, session, nextSession() and power().
 Item {
     id: root
 
@@ -59,7 +59,6 @@ Item {
 
     // ===== Time / date / user / password =====
     ColumnLayout {
-        id: content
         anchors.centerIn: parent
         width: 360
         spacing: Theme.spacing.md

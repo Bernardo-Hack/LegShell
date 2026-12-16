@@ -1,6 +1,5 @@
 import Quickshell
 import QtQuick
-import qs.config
 import qs.theme
 import qs.components
 

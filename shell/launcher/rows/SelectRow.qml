@@ -1,13 +1,10 @@
 import Quickshell
-import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
-import qs.config
 import qs.theme
 import qs.components
 import qs.services
 import qs.launcher
-import qs.launcher.rows
 
 PageRow {
     id: select
@@ -49,7 +46,7 @@ PageRow {
             color: buttonMouse.containsMouse || select.open ? Qt.alpha(Theme.colors.primary, 0.25) : Qt.alpha(Theme.colors.primary, 0.12)
             border.width: select.open ? 1 : 0
             border.color: Theme.colors.primary
-            Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+            Behavior on color { ColorAnim {} }
 
             RowLayout {
                 id: buttonContent

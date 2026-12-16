@@ -1,5 +1,6 @@
 import Quickshell
 import QtQuick
+import "../config/TimeUtil.js" as TimeUtil
 
 Scope {
     property string key
@@ -45,6 +46,6 @@ Scope {
     function removeAll() {}
 
     function normalize(text: string): string {
-        return (text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+        return TimeUtil.normalize(text);
     }
 }

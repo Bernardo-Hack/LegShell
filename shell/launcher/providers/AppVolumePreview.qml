@@ -5,6 +5,7 @@ import qs.config
 import qs.theme
 import qs.components
 import qs.services
+import qs.launcher.rows
 
 ColumnLayout {
     id: root
@@ -59,30 +60,17 @@ ColumnLayout {
         color: Theme.colors.surfaceVariantText
     }
 
-    RowLayout {
-        Layout.fillWidth: true
+    LevelControl {
         Layout.topMargin: Theme.spacing.lg
         Layout.leftMargin: Theme.spacing.xl
         Layout.rightMargin: Theme.spacing.xl
-        spacing: Theme.spacing.md
-
-        IconButton {
-            icon: root.muted ? "volume-x" : "volume-2"
-            iconColor: root.muted ? Theme.colors.error : Theme.colors.surfaceText
-            onClicked: Audio.toggleNodeMute(root.node)
-        }
-        Slider {
-            Layout.fillWidth: true
-            value: root.volume
-            muted: root.muted
-            onMoved: v => Audio.setNodeVolume(root.node, v)
-        }
-        BarText {
-            Layout.preferredWidth: 48
-            horizontalAlignment: Text.AlignRight
-            text: root.muted ? I18n.t("mudo") : Math.round(root.volume * 100) + "%"
-            color: root.muted ? Theme.colors.outline : Theme.colors.surfaceText
-        }
+        value: root.volume
+        muted: root.muted
+        icon: "volume-2"
+        mutedIcon: "volume-x"
+        valueText: root.muted ? I18n.t("mudo") : Math.round(root.volume * 100) + "%"
+        onMoved: v => Audio.setNodeVolume(root.node, v)
+        onToggleMute: Audio.toggleNodeMute(root.node)
     }
 
     BarText {

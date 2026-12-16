@@ -117,7 +117,7 @@ Item {
                         radius: Theme.radius.md
                         color: slot.app?.focused ? Qt.alpha(Theme.colors.primary, 0.18)
                             : mouse.containsMouse ? Qt.alpha(Theme.colors.surfaceText, 0.08) : "transparent"
-                        Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+                        Behavior on color { ColorAnim {} }
                     }
 
                     IconImage {

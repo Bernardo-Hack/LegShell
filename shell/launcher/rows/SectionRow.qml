@@ -54,7 +54,7 @@ PageRow {
             implicitHeight: trashContent.implicitHeight + 4
             radius: Theme.radius.sm
             color: trashMouse.containsMouse ? Qt.alpha(Theme.colors.error, 0.15) : "transparent"
-            Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+            Behavior on color { ColorAnim {} }
 
             RowLayout {
                 id: trashContent

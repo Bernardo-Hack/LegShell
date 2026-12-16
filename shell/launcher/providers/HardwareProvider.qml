@@ -1,4 +1,3 @@
-import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Services.UPower
 import Quickshell.Networking as Net
@@ -104,7 +103,6 @@ PagedProvider {
         return "speaker";
     }
 
-    // Saída, Entrada and Placas desligadas are collapsible; only Saída starts open
     property var openAudio: ({ output: true })
 
     function audioRows(): var {
@@ -487,8 +485,6 @@ PagedProvider {
             else if (row.kind === "sink") Audio.setDefaultSink(row.node);
             else Audio.setDefaultSource(row.node);
             return true;
-        case "wired":
-            return true;
         case "nmtui":
             Run.terminal(["nmtui"], false);
             return false;
@@ -593,9 +589,4 @@ PagedProvider {
     onPageKindChanged: {
         if (pageKind === "network" && Network.devices.some(d => d.type === Net.DeviceType.Wifi)) Network.refreshAutoconnect();
     }
-
-    readonly property bool brightnessAvailable: Brightness.available
-    readonly property bool nightLightActive: NightLight.active
-    readonly property string powerProfile: Power.profile
-    readonly property bool keepAwake: Idle.keepAwake
 }

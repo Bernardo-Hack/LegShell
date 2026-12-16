@@ -11,7 +11,7 @@ import qs.config
 // just fail. The prompt itself: panels/PolkitDialog.qml.
 //
 // Only ONE agent per session: while another one is registered (e.g. Noctalia's),
-// ours can't register (registered = false) and that one shows the prompts.
+// ours can't register and that one shows the prompts.
 //
 //   test:  pkexec true
 Singleton {
@@ -21,7 +21,6 @@ Singleton {
         id: agent
     }
 
-    readonly property bool registered: agent.isRegistered
     // The request being answered right now (null = none)
     readonly property AuthFlow flow: agent.flow
     readonly property bool active: agent.isActive && flow !== null

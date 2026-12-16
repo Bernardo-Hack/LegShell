@@ -20,7 +20,7 @@ ColumnLayout {
         implicitHeight: Theme.font.size.normal + 12
         radius: Theme.radius.pill(height)
         color: mouse.containsMouse ? Qt.alpha(Theme.colors.primary, 0.25) : Qt.alpha(Theme.colors.primary, 0.12)
-        Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+        Behavior on color { ColorAnim {} }
 
         RowLayout {
             anchors { fill: parent; leftMargin: Theme.spacing.md; rightMargin: Theme.spacing.md }

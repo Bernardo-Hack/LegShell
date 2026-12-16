@@ -46,8 +46,8 @@ Singleton {
     readonly property bool neutral: settings.temperature >= maxTemperature
 
     // ===== Is it on right now? =====
-    // Minutes after midnight, refreshed every 20s (enough to hit the schedule).
-    // (from the shell's clock: switches right on the minute, no timer of its own)
+    // Minutes after midnight, from the shell's clock: switches right on the
+    // minute, no timer of its own
     readonly property int now: Time.minutes
 
     // The schedule can cross midnight (18:30 → 06:30): then it's "after start OR before end".

@@ -22,7 +22,7 @@ Capsule {
         name: "clock"
         color: Theme.colors.primary
     }
-    
+
     BarText {
         text: Qt.formatDateTime(Time.date, capsule.vertical ? "hh\nmm" : "hh:mm")
         horizontalAlignment: Text.AlignHCenter
@@ -40,7 +40,7 @@ Capsule {
         text: Timers.timerActive ? Timers.timerText() : Timers.clock(Timers.stopwatchElapsed / 1000)
         color: (Timers.timerActive ? Timers.timerRunning : Timers.stopwatchRunning) ? Theme.colors.primary : Theme.colors.outline
     }
-    
+
     ClockPopup {
         id: clock
     }

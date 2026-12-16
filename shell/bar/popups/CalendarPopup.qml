@@ -1,4 +1,3 @@
-import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import qs.config
@@ -28,7 +27,7 @@ BarPopup {
         event.accepted = true;
     }
 
-    readonly property var locale: Qt.locale(Preferences.language === "en" ? "en_US" : "pt_BR")
+    readonly property var locale: Qt.locale(I18n.locale)
     readonly property int firstWeekday: locale.firstDayOfWeek % 7
 
     readonly property var days: {
@@ -49,15 +48,8 @@ BarPopup {
         id: content
         spacing: Theme.spacing.sm
 
-        WheelHandler {
-            property real accum: 0
-            onWheel: event => {
-                accum += event.angleDelta.y;
-                if (Math.abs(accum) >= 120) {
-                    root.step(accum > 0 ? -1 : 1);
-                    accum = 0;
-                }
-            }
+        WheelStep {
+            onStepped: steps => root.step(steps > 0 ? -1 : 1)
         }
 
         RowLayout {

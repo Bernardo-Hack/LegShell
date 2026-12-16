@@ -1,12 +1,10 @@
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Widgets
 import QtQuick
 import qs.config
 import qs.theme
 import qs.components
 import qs.services
-import "../components/PopupPlace.js" as PopupPlace
 
 // The dock: the pinned apps and the open ones (services/Dock.qml, shown by
 // components/DockApps.qml), one per monitor, at the bottom, left or right
@@ -127,8 +125,8 @@ Scope {
                 x: window.side === "left" ? window.edgeGap - outBy
                     : window.side === "right" ? window.room + outBy : window.room
                 y: window.side === "bottom" ? window.room + outBy : window.room
-                Behavior on x { Anim { duration: Theme.anim.normal } }
-                Behavior on y { Anim { duration: Theme.anim.normal } }
+                Behavior on x { Anim {} }
+                Behavior on y { Anim {} }
 
                 // Concentric with the icons' highlight (DockApps: radius md, 2 px
                 // inside its cell): its radius plus the gap to the card's edge,
@@ -147,57 +145,11 @@ Scope {
             }
 
             // ===== Name hint =====
-            DockTooltip { dock: window }
-        }
-    }
-
-    // The bar's hint box (services/Tooltip.qml), hanging from the dock's icon
-    // towards the middle of the screen
-    component DockTooltip: PopupWindow {
-        id: tip
-
-        required property var dock
-
-        readonly property Item target: Tooltip.shown && Tooltip.item?.QsWindow.window === dock ? Tooltip.item : null
-        property Item at: null
-        onTargetChanged: {
-            visible = false;
-            at = target;
-            if (target) Qt.callLater(() => { if (tip.at && tip.at === tip.target) tip.visible = true; });
-        }
-
-        readonly property int edge: dock.side === "left" ? Edges.Right : dock.side === "right" ? Edges.Left : Edges.Top
-        // Room for the shadow around the box, except towards the icon: the
-        // window must not cover it (PopupPlace.tipPads)
-        readonly property string place: dock.side === "left" ? "right" : dock.side === "right" ? "left" : "top"
-        readonly property var pads: PopupPlace.tipPads(place, Theme.spacing.sm, Theme.surface.shadowRoom)
-        anchor.item: at
-        anchor.rect: PopupPlace.rect(at?.width ?? 0, at?.height ?? 0, place, Theme.spacing.sm, pads.near, false)
-        anchor.edges: edge
-        anchor.gravity: edge
-
-        visible: false
-        color: "transparent"
-        implicitWidth: box.width + pads.left + pads.right
-        implicitHeight: box.height + pads.top + pads.bottom
-        mask: Region { item: box }
-
-        Surface {
-            id: box
-            x: tip.pads.left
-            y: tip.pads.top
-            width: label.width + Theme.spacing.md * 2
-            height: label.contentHeight + Theme.spacing.sm * 2
-            radius: Theme.radius.md
-
-            BarText {
-                id: label
-                anchors.centerIn: parent
-                text: Tooltip.text
-                bold: false
-                font.pixelSize: Theme.font.size.small
-                width: Math.min(implicitWidth, 320)
-                elide: Text.ElideRight
+            // Hanging from the icon towards the middle of the screen
+            WindowTip {
+                host: window
+                side: window.side === "left" ? "right" : window.side === "right" ? "left" : "top"
+                compact: true
             }
         }
     }

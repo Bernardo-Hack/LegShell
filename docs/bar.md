@@ -7,7 +7,6 @@ bar/
   Bar.qml           one window per monitor, with the 3 sections
   BarChunk.qml      a piece of a section: one widget, or small icons sharing one capsule
   BarWidget.qml     one widget by name ("clock", "tray"...): the Loader for each
-  BarTooltip.qml    this bar's floating tooltip
   parts/            bar-only parts: BarItem, Capsule, BarTip, MarqueeText
   popups/           cards that open from a widget: BarPopup, CalendarPopup, ClockPopup
   widgets/          the widgets
@@ -60,7 +59,7 @@ Bar.qml  (Variants: one PanelWindow per monitor with the bar on)
 - `chunks(section)` splits a section's widget list into pieces. "Groupable"
   icons (`keepawake`, `notifications`, `network`, `volume`) that sit next to
   each other become a single piece and share a capsule.
-- Each bar has its own `BarTooltip`.
+- Each bar has its own tooltip window (`components/WindowTip.qml`).
 
 ### BarSection.qml
 
@@ -133,28 +132,30 @@ All in `shell/config/Preferences.qml`, in the `barScreens` JSON:
 
 | Part | What it is |
 |---|---|
-| `BarItem` | Clickable item: icon, optional text and optional thumbnail (`image`). Icon only becomes a round button; with text it becomes a pill. Signals `clicked(mouse)` and `scrolled(steps)`. The base of volume, network and the like. |
-| `Capsule` | Pill with a background that groups items side by side (a `RowLayout` inside). With `clickable: true`, it gets tinted on hover and shows the hand cursor. |
+| `BarItem` | Clickable item: icon and optional text. Icon only becomes a round button; with text it becomes a pill. Signals `clicked(mouse)` and `scrolled(steps)`. The base of volume, network and the like. |
+| `Capsule` | Pill with a background that groups items side by side (a `GridLayout` inside: a row, or a column on a side bar). With `clickable: true`, it gets tinted on hover and shows the hand cursor. |
 | `BarTip` | A `HoverHandler` that shows the `text` tooltip while the mouse is over it (`""` = no tooltip). Inner items, such as a tray icon or a workspace, can have their own. |
 | `MarqueeText` | One line of text up to `maxWidth`. If it doesn't fit, it is cut with "…", or scrolls from side to side while `scrolling` is true. |
 
-**Wheel scrolling:** `BarItem`, `Workspaces` and `MediaPlayer` accumulate
-`angleDelta` and count one step every 120. That way a touchpad, which sends many
-small deltas, doesn't jump ten steps at once.
+**Wheel scrolling:** `BarItem`, `Workspaces` and `MediaPlayer` use
+`components/WheelStep.qml`, which accumulates `angleDelta` and counts one step
+every 120. That way a touchpad, which sends many small deltas, doesn't jump ten
+steps at once.
 
 ---
 
 ## 3. The floating tooltip
 
 ```
-BarTip (in the widget) ──show/hide──▶ services/Tooltip.qml (singleton) ◀── BarTooltip (one per bar)
+BarTip (in the widget) ──show/hide──▶ services/Tooltip.qml (singleton) ◀── WindowTip (one per bar)
 ```
 
 - `Tooltip` holds the current item and text. It opens after 500 ms of hovering
   and closes 300 ms after leaving, so it doesn't flicker when going from one
   widget to the next.
-- Each bar has a `BarTooltip` (`PopupWindow`), which only shows when the
-  `Tooltip` item is on it (`item.QsWindow.window === bar`). When the widget
+- Each bar has a `WindowTip` (`components/WindowTip.qml`, a `PopupWindow`; the
+  dock and the launcher use it too), which only shows when the `Tooltip` item
+  is on it (`item.QsWindow.window === bar`). When the widget
   changes, it closes and reopens at the new spot.
 - The tooltip's window never lies over the widget: towards it, the room
   around the box is only the gap, not the shadow room

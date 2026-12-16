@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
@@ -9,7 +8,6 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.config
-import qs.launcher.rows
 
 Scope {
     id: root
@@ -309,7 +307,7 @@ Scope {
                                     color: active ? Qt.alpha(Theme.colors.primary, 0.2)
                                          : tabMouse.containsMouse ? Theme.colors.surfaceVariant
                                          : Qt.alpha(Theme.colors.surfaceVariant, 0)
-                                    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+                                    Behavior on color { ColorAnim {} }
 
                                     Row {
                                         id: tabContent

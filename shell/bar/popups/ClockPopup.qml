@@ -64,7 +64,7 @@ BarPopup {
     readonly property real minutes: now ? now.getMinutes() + seconds / 60 : 0
     readonly property real hours: now ? now.getHours() % 12 + minutes / 60 : 0
 
-    readonly property var locale: Qt.locale(Preferences.language === "en" ? "en_US" : "pt_BR")
+    readonly property var locale: Qt.locale(I18n.locale)
 
     readonly property string utcOffset: now ? TimeUtil.utcOffset(now) : ""
 
@@ -94,7 +94,7 @@ BarPopup {
                         radius: Theme.radius.pill(height)
                         color: active ? Qt.alpha(Theme.colors.primary, 0.22)
                              : tabMouse.containsMouse ? Theme.colors.surfaceVariant : "transparent"
-                        Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+                        Behavior on color { ColorAnim {} }
 
                         BarText {
                             anchors.centerIn: parent
@@ -416,16 +416,9 @@ BarPopup {
                             }
                         }
 
-                        WheelHandler {
+                        WheelStep {
                             enabled: !Timers.timerActive
-                            property real accum: 0
-                            onWheel: event => {
-                                accum += event.angleDelta.y;
-                                if (Math.abs(accum) >= 120) {
-                                    Timers.addDuration(accum > 0 ? 60 : -60);
-                                    accum = 0;
-                                }
-                            }
+                            onStepped: steps => Timers.addDuration(steps * 60)
                         }
                     }
 

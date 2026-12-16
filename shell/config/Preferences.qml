@@ -28,7 +28,8 @@ Singleton {
         blockLoading: true
         printErrors: false
     }
-    // { user, language, radius, opacity, look: {...}, mode, colors: {...}, wallpaper: "file name" }
+    // { user, language, radius, opacity, look: {...}, font, fontSize, mode, colors: {...},
+    //   wallpaper: "file name" }
     readonly property var appearance: {
         if (!greeter) return null;
         try { return JSON.parse(appearanceFile.text()); } catch (e) { return {}; }
@@ -94,7 +95,7 @@ Singleton {
     readonly property real minOpacity: 0.3
 
     // Blur behind the see-through panels. Drawn by Hyprland, switched by
-    // services/PanelBlur.qml. (Only visible with some transparency.)
+    // services/WindowLook.qml. (Only visible with some transparency.)
     readonly property bool blur: look.blur ?? true
 
     // Outline of the panels, popups and cards (components/Surface.qml)
@@ -189,7 +190,6 @@ Singleton {
     // Text size: the "normal" size in px (Theme.font.size.normal); small and
     // large follow it (±2). The bar, the launcher's rows and tabs grow with it.
     readonly property int fontSize: appearance?.fontSize ?? adapter.fontSize
-    readonly property int defaultFontSize: 12
     readonly property int minFontSize: 10
     readonly property int maxFontSize: 16
 
@@ -645,7 +645,6 @@ Singleton {
         adapter.wallpaperDirs = JSON.stringify(wallpaperDirs.filter(d => d !== path));
     }
 
-    // Changes some of the look's values, keeping the others
     // The look's values (lookKeys) taken from an object: a theme, or this one
     // for the values in use. (QML's JavaScript has no Object.fromEntries.)
     function lookValues(from: var): var {
@@ -654,12 +653,13 @@ Singleton {
         return out;
     }
 
+    // Changes some of the look's values, keeping the others
     function setLook(changes: var) {
         const now = lookValues(root);
         adapter.look = JSON.stringify(Object.assign(now, changes));
     }
 
-    // One of the text values (border, borderColor, texture, textureStrength, density)
+    // One of the text values (lookOptions: border, borderColor, texture, ..., buttons)
     function setLookValue(key: string, value: string): bool {
         if (!lookOptions[key]?.includes(value)) return false;
         setLook({ [key]: value });
@@ -853,7 +853,7 @@ Singleton {
             root.setFontSize(px);
             return "ok";
         }
-        // Panel: bar | notifications | osd (the valid places are in the error)
+        // Panel: bar | notifications | osd | launcher (the valid places are in the error)
         function setPosition(panel: string, value: string): string {
             if (!root.positionOptions[panel]) return `unknown panel "${panel}". Valid: ${Object.keys(root.positionOptions).join(", ")}`;
             if (value === "custom" && !root.customPosition(panel)) return `${panel} has no custom position yet (setCustomPosition, or drag it: qs -c legshell ipc call placement edit ${panel})`;

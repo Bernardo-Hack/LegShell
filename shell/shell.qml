@@ -16,7 +16,7 @@ import qs.theme
 ShellRoot {
     // Services nothing on screen uses: a singleton only starts once something
     // mentions it, so they're mentioned here.
-    readonly property var backgroundServices: [AppThemes, GreeterSync, AutoTheme, Run, PanelBlur, WindowLook, ThemeFile, PaletteEditor]
+    readonly property var backgroundServices: [AppThemes, GreeterSync, AutoTheme, Run, WindowLook, ThemeFile, PaletteEditor]
 
     Wallpaper {}
     Bar {}

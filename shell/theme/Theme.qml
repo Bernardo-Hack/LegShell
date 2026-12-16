@@ -56,7 +56,7 @@ Singleton {
             readonly property int normal: Preferences.fontSize
             readonly property int small: normal - 2
             readonly property int large: normal + 2
-            readonly property int icon: 16   // EVEN, same as bar.itemHeight (24): (24-16)/2 = exactly 4px on each side
+            readonly property int icon: 16   // EVEN, like bar.itemHeight: centered on whole pixels
         }
     }
 
@@ -118,11 +118,9 @@ Singleton {
     // All follow ONE setting, Preferences.radius (the "lg" value, 12px by
     // default), changed in the launcher's Configurações → Aparência.
     readonly property QtObject radius: QtObject {
-        id: radii
         readonly property int lg: Preferences.radius
         readonly property int md: Math.round(lg * 2 / 3)   // 8 at the default
         readonly property int sm: Math.round(lg / 3)       // 4 at the default
-        readonly property int full: lg > 0 ? 9999 : 0      // circle (0 = everything square)
 
         // For "pill" shapes (capsules, buttons, tabs) of a given height:
         // a full pill at the default radius and above, proportionally less
@@ -153,7 +151,6 @@ Singleton {
 
         // Cubic Bézier, in QML's format: [x1, y1, x2, y2, 1, 1]
         readonly property var curve: root.motion.curve
-        readonly property string curveName: root.motion.name
     }
 
     // ===== Curve from Hyprland =====
@@ -218,7 +215,6 @@ Singleton {
     // Bar
     readonly property QtObject bar: QtObject {
         readonly property int height: itemHeight + 6
-        readonly property int radius: Preferences.radius   // bottom corners of the bar
         readonly property int padding: 8        // distance from the screen edges
         // Height of capsules and buttons: 24, more when the text is bigger (always
         // even, so the 16px icons sit exactly in the middle)

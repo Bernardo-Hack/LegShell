@@ -6,7 +6,7 @@ import QtQuick
 // The bar's floating hints: a small box under (above, with the bar at the
 // bottom) the widget the mouse is over, saying what it is / its details.
 //   BarTip (bar/parts/BarTip.qml)   reports the hover: show / hide
-//   bar/BarTooltip.qml               draws the box, one per bar
+//   components/WindowTip.qml          draws the box, one per bar (and dock, launcher)
 // It shows after a short wait; moving on to the next widget while one is
 // shown switches at once. No hints while a popup of the bar is open (the
 // calendar, the clock panel, a tray menu: AnchoredPopup tells it).
@@ -36,12 +36,6 @@ Singleton {
         text = value;
         if (!quick) delay.restart();
         linger.stop();
-    }
-    // The text changed (the volume while scrolling...)
-    function update(target, value: string) {
-        if (item !== target) return;
-        if (value) text = value;
-        else hide(target);
     }
     // null = whatever is shown
     function hide(target) {

@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import qs.config
+import "../config/TimeUtil.js" as TimeUtil
 
 // Clipboard history, stored by cliphist (~/.cache/cliphist/db).
 //
@@ -21,7 +22,8 @@ import qs.config
 Singleton {
     id: root
 
-    // [{ id: "12", text: "preview (up to 100 chars)", isImage: false, info: "" }]
+    // [{ id: "12", text: "preview (up to 100 chars)", isImage: false, info: "",
+    //    searchKey: "the text, lowercase and without accents" ("" for images) }]
     property var entries: []
 
     // ===== List =====
@@ -54,16 +56,11 @@ Singleton {
                         info: img ? img[1] : "",
                         // What the launcher searches: lowercase, no accents (made
                         // once here, not for every entry on every keystroke)
-                        searchKey: img ? "" : root.normalize(preview)
+                        searchKey: img ? "" : TimeUtil.normalize(preview)
                     };
                 });
             }
         }
-    }
-
-    // "Ação" → "acao" (same as Provider.normalize)
-    function normalize(text: string): string {
-        return (text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     }
 
     // ===== Actions =====

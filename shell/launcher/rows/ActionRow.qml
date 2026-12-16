@@ -1,8 +1,5 @@
-import Quickshell
-import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
-import qs.config
 import qs.theme
 import qs.components
 import qs.services
@@ -15,8 +12,7 @@ PageRow {
     onActivated: {
         if (!action.provider.useRow(action.row, false)) Launcher.close();
     }
-    readonly property bool canForget: (row?.kind === "wifi" && row.network.known)
-        || (row?.kind === "bt" && row.device.paired)
+    readonly property bool canForget: row?.kind === "bt" && row.device.paired
 
     ColumnLayout {
         id: actionBody

@@ -124,7 +124,7 @@ hl.bind("Num_Lock",  hl.dsp.exec_cmd(qsCall .. "keyboard refresh"), lockKeyOpts)
 -- LegShell's panels: blur behind the see-through ones. ignore_alpha: the
 -- launcher's 15% dim behind it stays unblurred (shell/panels/AppLauncher.qml).
 -- Kept in a global: the shell turns it off and on live (Settings → Appearance
--- → Blur) with legshell_blur:set_enabled(...) (shell/services/PanelBlur.qml)
+-- → Blur) with legshell_blur:set_enabled(...) (shell/services/WindowLook.qml)
 legshell_blur = hl.layer_rule({
     name = "legshell",
     match = {

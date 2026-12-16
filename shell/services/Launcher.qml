@@ -198,8 +198,6 @@ Singleton {
     }
 
     // ===== Results =====
-    // "Flattened" list for the ListView: in All mode, each section comes with a
-    // header (header: true) followed by its items.
     // What's typed in the search field (AppLauncher keeps it up to date)
     property string text: ""
 
@@ -235,11 +233,11 @@ Singleton {
         }
     }
 
-    // "Flattened" list for the ListView: each part (in All, or a shared tab)
-    // comes with a header (header: true) followed by its items.
     // The "top" ones first (the calculator's result), then the list's order
     // (ties by position: QML's sort isn't stable, Configurações could come before Hardware)
     readonly property var order: providers.map((p, i) => i).sort((a, b) => (providers[b].top ? 1 : 0) - (providers[a].top ? 1 : 0) || a - b)
+    // "Flattened" list for the ListView: each part (in All, or a shared tab)
+    // comes with a header (header: true) followed by its items.
     readonly property var results: {
         const list = [];
         const tab = filter > 0 ? tabs[filter - 1] : null;
@@ -256,7 +254,6 @@ Singleton {
         return list;
     }
 
-    // ⏎ on an item with a page (cursor on the list) = go into the page
     // A menu (components/PopupMenu, e.g. a page's select) open over the
     // launcher: while it's open, the launcher's keys go to it.
     property var menu: null
@@ -265,6 +262,7 @@ Singleton {
     // takes the keyboard back (panels/AppLauncher.qml)
     signal focusSearch()
 
+    // ⏎ on an item with a page (cursor on the list) = go into the page
     function activate(item, alt: bool) {
         if (!item || item.header) return;
         if (!inPage && enterPage(item)) return;

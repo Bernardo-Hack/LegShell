@@ -13,7 +13,7 @@ import qs.config
 Singleton {
     id: root
 
-    // Panel being placed: "notifications" | "osd" ("" = editor closed)
+    // Panel being placed: "notifications" | "osd" | "launcher" ("" = editor closed)
     property string panel: ""
     readonly property bool active: panel !== ""
     // Monitor the editor opened on (fixed while it's open)

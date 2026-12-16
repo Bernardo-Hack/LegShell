@@ -1,6 +1,5 @@
 import Quickshell
 import QtQuick
-import QtQuick.Layouts
 import qs.config
 import qs.theme
 import qs.components
@@ -35,7 +34,10 @@ Scope {
 
             color: "transparent"
 
-            BarTooltip { bar: window }
+            WindowTip {
+                host: window
+                side: window.popupSide || (window.atBottom ? "top" : "bottom")
+            }
 
             Surface {
                 shadow: false
@@ -45,10 +47,10 @@ Scope {
                 anchors.bottomMargin: window.edge === "top" ? 0 : hide
                 anchors.leftMargin: window.edge === "right" ? 0 : hide
                 anchors.rightMargin: window.edge === "left" ? 0 : hide
-                topLeftRadius: window.edge === "bottom" || window.edge === "right" ? Theme.bar.radius : 0
-                topRightRadius: window.edge === "bottom" || window.edge === "left" ? Theme.bar.radius : 0
-                bottomLeftRadius: window.edge === "top" || window.edge === "right" ? Theme.bar.radius : 0
-                bottomRightRadius: window.edge === "top" || window.edge === "left" ? Theme.bar.radius : 0
+                topLeftRadius: window.edge === "bottom" || window.edge === "right" ? Theme.radius.lg : 0
+                topRightRadius: window.edge === "bottom" || window.edge === "left" ? Theme.radius.lg : 0
+                bottomLeftRadius: window.edge === "top" || window.edge === "right" ? Theme.radius.lg : 0
+                bottomRightRadius: window.edge === "top" || window.edge === "left" ? Theme.radius.lg : 0
             }
 
             readonly property var groupable: ["keepawake", "notifications", "network", "volume"]

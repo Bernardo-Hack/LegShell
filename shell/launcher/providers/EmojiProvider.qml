@@ -38,12 +38,8 @@ Provider {
         }
     }
 
-    FileView {
-        id: recentFile
+    JsonStore {
         path: Quickshell.statePath("emoji.json")
-        printErrors: false
-        onAdapterUpdated: writeAdapter()
-
         JsonAdapter {
             id: recent
             property list<string> used: []

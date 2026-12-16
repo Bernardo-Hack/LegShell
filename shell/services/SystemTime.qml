@@ -27,7 +27,6 @@ Singleton {
     property bool localRtc: false     // the motherboard clock keeps local time (Windows does)
     // The last change that failed (wrong password, cancelled...): "" = none
     property string error: ""
-    readonly property bool busy: change.running
 
     // Time zones by region: { "America": ["America/Sao_Paulo", ...], ..., "UTC": ["UTC"] }
     // (only the "Region/City" ones and UTC: not the old aliases like "Brazil/East")

@@ -2,7 +2,6 @@ import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
 import QtQuick
-import qs.config
 import qs.theme
 import qs.components
 import qs.bar.parts
@@ -33,7 +32,7 @@ Capsule {
             implicitHeight: Theme.bar.itemHeight
             radius: Theme.radius.pill(height)
             color: mouseArea.containsMouse ? Theme.colors.surface : Qt.alpha(Theme.colors.surface, 0)
-            Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+            Behavior on color { ColorAnim {} }
 
             IconImage {
                 anchors.centerIn: parent

@@ -109,10 +109,6 @@ Singleton {
         Osd.show(icon, `${Math.round(avg * 100)}%`, avg, false, I18n.t("Brilho"));
     }
 
-    function setAll(value: int) {
-        monitors.forEach(m => set(m.connector, value));
-    }
-
     Timer {
         id: writeDelay
         interval: 250

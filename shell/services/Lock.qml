@@ -38,9 +38,6 @@ Singleton {
     readonly property bool checking: pam.active
     readonly property string user: Quickshell.env("USER")
 
-    // Shown in any mode (locked or preview)
-    readonly property bool showing: locked || preview
-
     // Right password: the screen fades out first (LockContent watches this),
     // THEN the lock is released — so it doesn't just cut to the desktop.
     property bool unlocking: false

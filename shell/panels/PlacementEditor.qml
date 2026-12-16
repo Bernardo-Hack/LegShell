@@ -312,7 +312,6 @@ Scope {
                         // (an Item, not a layout: a layout inside a layout fills by
                         // default, which would ignore this width and take all the room)
                         Item {
-                            id: sampleList
                             Layout.preferredWidth: Math.round(sampleRow.splitWidth * window.gl / 100)
                             Layout.fillHeight: true
 
@@ -399,7 +398,6 @@ Scope {
                     ] : []
 
                     MouseArea {
-                        id: handle
                         required property var modelData
                         x: modelData.w ? ghost.width - 8 : 0
                         y: modelData.h ? ghost.height - 8 : 0

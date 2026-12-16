@@ -66,13 +66,13 @@ Capsule {
             }
 
             Behavior on implicitWidth {
-                Anim { duration: Theme.anim.normal }
+                Anim {}
             }
             Behavior on implicitHeight {
-                Anim { duration: Theme.anim.normal }
+                Anim {}
             }
             Behavior on color {
-                ColorAnim { duration: Theme.anim.fast }
+                ColorAnim {}
             }
 
             MouseArea {
@@ -101,15 +101,7 @@ Capsule {
         }
     }
 
-    property real wheelAccum: 0
-
-    WheelHandler {
-        onWheel: event => {
-            root.wheelAccum += event.angleDelta.y;
-            if (Math.abs(root.wheelAccum) >= 120) {
-                root.step(root.wheelAccum > 0 ? 1 : -1);
-                root.wheelAccum = 0;
-            }
-        }
+    WheelStep {
+        onStepped: steps => root.step(steps > 0 ? 1 : -1)
     }
 }

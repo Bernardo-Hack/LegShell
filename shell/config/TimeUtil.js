@@ -13,6 +13,7 @@
 //   duration(187)          → "3:07"     duration(187, true) → "03:07"
 //   duration(3725)         → "1:02:05"
 //   capitalize("quarta")   → "Quarta"
+//   normalize("Ação")      → "acao" (what the launcher's search compares)
 
 function pad2(n) {
     return String(n).padStart(2, "0");
@@ -53,4 +54,8 @@ function duration(seconds, padMinutes) {
 
 function capitalize(text) {
     return text ? text.charAt(0).toUpperCase() + text.slice(1) : "";
+}
+
+function normalize(text) {
+    return (text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }

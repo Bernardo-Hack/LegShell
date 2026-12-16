@@ -73,11 +73,8 @@ Singleton {
 
     // ===== Remembered between logins: last user and session =====
     // In greeterDir/state (only the greeter user can write there)
-    FileView {
+    JsonStore {
         path: Preferences.greeterDir + "/state/last.json"
-        blockLoading: true
-        printErrors: false
-        onAdapterUpdated: writeAdapter()
         JsonAdapter {
             id: remembered
             property string user: ""

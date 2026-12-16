@@ -11,8 +11,6 @@ Rectangle {
     id: root
 
     property bool checked
-    // Keyboard cursor on it (the launcher's pages): a ring like the pills'
-    property bool cursor: false
 
     signal toggled
 
@@ -20,9 +18,9 @@ Rectangle {
     implicitHeight: 20
     radius: height / 2
     color: checked ? Theme.colors.primary : Theme.colors.surfaceVariant
-    border.width: cursor ? 2 : checked ? 0 : 1
-    border.color: cursor ? Theme.colors.surfaceText : Theme.colors.outline
-    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+    border.width: checked ? 0 : 1
+    border.color: Theme.colors.outline
+    Behavior on color { ColorAnim {} }
 
     Rectangle {
         width: root.height - 6

@@ -21,7 +21,7 @@ Rectangle {
     color: focused ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0)
     border.width: focused ? 1 : 0
     border.color: Qt.alpha(Theme.colors.primary, 0.5)
-    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+    Behavior on color { ColorAnim {} }
 
     MouseArea {
         id: frameMouse

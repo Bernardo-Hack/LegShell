@@ -105,11 +105,8 @@ PagedProvider {
     function rows(kind: string): var {
         switch (kind) {
         case "appearance": return themeRows();
-        case "panels":
-        case "bar":
-        case "position": return panelsRows();
+        case "panels": return panelsRows();
         case "wallpaper": return wallpaperRows();
-        case "font": return themeRows();
         case "weather": return weatherRows();
         case "language": return languageRows();
         case "apps": return appsRows();
@@ -506,7 +503,6 @@ PagedProvider {
         return list;
     }
 
-    // The palettes (source "palette" only): new one, the list, and yours being edited
     function paletteRows(): var {
         const s = ColorScheme.settings;
         const list = [];
@@ -605,7 +601,6 @@ PagedProvider {
         })[name] ?? (name.startsWith("user:") ? name.slice(5) : name);
     }
 
-    // A choice row for one of the look's text values (Preferences.lookOptions)
     function lookRow(key: string, icon: string, half: string, title: string, labels: var): var {
         const row = {
             key: "choice:look:" + key, type: "choice", kind: "look:" + key, icon, title,
@@ -616,9 +611,6 @@ PagedProvider {
         return row;
     }
 
-    // Two look keys in one select: the border's thickness and color, the
-    // texture and its strength. "none" alone, then "<main>:<detail>"
-    // ("thin:primary", "grain:medium"); none has no detail.
     function pairRow(key: string, detail: string, icon: string, half: string, title: string, labels: var, details: var): var {
         const main = Preferences[key];
         const options = [{ value: "none", label: I18n.t("Nenhuma") }];
@@ -691,7 +683,6 @@ PagedProvider {
         });
     }
 
-    // Beside the LegShell page's title: the version and the commit
     function pageNote(kind: string): string {
         if (kind !== "about") return "";
         const u = Updates;
@@ -733,8 +724,6 @@ PagedProvider {
         if (sections.length > 0) list.push({ key: "label:changelog", type: "label", title: I18n.t("Changelog") });
         return list.concat(sectioned(sections));
     }
-
-    readonly property bool updatesKnown: Updates.isClone
 
     property string dirChoices: ""
     property var dirAsk: null
@@ -1120,13 +1109,11 @@ PagedProvider {
         }
         if (kind === "terminal") return Preferences.setTerminal(value);
         if (kind === "theme") return value === "custom" || Preferences.setTheme(value);
-        if (kind === "blur") return Preferences.setBlur(value === "on");
         if (kind.startsWith("look:")) return Preferences.setLookValue(kind.slice(5), value);
         if (kind.startsWith("lookpair:")) {
             const [, key, detail] = kind.split(":");
             const [main, sub] = value.split(":");
             if (!Preferences.lookOptions[key].includes(main)) return false;
-            // one write for both keys (two in a row could lose the first)
             Preferences.setLook(sub && Preferences.lookOptions[detail].includes(sub) ? { [key]: main, [detail]: sub } : { [key]: main });
             return true;
         }

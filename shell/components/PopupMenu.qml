@@ -124,10 +124,6 @@ AnchoredPopup {
     // The entries shown now (a JS list either way)
     readonly property var entries: items ?? [opener0, opener1, opener2, opener3][stack.length].children.values
 
-    // upward (AnchoredPopup) = opens ABOVE the item (e.g. the tray when the bar
-    // is at the bottom). Assumes the item's window sits on the screen's bottom edge.
-    // sideways = beside the item, going down from its top.
-
     // Tallest the list of entries may get: from where the menu starts to the
     // screen's far edge (minus a margin and the card's own extras)
     readonly property real maxListHeight: {
@@ -284,7 +280,7 @@ AnchoredPopup {
         implicitHeight: Theme.font.size.normal + 18
         radius: Theme.radius.md
         color: highlighted && enabled ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0)
-        Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+        Behavior on color { ColorAnim {} }
         opacity: enabled ? 1 : 0.45
 
         RowLayout {

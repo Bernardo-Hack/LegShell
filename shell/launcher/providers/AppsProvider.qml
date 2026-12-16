@@ -76,13 +76,8 @@ Provider {
         Run.desktop(app);
     }
 
-    FileView {
+    JsonStore {
         path: Quickshell.statePath("launcher.json")
-        onAdapterUpdated: writeAdapter()
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) writeAdapter();
-        }
-
         JsonAdapter {
             id: usage
             property var counts: ({})

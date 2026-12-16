@@ -256,7 +256,6 @@ Singleton {
     // Made on demand (the page asks, ensurePreviews) — one matugen run per
     // style, ~0.1 s each — and cached per wallpaper.
     readonly property var schemePreviews: previewCache.key === settings.wallpaper ? previewCache.previews : ({})
-    readonly property bool previewing: previewer.running
 
     FileView {
         id: previewFile

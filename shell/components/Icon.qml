@@ -8,7 +8,6 @@ import qs.theme
 //
 // It's a Text underneath, so "color" works and it can be animated with Behavior.
 Text {
-    id: root
 
     property string name
     property int size: Theme.font.size.icon

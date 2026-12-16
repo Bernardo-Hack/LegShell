@@ -34,7 +34,7 @@ Rectangle {
     radius: Theme.radius.pill(height)
     color: filled ? (buttonMouse.containsMouse ? Qt.tint(accent, Qt.alpha(accentText, 0.15)) : accent)
         : buttonMouse.containsMouse ? Qt.alpha(accent, 0.25) : Qt.alpha(accent, 0.12)
-    Behavior on color { ColorAnim { duration: Theme.anim.fast } }
+    Behavior on color { ColorAnim {} }
 
     BarText {
         id: buttonLabel

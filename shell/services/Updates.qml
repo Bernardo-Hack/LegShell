@@ -34,8 +34,6 @@ Singleton {
     // [{ title: "Unreleased" | "0.1.0 — 2026-12-08", version: "" | "0.1.0", body: "markdown" }]
     property var changelog: []
     readonly property string version: changelog.find(e => e.version)?.version ?? ""
-    // The Unreleased entry has something: newer than the version
-    readonly property bool unreleased: changelog.some(e => !e.version && e.body.trim() !== "")
 
     // ===== The update check =====
     property bool checking: false

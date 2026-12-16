@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
@@ -123,7 +122,7 @@ Scope {
                         Layout.maximumWidth: 360
                         elide: Text.ElideRight
                         horizontalAlignment: card.hasBar ? Text.AlignRight : Text.AlignLeft
-                        color: Osd.highlight ? Theme.colors.primary : Theme.colors.surfaceText
+                        color: card.accent
                     }
                 }
             }

@@ -9,8 +9,9 @@ import qs.theme
 // Gives the windows the shell's look, set live in Hyprland with
 //   hyprctl eval 'hl.config({ ... })'
 // again after each config reload (that puts back the values from
-// ~/.config/hypr/user/decorations.lua). Three parts, each switched by a Lua
-// global that LegShell's hyprland.lua sets to true:
+// ~/.config/hypr/user/decorations.lua). Also switches the blur behind the
+// shell's own panels (see "Panels' blur" below). Three parts for the windows,
+// each switched by a Lua global that LegShell's hyprland.lua sets to true:
 //   legshell_window_shadow  decoration.shadow: the same shadow as the panels
 //                           (Configurações → Aparência → Sombra: none / soft /
 //                           strong, in the theme's shadow color)
@@ -56,14 +57,25 @@ Singleton {
     // quarter circle (rounding_power 2; lower is squarer, higher rounder)
     readonly property string rounding: `{ rounding = ${Theme.radius.lg}, rounding_power = 2 }`
 
+    // ===== Panels' blur =====
+    // Configurações → Aparência → Blur (Preferences.blur). The blur is
+    // Hyprland's: a layer rule in hypr/legshell/shell.lua, kept in the Lua
+    // global "legshell_blur", so it can be switched without reloading:
+    //   hyprctl eval 'legshell_blur:set_enabled(false)'
+    // (How strong it is — size, passes — is Hyprland's decoration.blur, shared
+    // with the windows: ~/.config/hypr/user/decorations.lua.)
+    readonly property bool blur: Preferences.blur
+
     // "rgba(rrggbbaa)", as Hyprland takes colors
     function hyprColor(c: color, alpha: real): string {
         const hex = v => Math.round(v * 255).toString(16).padStart(2, "0");
         return `rgba(${hex(c.r)}${hex(c.g)}${hex(c.b)}${hex(alpha)})`;
     }
 
-    // "if": a Hyprland config without the global keeps its own values
+    // "if": a Hyprland config without the global keeps its own values (and one
+    // without LegShell's shell.lua has no blur rule)
     readonly property string lua:
+        `if legshell_blur then legshell_blur:set_enabled(${blur}) end ` +
         `if legshell_window_shadow then hl.config({ decoration = { shadow = ${shadow} } }) end ` +
         `if legshell_window_border then hl.config(${border}) end ` +
         `if legshell_window_rounding then hl.config({ decoration = ${rounding} }) end`
