@@ -85,7 +85,7 @@ PagedProvider {
                 title: I18n.t("Aplicativos"),
                 subtitle: I18n.t("Terminal") + ": " + Run.terminalName + (Run.pickedTerminal ? "" : " " + I18n.t("(automático)")),
                 icon: "square-terminal",
-                words: "aplicativos apps programas terminal kitty alacritty foot ghostty wezterm konsole xterm uwsm"
+                words: "aplicativos apps programas terminal kitty alacritty foot ghostty wezterm konsole xterm uwsm tema cores gtk qt kde btop vscodium zsh p10k powerlevel10k"
             },
             {
                 key: "settings:about",
@@ -850,15 +850,45 @@ PagedProvider {
                     .concat(Run.installed.map(t => ({ value: t, label: t })))
             },
             {
-                key: "note:terminal", type: "note",
-                title: I18n.t("Usado pelos apps de terminal, pelo nmtui (Wi-Fi) e pelos comandos > do launcher. Automático: o $TERMINAL, senão o primeiro instalado.")
-            },
-            {
                 key: "note:uwsm", type: "note",
                 title: Run.hasUwsm ? I18n.t("Os apps abrem pelo uwsm (cada um no seu escopo do systemd).")
                                    : I18n.t("uwsm não encontrado: os apps abrem direto.")
             }
-        ];
+        ].concat(sectioned([{
+            name: "appthemes", icon: "palette", title: I18n.t("Tema dos apps"),
+            subtitle: I18n.t("%1 de %2 seguem a shell",
+                Preferences.appThemeNames.filter(a => Preferences.appThemeOn(a)).length, Preferences.appThemeNames.length),
+            rows: () => [appThemeRow("system", undefined)].concat(
+                ["gtk", "qt", "kde", "kitty", "alacritty", "btop", "vscode", "zsh"]
+                    .map((app, i) => appThemeRow(app, i % 2 === 0 ? "left" : "right")))
+        }]));
+    }
+
+    readonly property var appThemeInfo: ({
+        system: { icon: "sun-moon", title: I18n.t("Claro / escuro do sistema"), live: I18n.t("gsettings · apps GTK, navegadores e portais seguem") },
+        gtk: { icon: "layers", title: "GTK 3 / 4", live: I18n.t("ao reabrir · adw-gtk3"), unset: I18n.t("falta o @import no gtk.css") },
+        qt: { icon: "app-window", title: "Qt (qt6ct)", live: I18n.t("ao reabrir"), unset: I18n.t("falta o color_scheme_path no qt6ct.conf") },
+        kde: { icon: "monitor", title: I18n.t("Apps do KDE"), live: I18n.t("kdeglobals · ao reabrir") },
+        kitty: { icon: "square-terminal", title: "kitty", live: I18n.t("ao vivo"), unset: I18n.t("falta o include no kitty.conf") },
+        alacritty: { icon: "square-terminal", title: "Alacritty", live: I18n.t("ao vivo"), unset: I18n.t("falta o import no alacritty.toml") },
+        btop: { icon: "cpu", title: "btop", live: I18n.t("ao reabrir"), unset: I18n.t("falta o color_theme no btop.conf") },
+        vscode: { icon: "code-xml", title: "VSCodium", live: I18n.t("ao vivo · extensão Matugen Theme"), unset: I18n.t("falta a extensão Matugen Theme") },
+        zsh: { icon: "terminal", title: "zsh (Powerlevel10k)", live: I18n.t("no próximo prompt"), unset: I18n.t("falta a linha no ~/.zshrc") }
+    })
+
+    function appThemeRow(app: string, half: var): var {
+        const info = appThemeInfo[app];
+        const on = Preferences.appThemeOn(app);
+        const state = AppThemes.setup[app] ?? "ok";
+        return {
+            key: "apptheme:" + app, type: "action", kind: "apptheme", app, half, muted: true,
+            icon: info.icon, title: info.title,
+            subtitle: !on ? (app === "kde" ? I18n.t("desligado · mantém as últimas cores") : I18n.t("desligado · cores do próprio app"))
+                : state === "missing" ? I18n.t("não instalado")
+                : state === "unset" ? info.unset
+                : info.live,
+            hint: "", toggle: on
+        };
     }
 
     function languageRows(): var {
@@ -1053,6 +1083,7 @@ PagedProvider {
             else if (row.kind === "deletepalette") PaletteEditor.remove();
             else if (row.kind === "importthemes") ThemeFile.importThemes();
             else if (row.kind === "updatecheck") Preferences.setUpdateCheck(!Preferences.updateCheck);
+            else if (row.kind === "apptheme") Preferences.setAppTheme(row.app, !Preferences.appThemeOn(row.app));
             else if (row.kind === "update" && Updates.isClone) {
                 if (Updates.behind > 0) {
                     Updates.update();
@@ -1127,6 +1158,7 @@ PagedProvider {
     onPageKindChanged: {
         heldWidget = "";
         if (pageKind === "about" && !Updates.checking) Updates.check();
+        if (pageKind === "apps") AppThemes.checkSetup();
     }
     Connections {
         target: Launcher

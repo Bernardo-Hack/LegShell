@@ -75,7 +75,9 @@ Lua config.
   matugen, then any of the 16 colors by hand, in `~/.config/legshell/palettes/`);
   the theme is written to GTK, Qt, KDE,
   kitty, alacritty, btop, VSCodium (through the Matugen Theme extension) and
-  the zsh prompt with Powerlevel10k (`assets/p10k.zsh`, live).
+  the zsh prompt with Powerlevel10k (`assets/p10k.zsh`, live). Settings →
+  Applications → App themes turns each app on or off and says whether its
+  config reads the colors yet.
 - **Themes** (Settings → Appearance → Theme): Default, Glass, Soft, Solid,
   Square, Grain and Paper set at once the corners, the transparency, the blur
   behind the panels, the border (none / thin / bold, subtle or accent color),

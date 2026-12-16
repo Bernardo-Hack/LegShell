@@ -13,7 +13,9 @@
 # changed: the values it set are kept here, and each new theme maps from them.
 #
 # Live: before each prompt it checks whether that file changed (another
-# theme, light/dark) and, if so, maps again and runs `p10k reload`.
+# theme, light/dark) and, if so, maps again and runs `p10k reload`. When the
+# file is gone (Configurações → Aplicativos → Tema dos apps → zsh off), it puts
+# ~/.p10k.zsh's own colors back.
 
 zmodload -F zsh/stat b:zstat 2>/dev/null
 
@@ -61,19 +63,34 @@ function _legshell_p10k_apply() {
   fi
 }
 
-# Before each prompt: the file changed → map again and reload p10k
+# ~/.p10k.zsh's own values back
+function _legshell_p10k_restore() {
+  local name value
+  for name value in ${(kv)_legshell_p10k_orig}; do typeset -g $name=$value; done
+  [[ -n $_legshell_p10k_git ]] && functions[my_git_formatter]=$_legshell_p10k_git
+}
+
+# Before each prompt: the file changed → map again and reload p10k; the
+# file is gone → p10k's own colors again
 function _legshell_p10k_check() {
   local -a stamp
-  zstat -A stamp +mtime -- $_legshell_p10k_file 2>/dev/null || return 0
+  if ! zstat -A stamp +mtime -- $_legshell_p10k_file 2>/dev/null; then
+    if [[ -n $_legshell_p10k_stamp ]]; then
+      _legshell_p10k_stamp=
+      _legshell_p10k_restore
+      (( $+functions[p10k] )) && p10k reload
+    fi
+    return 0
+  fi
   [[ $stamp[1] == $_legshell_p10k_stamp ]] && return 0
-  local first=$(( ! ${#_legshell_p10k_stamp} ))
   _legshell_p10k_stamp=$stamp[1]
   _legshell_p10k_apply || return 0
-  # The first time p10k hasn't started yet: it reads the colors on its own
-  (( first )) || { (( $+functions[p10k] )) && p10k reload; }
+  # Loading ~/.zshrc p10k hasn't started yet: it reads the colors on its own
+  (( _legshell_p10k_started )) && (( $+functions[p10k] )) && p10k reload
   return 0
 }
 
 _legshell_p10k_check
+typeset -g _legshell_p10k_started=1
 autoload -Uz add-zsh-hook
 add-zsh-hook precmd _legshell_p10k_check

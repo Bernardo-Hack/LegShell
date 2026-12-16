@@ -556,6 +556,26 @@ Singleton {
     readonly property string terminal: adapter.terminal
     function setTerminal(name: string) { adapter.terminal = name; }
 
+    // Apps whose colors follow the shell's theme (services/AppThemes.qml),
+    // each one on unless turned off in Configurações → Aplicativos → Tema dos
+    // apps. Saved as the list of the ones turned off, so a new app starts on.
+    //   system   dark/light through gsettings (GTK apps, browsers, portals)
+    //   gtk qt kde kitty alacritty btop vscode zsh   each one's color file
+    readonly property var appThemeNames: ["system", "gtk", "qt", "kde", "kitty", "alacritty", "btop", "vscode", "zsh"]
+    readonly property var appThemesOff: {
+        try {
+            const list = JSON.parse(adapter.appThemesOff || "[]");
+            return Array.isArray(list) ? list.filter(n => appThemeNames.includes(n)) : [];
+        } catch (e) { return []; }
+    }
+    function appThemeOn(name: string): bool { return !appThemesOff.includes(name); }
+    function setAppTheme(name: string, on: bool): bool {
+        if (!appThemeNames.includes(name)) return false;
+        const rest = appThemesOff.filter(n => n !== name);
+        adapter.appThemesOff = JSON.stringify(on ? rest : rest.concat([name]));
+        return true;
+    }
+
     // Look for LegShell updates on its own (services/Updates.qml: a few
     // minutes after the start, then every 6 h) and notify when there's one
     readonly property bool updateCheck: adapter.updateCheck
@@ -736,6 +756,7 @@ Singleton {
             property string barScreens: ""         // JSON: see barScreens
             property string notificationGroup: "none"
             property string terminal: ""
+            property string appThemesOff: ""       // JSON list: see appThemesOff
             property bool updateCheck: true
             property string updateNotified: ""
             property string dock: ""               // JSON: see dockSaved
@@ -751,7 +772,7 @@ Singleton {
     //                         | setLauncherSize 1100 600 | setLauncherList 45
     //                         | setBarShown DP-3 false | setBarPosition DP-3 bottom
     //                         | setBarWidget DP-3 tray false | moveBarWidget DP-3 clock left 0
-    //                         | resetBarLayout DP-3 | get
+    //                         | resetBarLayout DP-3 | setAppTheme kitty false | get
     IpcHandler {
         target: "preferences"
 
@@ -888,11 +909,15 @@ Singleton {
             return "ok";
         }
         function resetBarLayout(screen: string): void { root.resetBarLayout(screen); }
+        function setAppTheme(app: string, on: bool): string {
+            if (!root.setAppTheme(app, on)) return `unknown app "${app}". Valid: ${root.appThemeNames.join(", ")}`;
+            return "ok";
+        }
         function listFonts(): string {
             return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
         }
         function get(): string {
-            return `language: ${root.language}, theme: ${root.theme}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, blur: ${root.blur}, border: ${root.border} ${root.borderColor}, texture: ${root.texture} ${root.textureStrength}, density: ${root.density}, shadow: ${root.shadow}, buttons: ${root.buttons}, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDirs: ${root.wallpaperDirs.join(" ")}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%, barScreens: ${adapter.barScreens || "all default"}`;
+            return `language: ${root.language}, theme: ${root.theme}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, blur: ${root.blur}, border: ${root.border} ${root.borderColor}, texture: ${root.texture} ${root.textureStrength}, density: ${root.density}, shadow: ${root.shadow}, buttons: ${root.buttons}, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDirs: ${root.wallpaperDirs.join(" ")}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%, barScreens: ${adapter.barScreens || "all default"}, app themes off: ${root.appThemesOff.join(" ") || "none"}`;
         }
     }
 }
