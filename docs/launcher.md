@@ -418,7 +418,7 @@ is the slider with a percentage and an optional mute button.
   (`components/WindowTip.qml`).
 - **Panels:** `panelsRows()` makes one `section` row per panel (Bar, Dock,
   Notifications, OSD, Launcher; `openSections`, reset when the launcher
-  closes, Bar open) followed by its rows when open (`sectioned()`).
+  closes, all closed) followed by its rows when open (`sectioned()`).
 - **Appearance:** `themeRows()` is three sections through the same
   `sectioned()`: Cores (`colorRows()`, open), Tema (`lookRows()`) and Fonte
   (`fontRows()`; there is no Font page any more: kind `font` shows Appearance).

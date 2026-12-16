@@ -232,7 +232,7 @@ PagedProvider {
         return list;
     }
 
-    property var openSections: ({ bar: true, colors: true })
+    property var openSections: ({ colors: true })
     function toggleSection(name: string) {
         const open = Object.assign({}, openSections);
         open[name] = !open[name];
@@ -1013,7 +1013,7 @@ PagedProvider {
                 root.tzRegion = "";
                 root.barScreen = "";
                 root.paletteOpen = false;
-                root.openSections = { bar: true, colors: true };
+                root.openSections = { colors: true };
                 root.openFolders = {};
                 Weather.clearMatches();
             }

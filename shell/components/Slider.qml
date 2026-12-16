@@ -2,7 +2,9 @@ import QtQuick
 import qs.theme
 
 // Horizontal slider, 0.0 to 1.0.
-//   click / drag = jump to that point     mouse wheel = ±step
+//   click / drag = jump to that point     mouse wheel = ±step per notch
+//   (a notch is 120 of angleDelta: smooth-scrolling mice and touchpads send it
+//   in smaller pieces, which are added up instead of each counting as a step)
 //
 // It does NOT change "value" by itself: it emits moved(newValue) and whoever
 // uses it decides (e.g. Audio.setVolume). That way "value" stays a binding to
@@ -12,7 +14,8 @@ Item {
     id: root
 
     property real value: 0          // 0.0 to 1.0
-    property real step: 0.05        // mouse wheel
+    property real step: 0.05        // mouse wheel, per notch
+    property real wheelAccum: 0
     property color color: Theme.colors.primary
     property bool muted: false      // greyed out (e.g. muted volume)
 
@@ -68,6 +71,12 @@ Item {
         cursorShape: Qt.PointingHandCursor
         onPressed: e => root.emitAt(e.x - 4)
         onPositionChanged: e => { if (pressed) root.emitAt(e.x - 4); }
-        onWheel: e => root.moved(Math.max(0, Math.min(1, root.value + (e.angleDelta.y > 0 ? root.step : -root.step))))
+        onWheel: e => {
+            root.wheelAccum += e.angleDelta.y;
+            const notches = Math.trunc(root.wheelAccum / 120);
+            if (notches === 0) return;
+            root.wheelAccum -= notches * 120;
+            root.moved(Math.max(0, Math.min(1, root.value + notches * root.step)));
+        }
     }
 }

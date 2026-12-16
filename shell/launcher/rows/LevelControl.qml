@@ -15,6 +15,7 @@ RowLayout {
     property string icon
     property string mutedIcon
     property string valueText: Math.round(value * 100) + "%"
+    property real step: 0.05
     signal moved(real value)
     signal toggleMute
 
@@ -30,6 +31,7 @@ RowLayout {
     Slider {
         Layout.fillWidth: true
         value: level.value
+        step: level.step
         muted: level.muted
         onMoved: v => level.moved(v)
     }

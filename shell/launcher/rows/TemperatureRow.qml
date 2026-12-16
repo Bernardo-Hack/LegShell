@@ -26,7 +26,7 @@ PageRow {
             Icon { name: "thermometer"; size: 16; color: Theme.colors.surfaceVariantText }
             BarText { Layout.fillWidth: true; text: I18n.t("Temperatura") }
             BarText {
-                text: I18n.t("quente ← → frio")
+                text: I18n.t("neutra ← → quente")
                 bold: false
                 font.pixelSize: Theme.font.size.small
                 color: Theme.colors.outline
@@ -35,9 +35,10 @@ PageRow {
 
         LevelControl {
             canMute: false
-            value: (NightLight.settings.temperature - NightLight.minTemperature) / temp.range
-            valueText: NightLight.settings.temperature + "K"
-            onMoved: v => NightLight.setTemperature(NightLight.minTemperature + v * temp.range)
+            step: 250 / temp.range
+            value: (NightLight.maxTemperature - NightLight.settings.temperature) / temp.range
+            valueText: NightLight.neutral ? I18n.t("neutra") : NightLight.settings.temperature + "K"
+            onMoved: v => NightLight.setTemperature(NightLight.maxTemperature - v * temp.range)
         }
     }
 }

@@ -544,7 +544,7 @@ PagedProvider {
         if (!row) return;
         if (row.type === "audio") setNodeVolume(row.node, (row.node.audio?.volume ?? 0) + step * 0.05);
         else if (row.type === "brightness") Brightness.change(row.connector, step * 5);
-        else if (row.type === "temperature") NightLight.changeTemperature(step);
+        else if (row.type === "temperature") NightLight.changeWarmth(step);
         else if (row.type === "time") NightLight.changeTime(row.which, step);
     }
 

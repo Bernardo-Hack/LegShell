@@ -35,6 +35,13 @@ Versions follow [semantic versioning](https://semver.org): while LegShell is
 - **Media:** the mouse wheel over a player's row changes its volume (MPRIS,
   when the player has one) and over an app's row (App volume) that app's
   volume, ±5% a notch.
+- **Night light:** the temperature bar grows towards warm (it grew towards
+  cold) and its left end is neutral (6500 K, was 6000 K: hyprsunset isn't run
+  there, so the colors are exactly the normal ones); `→` and a wheel notch
+  move 250 K.
+- Sliders add up the wheel's pieces (smooth-scrolling mice, touchpads) so one
+  notch is one step.
+- **Panels:** every section starts closed (Bar used to start open).
 - The installed font list is a binding (`Preferences.installedFonts`): filling
   a cache while the launcher computed its rows logged a binding loop.
 

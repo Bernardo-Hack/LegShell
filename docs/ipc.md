@@ -96,6 +96,6 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | | `get` | each monitor's brightness |
 | `nightlight` | `setMode on` / `off` / `auto` | on / off / automatic (by schedule) |
 | | `toggle` | turns on if off, off if on (for a bind) |
-| | `setTemperature <2500-6000>` | temperature, in K |
+| | `setTemperature <2500-6500>` | temperature, in K (6500 = neutral: hyprsunset doesn't run) |
 | | `get` | mode, whether it is active, temperature and schedule |
 | `appthemes` | `apply` | rewrites the other apps' color files now |

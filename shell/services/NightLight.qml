@@ -17,6 +17,8 @@ import "../config/TimeUtil.js" as TimeUtil
 // hyprsunset runs as a child of the shell while the night light is active and
 // is stopped when it isn't (stopping it brings the normal colors back). The
 // temperature changes live, through its socket: hyprctl hyprsunset temperature N
+// At the top of the scale (maxTemperature, "neutral") nothing needs changing,
+// so hyprsunset isn't run at all: the colors are exactly the normal ones.
 //
 // Settings live in ~/.local/state/quickshell/by-shell/<id>/nightlight.json.
 Singleton {
@@ -40,7 +42,8 @@ Singleton {
     }
 
     readonly property int minTemperature: 2500
-    readonly property int maxTemperature: 6000   // ~6500 is "no change"
+    readonly property int maxTemperature: 6500   // neutral: no color change
+    readonly property bool neutral: settings.temperature >= maxTemperature
 
     // ===== Is it on right now? =====
     // Minutes after midnight, refreshed every 20s (enough to hit the schedule).
@@ -58,7 +61,7 @@ Singleton {
     // ===== hyprsunset ===== (a required package: docs/install.md §1)
     Process {
         id: sunset
-        running: root.active
+        running: root.active && !root.neutral
         // The starting temperature; later changes go through the socket (below).
         command: ["hyprsunset", "--temperature", `${root.settings.temperature}`]
     }
@@ -95,6 +98,10 @@ Singleton {
 
     function changeTemperature(step: int) {
         setTemperature(settings.temperature + step * 250);
+    }
+    // +1 = warmer (the launcher's bar grows towards warm: ← neutral, → warm)
+    function changeWarmth(step: int) {
+        changeTemperature(-step);
     }
 
     // which = "start" | "end"; step in 15-minute units, wrapping around midnight
