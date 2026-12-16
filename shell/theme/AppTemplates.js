@@ -1,6 +1,7 @@
 .pragma library
 
-// Color files for OTHER apps (GTK, kitty, alacritty, btop, Qt, KDE, VSCodium), built from
+// Color files for OTHER apps (GTK, kitty, alacritty, btop, Qt, KDE, VSCodium,
+// Powerlevel10k), built from
 // the shell's colors. Used by services/AppThemes.qml, which writes them.
 //
 //   c = ColorScheme.colors  (primary, primaryText, surface, surfaceText, ...)
@@ -302,6 +303,48 @@ function btop(c, t) {
         lines.push(`theme[${g}_start]="${t.normal.green}"`, `theme[${g}_mid]="${t.normal.yellow}"`, `theme[${g}_end]="${t.normal.red}"`);
     for (const g of ["free", "cached", "available", "download", "upload", "process"])
         lines.push(`theme[${g}_start]="${c.primary}"`, `theme[${g}_mid]="${c.secondary}"`, `theme[${g}_end]="${c.tertiary}"`);
+    return lines.join("\n") + "\n";
+}
+
+// ===== Powerlevel10k (zsh prompt) =====
+// p10k configs color everything with the terminal's 256 colors (numbers and
+// %123F codes). This file gives, for each of them, the theme's color with the
+// closest role; assets/p10k.zsh swaps them in. 0-15 are the terminal's own
+// colors; of the rest (the xterm cube and grey ramp), greys go between the
+// background and the text by their lightness (238, the classic style's
+// segments, ends up a quarter of the way), reds to the error color, oranges
+// and yellows to yellow, greens to green (state: git clean / modified, ok /
+// error), blues and cyans (the folder, most tools) to primary and purples
+// and pinks to tertiary.
+const ansiOrder = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"];
+
+// The color xterm gives code n (16-255)
+function xterm(n) {
+    if (n >= 232) { const v = 8 + 10 * (n - 232); return hex(v, v, v); }
+    const level = i => i === 0 ? 0 : 55 + 40 * i;
+    const i = n - 16;
+    return hex(level(Math.floor(i / 36)), level(Math.floor(i / 6) % 6), level(i % 6));
+}
+
+function p10kColor(n, c, t) {
+    if (n < 16) return (n < 8 ? t.normal : t.bright)[ansiOrder[n % 8]];
+    const h = xterm(n);
+    const [r, g, b] = rgb(h);
+    const [hue, , light] = hsl(h);
+    if (Math.max(r, g, b) - Math.min(r, g, b) < 48) return mix(c.surface, c.surfaceText, light);
+    if (hue >= 345 || hue < 15) return c.error;
+    if (hue < 75) return t.normal.yellow;
+    if (hue < 165) return t.normal.green;
+    if (hue < 255) return c.primary;
+    return c.tertiary;
+}
+
+function p10k(c, t) {
+    const lines = [`# ${header}`,
+        "# The theme's color for each of the terminal's 256 (read by assets/p10k.zsh).", "",
+        "typeset -gA legshell_p10k_colors=("];
+    for (let n = 0; n < 256; n++) lines.push(`  ${n} '${p10kColor(n, c, t)}'`);
+    lines.push(")");
     return lines.join("\n") + "\n";
 }
 

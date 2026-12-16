@@ -483,9 +483,18 @@ shell rewrites the other apps' color files:
 | Qt (qt6ct) | `~/.config/qt6ct/colors/quickshell.conf` | `color_scheme_path=` and `custom_palette=true` in `qt6ct.conf` |
 | KDE apps | `~/.local/share/color-schemes/quickshell.colors` | the shell already puts the colors in `kdeglobals` |
 | VSCodium / VS Code | `~/.cache/matugen/vscode-colors` and `vscode-colors.json` | the [Matugen Theme](https://open-vsx.org/extension/haikalllp/matugen-theme) extension and its **Matugen** (or **Matugen Bordered**) color theme; skip its README's matugen setup: the shell writes these files, with a palette too |
+| zsh with Powerlevel10k | `~/.config/legshell/p10k-colors.zsh` | `source ~/.config/quickshell/legshell/assets/p10k.zsh` in `~/.zshrc`, after `source ~/.p10k.zsh` |
 
-kitty, alacritty and VSCodium switch right away; the others, when the app is
-reopened.
+kitty, alacritty and VSCodium switch right away, zsh at its next prompt; the
+others, when the app is reopened.
+Powerlevel10k: p10k configs (the `p10k configure` wizard's too) color the
+prompt with the terminal's 256 colors, which no theme changes. The shell
+writes, for each of the 256, the theme's color with the same role (greys
+between the background and the text, red → the error color, yellow and green
+kept for state, blue and cyan → primary, purple and pink → tertiary), and
+`assets/p10k.zsh` swaps them into the `POWERLEVEL9K_*` settings and
+`my_git_formatter` in zsh's memory: `~/.p10k.zsh` stays as it is, and a new
+theme maps from its values again (with `p10k reload` before the next prompt).
 Dark/light also goes to `gsettings` (`color-scheme` and `gtk-theme`), which
 browsers and GTK apps follow. The 16 terminal colors come from the palette (the
 palettes bring their own); with the wallpaper, they are red, green, yellow,
