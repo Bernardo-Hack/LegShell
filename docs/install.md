@@ -123,6 +123,7 @@ part.
 | Caps/Num Lock `non_consuming` binds | `legshell/shell.lua` | their OSD and the Caps Lock warning come up to 2 s late |
 | Blur behind the panels (`layer_rule "legshell"`) | `legshell/shell.lua` | see-through panels show what is behind them sharp; its strength is `decoration.blur` in `user/decorations.lua` |
 | The swash rule (floats) | `legshell/shell.lua` | the screenshot editor tiles |
+| `legshell_window_shadow`, `legshell_window_border`, `legshell_window_rounding` | `hyprland.lua` (full config only) | the windows keep the shadow, border colors and rounding of `user/decorations.lua` instead of the shell's |
 | The `global` animation with a bezier curve | `user/animations.lua` | the shell uses its own 300 ms ease-out |
 | General window rules (dialogs and utility windows float, PiP, opacity) | `legshell/rules.lua` (full config only) | nothing the shell notices: undo one by setting the same property in `user/rules.lua` |
 | Look, animations, layouts, workspaces, game/app window rules, window/workspace/app binds, apps and colors | `user/decorations.lua`, `animations.lua`, `misc.lua`, `layouts.lua`, `workspaces.lua`, `rules.lua`, `binds.lua`, `variables.lua` | nothing the shell notices: they are taste |
@@ -307,6 +308,28 @@ setting does nothing and the blur stays on.
 The blur **strength** is Hyprland's global one (`decoration.blur.size` /
 `passes`); with `size = 1` it is barely noticeable. After editing,
 `hyprctl reload`.
+
+### 3.4 The windows in the shell's look (optional)
+
+The full config (`hyprland.lua`) sets three globals, and the shell then gives
+the windows its look over the values in `user/decorations.lua`
+(`shell/services/WindowLook.qml`):
+
+- `legshell_window_shadow = true`: the same shadow as its panels (Settings →
+  Appearance → Shadow, in the theme's shadow color), in `decoration.shadow`.
+- `legshell_window_border = true`: the theme's colors on the border and the
+  glow: primary on the focused window, outline on the others, as
+  see-through as the panels' outline (`general.col.active_border` /
+  `inactive_border`, `decoration.glow`).
+- `legshell_window_rounding = true`: the panels' rounded corners (Settings →
+  Appearance → corners) in `decoration.rounding`, with `rounding_power = 2`
+  (a quarter circle, as the shell draws them).
+
+It runs `hyprctl eval 'hl.config({ ... })'` when the shadow, the corners or
+the theme change (including the automatic light/dark switch) and after each
+config reload. To keep your own, set any of them to `false` in a `user/` file. With
+`--integrate` none is set, so your look stays yours (set them to `true`
+after `require("legshell.integrate")` to have them).
 
 ---
 

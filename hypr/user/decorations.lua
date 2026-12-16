@@ -2,6 +2,11 @@
 -- shadow, glow. Colors from user/variables.lua (BORDER_ACTIVE, BORDER_INACTIVE,
 -- GLOW_COLOR). decoration.blur is also how strong the blur behind the shell's
 -- see-through panels is.
+-- The shell gives the windows its own shadow, the theme's colors on the
+-- border and glow and its rounded corners, over the ones here (hyprland.lua:
+-- legshell_window_shadow, legshell_window_border, legshell_window_rounding).
+-- Set one to false here to keep yours, e.g.
+--   legshell_window_rounding = false
 
 hl.config({
     general = {

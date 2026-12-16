@@ -25,6 +25,15 @@ require("legshell.shell")
 require("legshell.rules")
 require("legshell.autostart")
 
+-- The shell gives the windows its look (shell/services/WindowLook.qml), over
+-- the values in user/decorations.lua: the same shadow as its panels (Settings
+-- → Appearance → Shadow), the theme's colors on the border and glow (primary
+-- on the focused window, outline on the others) and the panels' rounded
+-- corners. Set one to false in a user/ file to keep yours.
+legshell_window_shadow = true
+legshell_window_border = true
+legshell_window_rounding = true
+
 local userFiles = {
     "monitors", "inputs",
     "layouts", "workspaces",

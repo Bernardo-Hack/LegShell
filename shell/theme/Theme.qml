@@ -78,9 +78,12 @@ Singleton {
     readonly property QtObject surface: QtObject {
         readonly property bool bold: Preferences.border === "bold"
         readonly property int borderWidth: ({ none: 0, thin: 1, bold: 2 })[Preferences.border] ?? 1
+        // The outline in each of its two colors (Preferences.borderColor picks
+        // one; the windows' border uses both: services/WindowLook.qml)
+        readonly property color primaryBorder: Qt.alpha(root.colors.primary, bold ? 1 : 0.7)
+        readonly property color outlineBorder: Qt.alpha(root.colors.outline, bold ? 0.9 : 0.5)
         readonly property color borderColor: Preferences.borderColor === "primary"
-            ? Qt.alpha(root.colors.primary, bold ? 1 : 0.7)
-            : Qt.alpha(root.colors.outline, bold ? 0.9 : 0.5)
+            ? primaryBorder : outlineBorder
         // A white tile (assets/textures, made by tools/gen-textures.py), tinted
         // with the text color and drawn at textureOpacity. "" = no texture.
         readonly property string texture: Preferences.texture === "none" ? ""

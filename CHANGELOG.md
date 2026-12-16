@@ -102,6 +102,13 @@ Lua config.
   animations, layouts, workspaces, the window/workspace/app binds and the
   game/app rules are models in `hypr/user/`, copied once into
   `~/.config/hypr/user/` and yours from then on.
+- The windows follow the shell's look, set live by the shell over
+  `user/decorations.lua`: the same shadow as its panels (Settings → Appearance
+  → Shadow, in the theme's shadow color) and the theme's colors on the border
+  and glow (primary on the focused window, outline on the others, as
+  see-through as the panels' border) and the panels' rounded corners.
+  `legshell_window_shadow`, `legshell_window_border` or
+  `legshell_window_rounding = false` in a `user/` file keeps yours.
 - The models are the author's own setup: master/scrolling/dwindle workspaces
   (1–2 on the main monitor, 3 on the second, a scrolling scratchpad on
   `Super+S`), wheel binds, a cursor zoom (`Super+Ctrl+Alt+wheel`), rules for
