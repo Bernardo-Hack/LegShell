@@ -556,6 +556,14 @@ Singleton {
     readonly property string terminal: adapter.terminal
     function setTerminal(name: string) { adapter.terminal = name; }
 
+    // Look for LegShell updates on its own (services/Updates.qml: a few
+    // minutes after the start, then every 6 h) and notify when there's one
+    readonly property bool updateCheck: adapter.updateCheck
+    function setUpdateCheck(on: bool) { adapter.updateCheck = on; }
+    // The remote commit the last update notification was about (not again for it)
+    readonly property string updateNotified: adapter.updateNotified
+    function setUpdateNotified(hash: string) { adapter.updateNotified = hash; }
+
     // How the launcher's Notificações list is grouped: "none" | "time" | "app"
     // (its filter bar, or Ctrl+G there)
     readonly property string notificationGroup: ["time", "app"].includes(adapter.notificationGroup) ? adapter.notificationGroup : "none"
@@ -728,6 +736,8 @@ Singleton {
             property string barScreens: ""         // JSON: see barScreens
             property string notificationGroup: "none"
             property string terminal: ""
+            property bool updateCheck: true
+            property string updateNotified: ""
             property string dock: ""               // JSON: see dockSaved
         }
     }

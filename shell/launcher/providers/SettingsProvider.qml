@@ -672,7 +672,7 @@ PagedProvider {
 
     function updateRow(): var {
         const u = Updates;
-        const row = { key: "about:update", type: "action", kind: "update", half: "right", icon: "refresh-cw", hint: "" };
+        const row = { key: "about:update", type: "action", kind: "update", half: "left", icon: "refresh-cw", hint: "" };
         if (!u.isClone) return Object.assign(row, {
             title: I18n.t("Atualizar à mão"), subtitle: I18n.t("não é um clone do git: baixe de novo e rode install.sh"), muted: true
         });
@@ -691,19 +691,27 @@ PagedProvider {
         });
     }
 
+    // Beside the LegShell page's title: the version and the commit
+    function pageNote(kind: string): string {
+        if (kind !== "about") return "";
+        const u = Updates;
+        return [u.version,
+                u.commit ? I18n.t("commit %1", u.commit) : "",
+                u.commitDate ? Qt.formatDateTime(new Date(u.commitDate), "dd/MM/yyyy") : "",
+                u.branch,
+                u.localChanges > 0 ? I18n.t("%1 arquivo(s) mudados aqui", u.localChanges) : ""].filter(t => t).join(" · ");
+    }
+
     function aboutRows(): var {
         const u = Updates;
         const list = [
+            updateRow(),
             {
-                key: "about:version", type: "action", kind: "version", half: "left", icon: "package", muted: true,
-                title: u.version ? I18n.t("LegShell %1", u.version) : I18n.t("LegShell"),
-                subtitle: [u.commit ? I18n.t("commit %1", u.commit) : "",
-                           u.commitDate ? Qt.formatDateTime(new Date(u.commitDate), "dd/MM/yyyy") : "",
-                           u.branch,
-                           u.localChanges > 0 ? I18n.t("%1 arquivo(s) mudados aqui", u.localChanges) : ""].filter(t => t).join(" · "),
-                hint: ""
-            },
-            updateRow()
+                key: "about:autocheck", type: "action", kind: "updatecheck", icon: "bell", half: "right", muted: true,
+                title: I18n.t("Procurar sozinho"),
+                subtitle: I18n.t("ao iniciar e a cada 6 h"),
+                hint: "", toggle: Preferences.updateCheck
+            }
         ];
         const sections = [];
         if (u.incoming.length > 0) sections.push({
@@ -1044,6 +1052,7 @@ PagedProvider {
             else if (row.kind === "exportthemes") ThemeFile.exportThemes();
             else if (row.kind === "deletepalette") PaletteEditor.remove();
             else if (row.kind === "importthemes") ThemeFile.importThemes();
+            else if (row.kind === "updatecheck") Preferences.setUpdateCheck(!Preferences.updateCheck);
             else if (row.kind === "update" && Updates.isClone) {
                 if (Updates.behind > 0) {
                     Updates.update();

@@ -13,10 +13,11 @@ import qs.config
 //   version    the newest released "## x.y.z" in CHANGELOG.md, plus the commit
 //   changelog  CHANGELOG.md, one entry per "## " heading
 //   update     git fetch, then what the remote branch has that we don't
-//              (check(): only when asked, e.g. when the page opens: it goes
-//              to the network). update() runs update.sh in a terminal: it
-//              pulls, runs install.sh again (may ask for sudo) and restarts
-//              the shell.
+//              (check(): when the page opens, and on its own with
+//              Preferences.updateCheck: 3 min after the start, then every
+//              6 h; a new update is notified once). update() runs update.sh
+//              in a terminal: it pulls, runs install.sh again (may ask for
+//              sudo) and restarts the shell.
 Singleton {
     id: root
 
@@ -40,6 +41,7 @@ Singleton {
     property string error: ""
     property int behind: 0             // commits on the remote we don't have
     property int ahead: 0              // our own commits not on the remote
+    property string upstream: ""       // the remote branch's commit
     property var incoming: []          // their subjects, newest first
     property date checkedAt
     property bool checked: false
@@ -49,6 +51,36 @@ Singleton {
         checking = true;
         error = "";
         checker.running = true;
+    }
+
+    // ===== On its own =====
+    Timer {
+        running: root.isClone && Preferences.updateCheck && !Preferences.greeter
+        interval: root.checked ? 6 * 3600 * 1000 : 3 * 60 * 1000
+        repeat: true
+        onTriggered: root.check()
+    }
+
+    // Once per remote commit: the notification's button opens the page
+    function notifyUpdate() {
+        if (!Preferences.updateCheck || behind === 0 || upstream === Preferences.updateNotified) return;
+        Preferences.setUpdateNotified(upstream);
+        // Already looking at it
+        if (Launcher.open && Launcher.currentKey === "settings:about") return;
+        notifier.command = ["notify-send", "--app-name", "LegShell", "--icon", "system-software-update",
+            "--action", "open=" + I18n.t("Ver"),
+            I18n.t("Atualização da LegShell"),
+            (behind === 1 ? I18n.t("1 novidade") : I18n.t("%1 novidades", behind))
+                + (incoming.length > 0 ? ": " + incoming.slice(0, 3).join(" · ") : "")];
+        notifier.running = true;
+    }
+
+    Process {
+        id: notifier
+        // notify-send --action waits, then prints the action clicked
+        stdout: StdioCollector {
+            onStreamFinished: if (text.trim() === "open") Launcher.showItem("settings", "settings:about")
+        }
     }
 
     // update.sh in a terminal, kept open at the end to read it
@@ -107,7 +139,7 @@ Singleton {
         // Fetch (no password prompt; give up after 30 s), then: behind ahead, and the new subjects
         command: ["sh", "-c", "cd \"$1\" && GIT_TERMINAL_PROMPT=0 timeout 30 git fetch --quiet 2>&1 >/dev/null | tail -1 >&2; "
             + "git rev-parse '@{upstream}' >/dev/null 2>&1 || { echo 'no upstream' >&2; exit 1; }; "
-            + "git rev-list --left-right --count 'HEAD...@{upstream}'; git log --format=%s 'HEAD..@{upstream}' | head -30",
+            + "git rev-list --left-right --count 'HEAD...@{upstream}'; git rev-parse '@{upstream}'; git log --format=%s 'HEAD..@{upstream}' | head -30",
             "sh", root.repo]
         stdout: StdioCollector { id: checkOut }
         stderr: StdioCollector { id: checkErr }
@@ -119,27 +151,41 @@ Singleton {
             } else {
                 root.ahead = counts[0];
                 root.behind = counts[1];
-                root.incoming = lines.slice(1);
+                root.upstream = lines[1] ?? "";
+                root.incoming = lines.slice(2);
                 // a fetch that failed still left the old remote state: say so
                 root.error = checkErr.text.trim().split("\n").pop() ?? "";
             }
             root.checkedAt = new Date();
             root.checked = true;
             root.checking = false;
+            root.notifyUpdate();
         }
     }
 
-    // qs -c legshell ipc call updates check | get
+    // qs -c legshell ipc call updates check | get | setAuto false
     IpcHandler {
         target: "updates"
+        // Starts the check and returns at once (git fetch can take up to 30 s):
+        // `updates get` a moment later shows the result
         function check(): string {
+            if (!root.isClone) return "not a git clone";
             root.check();
-            return root.isClone ? "checking" : "not a git clone";
+            return "checking… (updates get shows the result)";
+        }
+        function setAuto(on: bool): string {
+            Preferences.setUpdateCheck(on);
+            return on ? "checks on its own" : "checks only when asked";
         }
         function get(): string {
-            return `${root.version || "?"} · ${root.commit} · ${root.branch}`
-                + (root.checked ? ` · behind ${root.behind}, ahead ${root.ahead}` : " · not checked")
-                + (root.error ? ` · ${root.error}` : "");
+            const state = root.checking ? "checking…"
+                : !root.checked ? "not checked yet"
+                : (root.behind > 0 ? `update available: ${root.behind} new commit(s)` : "up to date")
+                    + (root.ahead > 0 ? `, ${root.ahead} of your own not pushed` : "")
+                    + ` (checked at ${Qt.formatDateTime(root.checkedAt, "hh:mm")})`;
+            return `LegShell ${root.version || "?"} · ${root.commit} · ${root.branch} · ${state}`
+                + (root.error ? ` · ${root.error}` : "")
+                + (Preferences.updateCheck ? " · checks on its own" : " · checks only when asked");
         }
     }
 }

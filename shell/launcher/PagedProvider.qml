@@ -110,6 +110,8 @@ Provider {
     signal selectRequested(string key)
 
     signal inputRequested(string key)
+    // Small text beside the page's title ("" = none)
+    function pageNote(kind: string): string { return ""; }
     function submitRow(row, text: string): string { return ""; }
     signal completed(string key, string text)
     function completeRow(row, text: string) {}

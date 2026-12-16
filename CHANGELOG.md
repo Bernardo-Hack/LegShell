@@ -52,7 +52,9 @@ Lua config.
     IPC `addWallpaperDir`, `removeWallpaperDir`).
   - **LegShell**: the installed version, Update (looks for updates with `git
     fetch` when the page opens, runs `update.sh` in the terminal) with what the
-    update brings, and this changelog (IPC `updates check` / `get`).
+    update brings, and this changelog (IPC `updates check` / `get`). It also
+    looks on its own (at start, then every 6 h; can be turned off) and
+    notifies a new update once.
 - **Notifications** with popups, history and Do not disturb; **OSD** for
   volume, microphone, Caps/Num Lock and media.
 - **Window switcher** in a circle around the cursor (`Super+Tab`).
