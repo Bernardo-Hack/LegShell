@@ -45,14 +45,14 @@ Singleton {
 
     // Fonts
     readonly property QtObject font: QtObject {
-        readonly property string family: Preferences.fontFamily   // Configurações → Fonte
+        readonly property string family: Preferences.fontFamily   // Configurações → Aparência → Fonte
         readonly property string mono: "FantasqueSansM Nerd Font" // also works for icons
         readonly property QtObject weight: QtObject {
             readonly property int normal: Font.Normal
             readonly property int bold: Font.Bold
         }
         readonly property QtObject size: QtObject {
-            // Configurações → Fonte → Tamanho (Preferences.fontSize, default 12)
+            // Configurações → Aparência → Fonte (size) (Preferences.fontSize, default 12)
             readonly property int normal: Preferences.fontSize
             readonly property int small: normal - 2
             readonly property int large: normal + 2

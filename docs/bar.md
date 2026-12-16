@@ -259,7 +259,7 @@ Conventions for every widget:
 | `Tray` (`tray`) | tray icons | click opens; right = menu; middle = secondary action |
 | `KeepAwake` (`keepawake`) | a cup, only while "Keep awake" is on | click turns it off |
 | `NotificationBell` (`notifications`) | how many notifications are in the history | click opens the Notifications tab; right = Do not disturb |
-| `NetworkIndicator` (`network`) | cable / Wi-Fi strength / disconnected | click opens `nmtui` in the terminal |
+| `NetworkIndicator` (`network`) | cable / Wi-Fi strength / disconnected | click opens the launcher on Sistema → Rede (`Launcher.toggleItem`); again closes it |
 | `Volume` (`volume`) | default output volume | wheel = ±5%; click = mute; right = pavucontrol |
 | `power` | button (in `BarWidget.qml`) | session menu |
 

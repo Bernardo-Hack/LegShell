@@ -138,6 +138,44 @@ Singleton {
     }
 
     onConnectedChanged: refreshIp()
+
+    // ===== Saved Wi-Fi networks: connect automatically? =====
+    // Quickshell.Networking only has autoconnect per DEVICE; per network it's
+    // the NetworkManager connection's setting, so this asks nmcli.
+    //   { "Casa_5G": { uuid: "…", on: true } }   (by SSID)
+    // Read when asked (the launcher's Rede page), and again after a change.
+    property var autoconnect: ({})
+
+    function refreshAutoconnect() {
+        if (!autoReader.running) autoReader.running = true;
+    }
+    function setAutoconnect(ssid: string, on: bool) {
+        const uuid = autoconnect[ssid]?.uuid;
+        if (!uuid) return;
+        autoWriter.command = ["nmcli", "connection", "modify", uuid, "connection.autoconnect", on ? "yes" : "no"];
+        autoWriter.running = true;
+    }
+
+    Process {
+        id: autoReader
+        // One line per saved Wi-Fi connection: uuid:yes|no:SSID
+        command: ["sh", "-c", "for u in $(nmcli -g UUID,TYPE connection show | grep ':802-11-wireless$' | cut -d: -f1); do "
+            + "printf '%s:%s\\n' \"$u\" \"$(nmcli -g connection.autoconnect,802-11-wireless.ssid connection show \"$u\" | tr '\\n' ':' | sed 's/:$//')\"; done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const map = {};
+                for (const line of text.split("\n").filter(l => l)) {
+                    const [uuid, on, ...ssid] = line.split(":");
+                    map[ssid.join(":")] = { uuid, on: on === "yes" };
+                }
+                root.autoconnect = map;
+            }
+        }
+    }
+    Process {
+        id: autoWriter
+        onExited: root.refreshAutoconnect()
+    }
     Component.onCompleted: {
         read();
         refreshIp();

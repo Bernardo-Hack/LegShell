@@ -37,7 +37,7 @@ sudo pacman -S --needed quickshell hyprland uwsm xdg-desktop-portal-hyprland \
 | `uwsm` | the session; the launcher starts apps with `uwsm app --` (like the Hyprland binds) |
 | `xdg-desktop-portal-hyprland` | Hyprland's portal (screen sharing, the apps' file picker) |
 | `pipewire` + `pipewire-pulse` + `wireplumber` | volume, microphone mute, volume OSD, audio in the Hardware section; `pipewire-pulse` is what `pavucontrol` uses |
-| `networkmanager` | network indicator, Network section (and the `nmtui` on click) |
+| `networkmanager` | network indicator, Network page (Wi-Fi, saved networks via `nmcli`; `nmtui` for the advanced settings) |
 | `polkit` | administrator password agent (the shell's password dialog) |
 | `wl-clipboard` + `cliphist` | clipboard history (recorded by `cliphist.service`, section 3.1) and the "copy" of screenshots/emojis |
 | `xdg-utils` | `xdg-open` (opening files and links) |

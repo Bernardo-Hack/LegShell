@@ -36,6 +36,7 @@ PagedProvider {
                     + "padrao default suave soft solido solid quadrado square borda border textura texture granulado grain "
                     + "papel paper pontos dots densidade density compacta compact espacosa spacious sombra shadow botoes buttons preenchidos filled "
                     + "salvar save meus temas nova paleta new palette criar create editar edit cor color "
+                    + "fonte font letra tipografia typography texto text tamanho size "
                     + Preferences.userThemes.map(t => t.label).join(" ") + " " + ColorScheme.palettes.map(ColorScheme.paletteLabel).join(" ")
             },
             {
@@ -57,14 +58,6 @@ PagedProvider {
                 subtitle: scheme.wallpaper.split("/").pop() || "—",
                 icon: "image",
                 words: "papel de parede fundo background imagem"
-            },
-            {
-                key: "settings:font",
-                kind: "font",
-                title: I18n.t("Fonte"),
-                subtitle: `${Preferences.fontFamily} · ${I18n.t("%1 px", Preferences.fontSize)}`,
-                icon: "type",
-                words: "fonte font letra tipografia typography texto text tamanho size"
             },
             {
                 key: "settings:weather",
@@ -107,7 +100,7 @@ PagedProvider {
         case "bar":
         case "position": return panelsRows();
         case "wallpaper": return wallpaperRows();
-        case "font": return fontRows();
+        case "font": return themeRows();
         case "weather": return weatherRows();
         case "language": return languageRows();
         case "apps": return appsRows();
@@ -239,7 +232,7 @@ PagedProvider {
         return list;
     }
 
-    property var openSections: ({ bar: true })
+    property var openSections: ({ bar: true, colors: true })
     function toggleSection(name: string) {
         const open = Object.assign({}, openSections);
         open[name] = !open[name];
@@ -254,12 +247,15 @@ PagedProvider {
               rows: () => dockRows() },
             { name: "notifications", icon: "bell", title: I18n.t("Notificações"),
               subtitle: positionLabel("notifications", Preferences.notificationPosition),
-              rows: () => [positionSelect("notifications", "move", I18n.t("Posição"), Preferences.notificationPosition)] },
+              rows: () => [
+                  Object.assign(positionSelect("notifications", "move", I18n.t("Posição"), Preferences.notificationPosition), { half: "left" }),
+                  placementRow("notifications", "right", I18n.t("Posição personalizada…"), "")
+              ] },
             { name: "osd", icon: "message-circle-code", title: I18n.t("OSD"),
               subtitle: positionLabel("osd", Preferences.osdPosition),
               rows: () => [
                   Object.assign(positionSelect("osd", "move", I18n.t("Posição"), Preferences.osdPosition), { half: "left" }),
-                  placementRow("osd", "right", I18n.t("Posição personalizada…"), I18n.t("arraste o card até onde quiser"))
+                  placementRow("osd", "right", I18n.t("Posição personalizada…"), "")
               ] },
             { name: "launcher", icon: "layout-grid", title: I18n.t("Launcher"),
               subtitle: positionLabel("launcher", Preferences.launcherPosition) + " · " + launcherSizeText(),
@@ -268,6 +264,10 @@ PagedProvider {
                   placementRow("launcher", "right", I18n.t("Tamanho e posição…"), launcherSizeText())
               ] }
         ];
+        return sectioned(sections);
+    }
+
+    function sectioned(sections: var): var {
         const list = [];
         for (const sec of sections) {
             const open = openSections[sec.name] === true;
@@ -365,8 +365,24 @@ PagedProvider {
 
     function themeRows(): var {
         const s = ColorScheme.settings;
+        return sectioned([
+            { name: "colors", icon: "palette", title: I18n.t("Cores"),
+              subtitle: [s.source === "wallpaper" ? I18n.t("do wallpaper") : ColorScheme.paletteLabel(s.palette),
+                         AutoTheme.enabled ? I18n.t("Automático") : s.mode === "dark" ? I18n.t("Escuro") : I18n.t("Claro")].join(" · "),
+              rows: () => colorRows() },
+            { name: "look", icon: "swatch-book", title: I18n.t("Tema"),
+              subtitle: [themeLabel(Preferences.theme), I18n.t("%1 px", Preferences.radius),
+                         I18n.t("%1% transparente", Math.round((1 - Preferences.opacity) * 100))].join(" · "),
+              rows: () => lookRows() },
+            { name: "font", icon: "type", title: I18n.t("Fonte"),
+              subtitle: `${Preferences.fontFamily} · ${I18n.t("%1 px", Preferences.fontSize)}`,
+              rows: () => fontRows() }
+        ]);
+    }
+
+    function colorRows(): var {
+        const s = ColorScheme.settings;
         const list = [
-            { key: "label:colors", type: "label", title: I18n.t("Cores") },
             {
                 key: "choice:source", type: "choice", kind: "source", icon: "wand-sparkles", half: "left",
                 title: I18n.t("Fonte das cores"),
@@ -425,8 +441,12 @@ PagedProvider {
             list.push(...paletteRows());
         }
 
+        return list;
+    }
+
+    function lookRows(): var {
+        const list = [];
         list.push(
-            { key: "label:look", type: "label", title: I18n.t("Tema") },
             {
                 key: "choice:theme", type: "choice", style: "select", kind: "theme", icon: "swatch-book",
                 title: I18n.t("Tema"),
@@ -464,19 +484,15 @@ PagedProvider {
                     { tinted: I18n.t("Suaves"), filled: I18n.t("Preenchidos") }),
             lookRow("density", "unfold-horizontal", "right", I18n.t("Densidade"),
                     { compact: I18n.t("Compacta"), normal: I18n.t("Normal"), spacious: I18n.t("Espaçosa") }),
-            lookRow("border", "square", "left", I18n.t("Borda"),
-                    { none: I18n.t("Nenhuma"), thin: I18n.t("Fina"), bold: I18n.t("Marcada") }),
-            lookRow("borderColor", "paintbrush", "right", I18n.t("Cor da borda"),
+            pairRow("border", "borderColor", "square", "left", I18n.t("Borda"),
+                    { thin: I18n.t("Fina"), bold: I18n.t("Marcada") },
                     { outline: I18n.t("Discreta"), primary: I18n.t("Destaque") }),
-            Object.assign(lookRow("texture", "layers", "left", I18n.t("Textura"), {
-                none: I18n.t("Nenhuma"), grain: I18n.t("Granulado"), paper: I18n.t("Papel"), dots: I18n.t("Pontos")
-            }), { style: "select" }),
-            lookRow("shadow", "layers-2", "right", I18n.t("Sombra"),
+            pairRow("texture", "textureStrength", "layers", "right", I18n.t("Textura"),
+                    { grain: I18n.t("Granulado"), paper: I18n.t("Papel"), dots: I18n.t("Pontos") },
+                    { light: I18n.t("Leve"), medium: I18n.t("Média"), strong: I18n.t("Forte") }),
+            lookRow("shadow", "layers-2", "left", I18n.t("Sombra"),
                     { none: I18n.t("Nenhuma"), soft: I18n.t("Suave"), strong: I18n.t("Forte") })
         );
-        if (Preferences.texture !== "none") list.push(lookRow("textureStrength", "sliders-horizontal", "left", I18n.t("Intensidade"),
-                { light: I18n.t("Leve"), medium: I18n.t("Média"), strong: I18n.t("Forte") }));
-
         return list;
     }
 
@@ -489,8 +505,7 @@ PagedProvider {
             title: I18n.t("Nova paleta"),
             value: "",
             placeholder: I18n.t("uma cor, ex.: #7c6cff"),
-            hint: I18n.t("O matugen faz a paleta inteira (claro e escuro) a partir dela, no estilo %1",
-                ColorScheme.settings.scheme.replace("scheme-", ""))
+            hint: ""
         });
         const note = PaletteEditor.busy ? I18n.t("Gerando a paleta…") : PaletteEditor.error;
         if (note) list.push({ key: "note:palette", type: "note", title: note });
@@ -591,22 +606,57 @@ PagedProvider {
         return row;
     }
 
+    // Two look keys in one select: the border's thickness and color, the
+    // texture and its strength. "none" alone, then "<main>:<detail>"
+    // ("thin:primary", "grain:medium"); none has no detail.
+    function pairRow(key: string, detail: string, icon: string, half: string, title: string, labels: var, details: var): var {
+        const main = Preferences[key];
+        const options = [{ value: "none", label: I18n.t("Nenhuma") }];
+        for (const m of Preferences.lookOptions[key].filter(v => v !== "none"))
+            for (const d of Preferences.lookOptions[detail])
+                options.push({ value: `${m}:${d}`, label: `${labels[m]} · ${details[d].toLowerCase()}` });
+        return {
+            key: "choice:look:" + key, type: "choice", style: "select", kind: "lookpair:" + key + ":" + detail,
+            icon, title, half, options,
+            current: main === "none" ? "none" : `${main}:${Preferences[detail]}`
+        };
+    }
+
+    property var openFolders: ({})
     function wallpaperRows(): var {
-        const list = [{
-            key: "note:folder", type: "note",
-            title: `${I18n.t("Pasta")}: ${Preferences.wallpaperDir}`
-        }];
-        const images = Wallpapers.images;
-        if (images.length === 0 && !Wallpapers.loading) {
-            list.push({ key: "note:empty", type: "note", title: I18n.t("Nenhuma imagem encontrada em %1", Preferences.wallpaperDir) });
-            return list;
-        }
-        list.push({ key: "label:images", type: "label", title: I18n.t("%1 imagens", images.length) });
-        for (const img of images) list.push({
-            key: "wallpaper:" + img.path, type: "wallpaper", path: img.path, name: img.name,
-            active: ColorScheme.settings.wallpaper === img.path
+        const list = [];
+        const folders = Wallpapers.folders;
+        const anyOpen = folders.some(f => openFolders[f.dir] ?? f.images.some(img => img.path === ColorScheme.settings.wallpaper));
+        folders.forEach((f, n) => {
+            const active = f.images.find(img => img.path === ColorScheme.settings.wallpaper);
+            const open = openFolders[f.dir] ?? (active !== undefined || (!anyOpen && n === 0));
+            list.push({
+                key: "folder:" + f.dir, type: "section", kind: "wallpaperFolder", dir: f.dir,
+                icon: "folder", title: f.dir.replace(Quickshell.env("HOME"), "~"), open,
+                subtitle: [I18n.t("%1 imagens", f.images.length), active ? I18n.t("em uso: %1", active.name) : ""].filter(t => t).join(" · "),
+                trash: { label: I18n.t("Remover"), tip: I18n.t("Remover esta pasta (só da lista: as imagens continuam no disco)") }
+            });
+            if (!open) return;
+            if (f.images.length === 0 && !Wallpapers.loading) list.push({
+                key: "folder:" + f.dir + ":empty", type: "note", title: I18n.t("Nenhuma imagem encontrada nesta pasta")
+            });
+            for (const img of f.images) list.push({
+                key: "wallpaper:" + img.path, type: "wallpaper", path: img.path, name: img.name, third: true,
+                active: ColorScheme.settings.wallpaper === img.path
+            });
+        });
+        list.push({
+            key: "input:wallpaperdir", type: "input", kind: "wallpaperdir", icon: "folder-plus",
+            title: I18n.t("Adicionar uma pasta"), value: "", placeholder: I18n.t("caminho de uma pasta com imagens"),
+            hint: I18n.t("⏎ editar · ⏎ de novo adiciona")
         });
         return list;
+    }
+
+    function forgetRow(row): bool {
+        if (row?.kind !== "wallpaperFolder") return false;
+        Preferences.removeWallpaperDir(row.dir);
+        return true;
     }
 
     function fontRows(): var {
@@ -617,10 +667,7 @@ PagedProvider {
             isDefault: name === Preferences.defaultFont
         });
         return [
-            { key: "note:font", type: "note", title: I18n.t("Vale para a barra e os painéis. Os ícones não mudam.") },
-            { key: "label:fontsize", type: "label", title: I18n.t("Tamanho") },
-            { key: "fontsize", type: "fontsize" },
-            { key: "label:font", type: "label", title: I18n.t("Fonte") },
+            { key: "fontsize", type: "fontsize", icon: "type", title: I18n.t("Tamanho") },
             row(Preferences.defaultFont),
             { key: "label:fonts", type: "label", title: I18n.t("%1 fontes instaladas", fonts.length) },
             ...fonts.map(row)
@@ -737,6 +784,14 @@ PagedProvider {
     }
 
     function submitRow(row, text: string): string {
+        if (row?.kind === "wallpaperdir") {
+            const problem = Preferences.addWallpaperDir(text);
+            if (problem) return problem;
+            const open = Object.assign({}, openFolders);
+            open[Preferences.folderPath(text)] = true;
+            openFolders = open;
+            return "";
+        }
         if (row?.kind === "weathercity") {
             if (!text) return I18n.t("Digite o nome da cidade");
             Weather.findPlaces(text);
@@ -828,7 +883,13 @@ PagedProvider {
         if (!row) return true;
         switch (row.type) {
         case "section":
-            toggleSection(row.section);
+            if (row.kind === "wallpaperFolder") {
+                const open = Object.assign({}, openFolders);
+                open[row.dir] = !row.open;
+                openFolders = open;
+            } else {
+                toggleSection(row.section);
+            }
             break;
         case "opacity":
             Preferences.setBlur(!Preferences.blur);
@@ -899,6 +960,14 @@ PagedProvider {
         if (kind === "theme") return value === "custom" || Preferences.setTheme(value);
         if (kind === "blur") return Preferences.setBlur(value === "on");
         if (kind.startsWith("look:")) return Preferences.setLookValue(kind.slice(5), value);
+        if (kind.startsWith("lookpair:")) {
+            const [, key, detail] = kind.split(":");
+            const [main, sub] = value.split(":");
+            if (!Preferences.lookOptions[key].includes(main)) return false;
+            // one write for both keys (two in a row could lose the first)
+            Preferences.setLook(sub && Preferences.lookOptions[detail].includes(sub) ? { [key]: main, [detail]: sub } : { [key]: main });
+            return true;
+        }
         if (kind === "dockenabled") {
             Preferences.setDock("enabled", value === "on");
             return;
@@ -944,7 +1013,8 @@ PagedProvider {
                 root.tzRegion = "";
                 root.barScreen = "";
                 root.paletteOpen = false;
-                root.openSections = { bar: true };
+                root.openSections = { bar: true, colors: true };
+                root.openFolders = {};
                 Weather.clearMatches();
             }
         }

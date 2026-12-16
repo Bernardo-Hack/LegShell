@@ -75,9 +75,18 @@ Singleton {
     readonly property int radius: appearance?.radius ?? look.radius ?? adapter.radius
     readonly property int maxRadius: 24
 
-    // Folder the Configurações → Wallpaper page lists images from (searched
-    // a few levels deep). The wallpaper itself is in theme/ColorScheme.qml.
-    readonly property string wallpaperDir: adapter.wallpaperDir
+    // Folders the Configurações → Wallpaper page lists images from (each
+    // searched a few levels deep), in the order they were added. The wallpaper
+    // itself is in theme/ColorScheme.qml. Before there was a list there was one
+    // folder (adapter.wallpaperDir): it's the list until the list is changed.
+    readonly property var wallpaperDirs: {
+        try {
+            const list = JSON.parse(adapter.wallpaperDirs || "null");
+            if (Array.isArray(list)) return list;
+        } catch (e) {}
+        return adapter.wallpaperDir ? [adapter.wallpaperDir] : [];
+    }
+    readonly property string wallpaperDir: wallpaperDirs[0] ?? ""
 
     // Opacity of the bar and panel backgrounds: 1 = solid, minOpacity = most
     // see-through. Applied through Theme.colors.panel. (Text and icons stay solid.)
@@ -160,20 +169,22 @@ Singleton {
 
     // Fonts worth offering: the installed families, without the 200+ Noto
     // variants for other scripts (Noto Sans Arabic, Thai...) and the icon/symbol fonts.
-    // Worked out once and kept (the Fonte page asks on every key / hover);
-    // forgetFonts() makes the next call look again (fonts installed meanwhile).
-    property var fontCache: null
-    function fonts(): var {
-        if (fontCache) return fontCache;
+    // Worked out once and kept (the Aparência page asks on every key / hover).
+    // A binding, not a cache filled on the first call: writing a property while
+    // the launcher computes its rows made a binding loop. forgetFonts() bumps
+    // fontsRead so the list is read again (fonts installed meanwhile).
+    property int fontsRead: 0
+    readonly property var installedFonts: {
+        fontsRead;
         const icons = /awesome|icomoon|octicons|powerline|emoji|symbol|lucide|tabler|material|codicon|weather|pomodoro|math|\bicons?\b/i;
-        fontCache = [...new Set(Qt.fontFamilies())]
+        return [...new Set(Qt.fontFamilies())]
             .filter(f => !f.startsWith("Noto ") || /^Noto (Sans|Serif)( Mono| Display)?$/.test(f))
             .filter(f => !icons.test(f))
             .filter(f => !["Monospace", "Sans Serif", "Serif", "Sans"].includes(f))   // fontconfig aliases
             .sort((a, b) => a.localeCompare(b));
-        return fontCache;
     }
-    function forgetFonts() { fontCache = null; }
+    function fonts(): var { return installedFonts; }
+    function forgetFonts() { fontsRead++; }
 
     // Text size: the "normal" size in px (Theme.font.size.normal); small and
     // large follow it (±2). The bar, the launcher's rows and tabs grow with it.
@@ -582,9 +593,28 @@ Singleton {
         if (I18n.languages.some(l => l.code === code)) adapter.language = code;
     }
 
-    function setWallpaperDir(path: string) {
+    // "~/Imagens/" → "/home/you/Imagens"; "" if it isn't an absolute path
+    function folderPath(path: string): string {
+        path = path.trim();
+        if (path === "~") path = Quickshell.env("HOME");
         if (path.startsWith("~/")) path = Quickshell.env("HOME") + path.slice(1);
-        if (path.startsWith("/")) adapter.wallpaperDir = path.replace(/\/+$/, "");
+        return path.startsWith("/") ? (path.replace(/\/+$/, "") || "/") : "";
+    }
+    // Only this folder (IPC setWallpaperDir)
+    function setWallpaperDir(path: string) {
+        const full = folderPath(path);
+        if (full) adapter.wallpaperDirs = JSON.stringify([full]);
+    }
+    // One more folder; "" = ok, or what's wrong
+    function addWallpaperDir(path: string): string {
+        const full = folderPath(path);
+        if (!full) return I18n.t("Use um caminho completo (/…) ou ~/…");
+        if (wallpaperDirs.includes(full)) return I18n.t("Essa pasta já está na lista");
+        adapter.wallpaperDirs = JSON.stringify(wallpaperDirs.concat([full]));
+        return "";
+    }
+    function removeWallpaperDir(path: string) {
+        adapter.wallpaperDirs = JSON.stringify(wallpaperDirs.filter(d => d !== path));
     }
 
     // Changes some of the look's values, keeping the others
@@ -681,7 +711,8 @@ Singleton {
             property string look: ""         // JSON: see look
             property string userThemes: ""   // JSON: see userThemes
             property int radius: 12          // before look (read until the first change)
-            property string wallpaperDir: "/usr/share/wallpapers"
+            property string wallpaperDir: "/usr/share/wallpapers"   // before wallpaperDirs (read until the first change)
+            property string wallpaperDirs: ""      // JSON list: see wallpaperDirs
             property real opacity: 1         // before look
             property string fontFamily: ""   // "" = defaultFont
             property int fontSize: 12
@@ -705,6 +736,7 @@ Singleton {
     //                         | setBlur false | setLook texture grain | listThemes | saveTheme Mine
     //                         | deleteTheme Mine | setFont "Open Sans"
     //                         | resetFont | listFonts | setFontSize 14 | setWallpaperDir ~/Imagens
+    //                         | addWallpaperDir ~/Imagens | removeWallpaperDir /usr/share/wallpapers
     //                         | setPosition notifications top-right | setCustomPosition osd 800 120
     //                         | setLauncherSize 1100 600 | setLauncherList 45
     //                         | setBarShown DP-3 false | setBarPosition DP-3 bottom
@@ -760,10 +792,22 @@ Singleton {
             root.setOpacity(1 - percent / 100);
             return "ok";
         }
+        // Only this folder (replaces the list)
         function setWallpaperDir(path: string): string {
-            const full = path.startsWith("~/") ? Quickshell.env("HOME") + path.slice(1) : path;
-            if (!full.startsWith("/")) return `use an absolute path or ~/... (got "${path}")`;
-            root.setWallpaperDir(full);
+            if (!root.folderPath(path)) return `use an absolute path or ~/... (got "${path}")`;
+            root.setWallpaperDir(path);
+            return "ok";
+        }
+        function addWallpaperDir(path: string): string {
+            if (!root.folderPath(path)) return `use an absolute path or ~/... (got "${path}")`;
+            if (root.wallpaperDirs.includes(root.folderPath(path))) return "already in the list";
+            root.addWallpaperDir(path);
+            return "ok";
+        }
+        function removeWallpaperDir(path: string): string {
+            const full = root.folderPath(path);
+            if (!root.wallpaperDirs.includes(full)) return `not in the list: ${root.wallpaperDirs.join(", ")}`;
+            root.removeWallpaperDir(full);
             return "ok";
         }
         // Font family name, as listFonts shows it (quotes if it has spaces)
@@ -838,7 +882,7 @@ Singleton {
             return root.fonts().map(f => (f === root.fontFamily ? "* " : "  ") + f).join("\n");
         }
         function get(): string {
-            return `language: ${root.language}, theme: ${root.theme}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, blur: ${root.blur}, border: ${root.border} ${root.borderColor}, texture: ${root.texture} ${root.textureStrength}, density: ${root.density}, shadow: ${root.shadow}, buttons: ${root.buttons}, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDir: ${root.wallpaperDir}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%, barScreens: ${adapter.barScreens || "all default"}`;
+            return `language: ${root.language}, theme: ${root.theme}, radius: ${root.radius}px, transparency: ${Math.round((1 - root.opacity) * 100)}%, blur: ${root.blur}, border: ${root.border} ${root.borderColor}, texture: ${root.texture} ${root.textureStrength}, density: ${root.density}, shadow: ${root.shadow}, buttons: ${root.buttons}, font: ${root.fontFamily} ${root.fontSize}px, wallpaperDirs: ${root.wallpaperDirs.join(" ")}, bar: ${root.barPosition}, notifications: ${root.positionText("notifications")}, osd: ${root.positionText("osd")}, launcher: ${root.positionText("launcher")} ${root.launcherWidth || "default"}×${root.launcherHeight || "default"}, list ${root.launcherList}%, barScreens: ${adapter.barScreens || "all default"}`;
         }
     }
 }

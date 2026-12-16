@@ -18,6 +18,8 @@ PageRow {
         anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.md }
         spacing: Theme.spacing.sm
 
+        RowHeader { row: sizeItem.row }
+
         LevelControl {
             canMute: false
             value: (Preferences.fontSize - Preferences.minFontSize) / (Preferences.maxFontSize - Preferences.minFontSize)

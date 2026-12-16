@@ -63,7 +63,7 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | | `setFont "<name>"` / `resetFont` | font of the bar and the panels / back to the default (`Noto Sans Mono`) |
 | | `listFonts` | offered fonts (`*` is the one in use) |
 | | `setFontSize <10-16>` | text size, in px (small and large follow, ±2) |
-| | `setWallpaperDir <folder>` | folder the Wallpaper page lists |
+| | `setWallpaperDir <folder>` / `addWallpaperDir <folder>` / `removeWallpaperDir <folder>` | the folders the Wallpaper page lists (set = only that one) |
 | | `setPosition <panel> <place>` | `bar` top/bottom · `notifications` top-left, top-center, top-right, bottom-left, bottom-center, bottom-right, custom · `osd` top/center/bottom/custom · `launcher` center/top/custom (`custom` = the saved place) |
 | | `setCustomPosition <panel> <x> <y>` | `notifications`/`osd`/`launcher` with the top-left corner at x, y (px on the monitor) |
 | | `setLauncherSize <width> <height>` | the launcher's fixed size in px (`0 0` = the default, which follows the text size) |

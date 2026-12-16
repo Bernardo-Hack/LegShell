@@ -57,6 +57,9 @@ Provider {
         return true;
     }
 
+    function canWheel(item): bool { return true; }
+    function wheel(item, step: int) { adjust(item, step); }
+
     function adjust(item, step: int) {
         Audio.setNodeVolume(item.node, (item.node.audio?.volume ?? 0) + step * 0.05);
     }

@@ -45,6 +45,12 @@ Provider {
         return true;
     }
 
+    function canWheel(item): bool { return item.player?.volumeSupported ?? false; }
+    function wheel(item, step: int) {
+        const p = item.player;
+        if (p?.volumeSupported) p.volume = Math.max(0, Math.min(1, Math.round((p.volume + step * 0.05) * 100) / 100));
+    }
+
     function adjust(item, step: int) {
         Media.seek(step * 10, item.player);
     }

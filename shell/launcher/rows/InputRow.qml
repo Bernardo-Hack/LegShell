@@ -16,6 +16,8 @@ PageRow {
 
     property bool editing: false
     property string error: ""
+    property bool reveal: false
+    readonly property bool secret: input.row?.password === true
 
     function edit() {
         input.provider.focusAt(rowIndex);
@@ -31,6 +33,7 @@ PageRow {
     }
     function stop() {
         editing = false;
+        reveal = false;
         field.text = Qt.binding(() => input.row?.value ?? "");
     }
     function submit() {
@@ -71,7 +74,8 @@ PageRow {
 
                 TextInput {
                     id: field
-                    anchors { fill: parent; leftMargin: Theme.spacing.md; rightMargin: Theme.spacing.md }
+                    anchors { fill: parent; leftMargin: Theme.spacing.md; rightMargin: input.secret ? eye.width + Theme.spacing.sm : Theme.spacing.md }
+                    echoMode: input.secret && !input.reveal ? TextInput.Password : TextInput.Normal
                     verticalAlignment: TextInput.AlignVCenter
                     clip: true
                     color: Theme.colors.surfaceText
@@ -108,17 +112,28 @@ PageRow {
                     }
                     onActiveFocusChanged: if (!activeFocus && input.editing) input.stop()
                 }
+
+                IconButton {
+                    id: eye
+                    visible: input.secret
+                    anchors { right: parent.right; rightMargin: 2; verticalCenter: parent.verticalCenter }
+                    icon: input.reveal ? "eye-off" : "eye"
+                    onClicked: {
+                        input.reveal = !input.reveal;
+                        if (input.editing) field.forceActiveFocus();
+                    }
+                }
             }
         }
 
         BarText {
             Layout.fillWidth: true
             visible: text !== ""
-            text: input.error || (input.row?.hint ?? "")
+            text: input.error || input.row?.error || (input.row?.hint ?? "")
             bold: false
             wrapMode: Text.Wrap
             font.pixelSize: Theme.font.size.small
-            color: input.error ? Theme.colors.error : Theme.colors.outline
+            color: input.error || input.row?.error ? Theme.colors.error : Theme.colors.outline
         }
     }
 

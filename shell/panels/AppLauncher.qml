@@ -9,6 +9,7 @@ import qs.theme
 import qs.components
 import qs.services
 import qs.config
+import qs.launcher.rows
 
 Scope {
     id: root
@@ -78,6 +79,7 @@ Scope {
                 ? Launcher.providers[current.providerIndex]
                 : Launcher.tabProvider
             Binding { target: Launcher; property: "currentProviderIndex"; value: window.current?.providerIndex ?? -1 }
+            Binding { target: Launcher; property: "currentKey"; value: window.selectedKey }
 
             function firstSelectable(): int {
                 return results.findIndex(r => !r.header);
@@ -94,6 +96,7 @@ Scope {
                     window.atTop = false;
                     list.positionViewAtIndex(Math.max(0, i - 1), ListView.Beginning);
                 }
+                function onJumpToItem(key) { window.selectKey(key); }
             }
 
             function move(step: int) {
@@ -126,6 +129,16 @@ Scope {
             property bool atTop: true
             property string lastQuery: ""
 
+            // Selects the item with this key (Launcher.showItem); false = not in the list
+            function selectKey(key: string): bool {
+                const i = results.findIndex(r => r.key === key);
+                if (i < 0) return false;
+                select(i);
+                atTop = false;
+                list.positionViewAtIndex(Math.max(0, i - 1), ListView.Beginning);
+                return true;
+            }
+
             function select(i: int) {
                 const key = results[i]?.key ?? "";
                 if (key !== selectedKey) Launcher.leavePage();
@@ -139,6 +152,12 @@ Scope {
                     lastQuery = query;
                     Launcher.leavePage();
                     Qt.callLater(() => {
+                        const item = Launcher.pendingItem;
+                        Launcher.pendingItem = "";
+                        if (item && selectKey(item)) {
+                            Launcher.pendingProvider = -1;
+                            return;
+                        }
                         const part = Launcher.pendingProvider >= 0 ? firstOf(Launcher.pendingProvider) : -1;
                         Launcher.pendingProvider = -1;
                         if (part >= 0) {
@@ -483,6 +502,13 @@ Scope {
                                                 color: Theme.colors.surfaceVariantText
                                             }
                                         }
+                                    }
+
+                                    // Scroll over a row with a level (an app's or a player's
+                                    // volume): ±5% per notch, instead of scrolling the list
+                                    WheelStep {
+                                        enabled: Launcher.canWheel(row.modelData)
+                                        onStepped: step => Launcher.wheelAdjust(row.modelData, step)
                                     }
 
                                     MouseArea {

@@ -20,6 +20,37 @@ Versions follow [semantic versioning](https://semver.org): while LegShell is
   matugen style only shows with Wallpaper as the color source.
 - **Language & time:** the note about the motherboard clock moved into an (i)
   next to its title, shown on hover.
+- **Appearance:** Colors, Theme and Font are collapsible sections; the Font
+  page moved into it.
+- **Audio:** Output, Input and Cards turned off are collapsible sections (only
+  Output starts open).
+- Fewer explanatory notes: Font, Power (Keep awake), New palette, Wi-Fi
+  password and Forget this network.
+- **Appearance → Theme:** Border and Border color are one select, so are
+  Texture and its strength; Shadow comes last.
+- **Panels → Notifications:** Custom position… beside Position, like the OSD;
+  the "drag the card" note left both.
+- **Audio / Brightness:** the mouse wheel works anywhere over a device's card
+  (not only the ring), and brightness moves 5% a step (was 10%).
+- **Media:** the mouse wheel over a player's row changes its volume (MPRIS,
+  when the player has one) and over an app's row (App volume) that app's
+  volume, ±5% a notch.
+- The installed font list is a binding (`Preferences.installedFonts`): filling
+  a cache while the launcher computed its rows logged a binding loop.
+
+### Added
+
+- **Wi-Fi without nmtui** (Sistema → Rede): one collapsible section per
+  network, the password typed in place (with the reason when it fails), connect
+  automatically, forget. Advanced settings still open `nmtui`. The bar's network
+  icon opens this page instead of `nmtui`.
+- **Audio:** devices as volume rings, each with its sound card's profile
+  (pavucontrol's Configuration tab, through `pactl`); cards turned off are
+  listed so they can be turned back on.
+- **Brightness:** one ring per monitor, with the preset buttons under it.
+- **Wallpaper:** several folders, one collapsible section each, with a Remove
+  button in the header and "Add a folder" at the end (IPC `addWallpaperDir`,
+  `removeWallpaperDir`).
 
 ## 0.1.0 — 2026-12-08
 

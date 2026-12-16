@@ -8,14 +8,13 @@ import qs.components
 import qs.services
 import qs.launcher
 
-ColumnLayout {
+RowLayout {
     property var row
     property int rowIndex
-    spacing: Theme.spacing.md
+    spacing: Theme.spacing.xl
 
-    RowLayout {
-        Layout.fillWidth: true
-        spacing: Theme.spacing.xl
+    ColumnLayout {
+        spacing: Theme.spacing.md
 
         Repeater {
             model: [
@@ -92,34 +91,6 @@ ColumnLayout {
             radius: Theme.radius.sm
             border.width: 1
             border.color: Qt.alpha(Theme.colors.outline, 0.3)
-        }
-    }
-
-    GridLayout {
-        Layout.fillWidth: true
-        columns: 2
-        columnSpacing: Theme.spacing.md
-        rowSpacing: Theme.spacing.xs
-
-        Repeater {
-            model: [
-                [I18n.t("Interface"), Network.interfaceName],
-                [I18n.t("Endereço IP"), Network.ipAddress],
-                [I18n.t("Velocidade do link"), Network.isWired && Network.device?.linkSpeed > 0 ? `${Network.device.linkSpeed} Mb/s` : ""],
-                [I18n.t("Internet"), !Network.connected ? I18n.t("sem conexão") : Network.limited ? I18n.t("limitada") : I18n.t("ok")]
-            ].filter(pair => pair[1] !== "")
-             .reduce((all, pair) => all.concat(pair), [])
-
-            BarText {
-                required property string modelData
-                required property int index
-                Layout.fillWidth: index % 2 === 0
-                horizontalAlignment: index % 2 === 0 ? Text.AlignLeft : Text.AlignRight
-                text: modelData
-                bold: index % 2 === 1
-                font.pixelSize: Theme.font.size.small
-                color: index % 2 === 0 ? Theme.colors.surfaceVariantText : Theme.colors.surfaceText
-            }
         }
     }
 }

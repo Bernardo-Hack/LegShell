@@ -89,15 +89,54 @@ PagedProvider {
         return [];
     }
 
+    function sized(rows: var): var {
+        rows.forEach((r, i) => {
+            if (rows.length >= 3) r.third = true;
+            else r.half = i % 2 === 0 ? "left" : "right";
+        });
+        return rows;
+    }
+
+    function sinkIcon(node, card): string {
+        const form = card?.formFactor ?? node?.properties?.["device.form-factor"] ?? "";
+        if (form === "headset" || form === "headphone") return "headphones";
+        if ((node?.name ?? "").includes("hdmi")) return "monitor";
+        return "speaker";
+    }
+
+    // Saída, Entrada and Placas desligadas are collapsible; only Saída starts open
+    property var openAudio: ({ output: true })
+
     function audioRows(): var {
-        const list = [{ key: "label:out", type: "label", title: I18n.t("Saída") }];
-        for (const node of Audio.sinks) list.push({
-            key: "sink:" + node.id, type: "audio", kind: "sink", node, isDefault: node === Audio.sink
-        });
-        list.push({ key: "label:in", type: "label", title: I18n.t("Entrada") });
-        for (const node of Audio.sources) list.push({
-            key: "source:" + node.id, type: "audio", kind: "source", node, isDefault: node === Audio.source
-        });
+        const device = (node, kind, isDefault) => {
+            const card = AudioCards.cardOf(node);
+            return { key: kind + ":" + node.id, type: "audio", kind, node, isDefault, card,
+                     icon: kind === "sink" ? sinkIcon(node, card) : "mic" };
+        };
+        const inUse = (nodes, current) => [
+            I18n.t("%1 dispositivos", nodes.length), current ? I18n.t("em uso: %1", Audio.nodeName(current)) : ""
+        ].filter(t => t).join(" · ");
+        const list = [];
+        const section = (name, icon, title, subtitle) => {
+            const open = openAudio[name] === true;
+            list.push({ key: "audiosec:" + name, type: "section", kind: "audioSection", section: name, icon, title, subtitle, open });
+            return open;
+        };
+        if (section("output", "speaker", I18n.t("Saída"), inUse(Audio.sinks, Audio.sink)))
+            list.push(...sized(Audio.sinks.map(n => device(n, "sink", n === Audio.sink))));
+        if (section("input", "mic", I18n.t("Entrada"), inUse(Audio.sources, Audio.source)))
+            list.push(...sized(Audio.sources.map(n => device(n, "source", n === Audio.source))));
+
+        const off = AudioCards.cards.filter(c => c.active === "off");
+        if (off.length > 0 && !section("off", "cpu", I18n.t("Placas desligadas"),
+                                       off.length === 1 ? I18n.t("1 placa") : I18n.t("%1 placas", off.length))) return list;
+        off.forEach((c, i) => list.push({
+            key: "card:" + c.name, type: "choice", style: "select", kind: "card:" + c.name,
+            icon: c.formFactor === "webcam" ? "webcam" : c.formFactor === "headset" ? "headphones" : "audio-lines",
+            title: c.description, half: i % 2 === 0 ? "left" : "right",
+            current: c.active,
+            options: c.profiles.map(p => ({ value: p.name, label: p.name === "off" ? I18n.t("Desligada") : p.description }))
+        }));
         return list;
     }
 
@@ -107,9 +146,9 @@ PagedProvider {
             key: "note:noddc", type: "note",
             title: I18n.t("Nenhum monitor respondeu ao DDC/CI. Ele precisa estar ligado no menu do monitor, e o ddcutil instalado.")
         });
-        for (const m of Brightness.monitors) list.push({
+        list.push(...sized(Brightness.monitors.map(m => ({
             key: "brightness:" + m.connector, type: "brightness", connector: m.connector, model: m.model
-        });
+        }))));
         return list.concat(nightLightRows());
     }
 
@@ -133,52 +172,183 @@ PagedProvider {
         return list;
     }
 
+    property var openNets: ({})
+    property var wifiError: ({ name: "", text: "" })
+    property var connectingTo: null
+
+    function percentOf(net): int {
+        return Math.round(net.signalStrength <= 1 ? net.signalStrength * 100 : net.signalStrength);
+    }
+    function signalIcon(net): string {
+        const s = percentOf(net);
+        return s >= 66 ? "wifi" : s >= 33 ? "wifi-high" : s >= 10 ? "wifi-low" : "wifi-zero";
+    }
+    function securityLabel(net): string {
+        const T = Net.WifiSecurityType;
+        return ({ [T.Open]: "", [T.Wpa3SuiteB192]: "WPA3", [T.Sae]: "WPA3", [T.Wpa2Eap]: "WPA2 EAP", [T.Wpa2Psk]: "WPA2",
+                  [T.WpaEap]: "WPA EAP", [T.WpaPsk]: "WPA", [T.StaticWep]: "WEP", [T.DynamicWep]: "WEP", [T.Leap]: "LEAP",
+                  [T.Owe]: "OWE" })[net.security] ?? "";
+    }
+    function isEnterprise(net): bool {
+        const T = Net.WifiSecurityType;
+        return [T.Wpa2Eap, T.WpaEap, T.Wpa3SuiteB192, T.Leap, T.DynamicWep].includes(net.security);
+    }
+    function netOpen(net): bool {
+        return openNets[net.name] ?? net.connected;
+    }
+    function needsPassword(net): bool {
+        return !net.known && net.security !== Net.WifiSecurityType.Open && !isEnterprise(net);
+    }
+    function failText(reason): string {
+        const R = Net.ConnectionFailReason;
+        return ({
+            [R.NoSecrets]: I18n.t("Senha incorreta ou faltando"),
+            [R.WifiAuthTimeout]: I18n.t("A autenticação expirou: confira a senha"),
+            [R.WifiClientDisconnected]: I18n.t("A conexão caiu"),
+            [R.WifiClientFailed]: I18n.t("A conexão falhou"),
+            [R.WifiNetworkLost]: I18n.t("A rede saiu do alcance")
+        })[reason] ?? I18n.t("Não foi possível conectar");
+    }
+
     function networkRows(): var {
         const list = [{ key: "meters", type: "meters" }];
 
         const wired = Network.devices.filter(d => d.type === Net.DeviceType.Wired);
         const wifi = Network.devices.filter(d => d.type === Net.DeviceType.Wifi);
+        const on = Net.Networking.wifiEnabled;
+        const pair = wired.length === 1 && wifi.length > 0;
 
         list.push({ key: "label:conn", type: "label", title: I18n.t("Conexões") });
         for (const dev of wired) list.push({
-            key: "wired:" + dev.name, type: "action", kind: "wired", device: dev,
+            key: "wired:" + dev.name, type: "action", kind: "wired", device: dev, half: pair ? "left" : undefined,
             icon: dev.connected ? "ethernet-port" : "unplug",
             title: I18n.t("Cabo · %1", dev.name),
-            subtitle: dev.connected ? I18n.t("Conectado") : I18n.t("Desconectado"),
-            hint: I18n.t("⏎ abrir nmtui")
+            subtitle: [
+                dev.connected ? I18n.t("conectado") : I18n.t("desconectado"),
+                dev.connected && Network.device === dev ? Network.ipAddress : "",
+                dev.connected && dev.linkSpeed > 0 ? `${dev.linkSpeed} Mb/s` : "",
+                dev.connected && Network.device === dev && Network.limited ? I18n.t("sem internet") : ""
+            ].filter(t => t).join(" · "),
+            hint: ""
         });
 
-        if (wifi.length === 0) return list;
-
-        const on = Net.Networking.wifiEnabled;
-        list.push({
-            key: "wifi:toggle", type: "action", kind: "wifiToggle",
+        if (wifi.length > 0) list.push({
+            key: "wifi:toggle", type: "action", kind: "wifiToggle", half: pair ? "right" : undefined,
             icon: on ? "wifi" : "wifi-off",
             title: I18n.t("Wi-Fi"),
-            subtitle: !Net.Networking.wifiHardwareEnabled ? I18n.t("Bloqueado (botão/rfkill)") : on ? I18n.t("Ligado") : I18n.t("Desligado"),
-            hint: on ? I18n.t("⏎ desligar") : I18n.t("⏎ ligar")
+            subtitle: !Net.Networking.wifiHardwareEnabled ? I18n.t("bloqueado (botão/rfkill)")
+                : on ? I18n.t("ligado · procurando redes") : I18n.t("desligado"),
+            hint: "",
+            toggle: on
         });
-        if (!on) return list;
 
-        const networks = [];
-        for (const dev of wifi)
-            for (const net of dev.networks.values)
-                if (net.name) networks.push(net);
-        networks.sort((a, b) => (b.connected - a.connected) || (b.known - a.known) || (b.signalStrength - a.signalStrength));
+        if (wifi.length > 0 && on) {
+            const networks = [];
+            for (const dev of wifi)
+                for (const net of dev.networks.values)
+                    if (net.name) networks.push(net);
+            networks.sort((a, b) => (b.connected - a.connected) || (b.known - a.known) || (b.signalStrength - a.signalStrength));
 
-        if (networks.length > 0) list.push({ key: "label:wifi", type: "label", title: I18n.t("Redes Wi-Fi") });
-        for (const net of networks) {
-            const open = net.security === Net.WifiSecurityType.Open;
-            const signal = Math.round(net.signalStrength <= 1 ? net.signalStrength * 100 : net.signalStrength);
-            list.push({
-                key: "wifi:" + net.name, type: "action", kind: "wifi", network: net,
-                icon: net.connected ? "circle-check" : open ? "wifi" : "lock",
-                title: net.name,
-                subtitle: [net.connected ? I18n.t("Conectado") : net.known ? I18n.t("Salva") : open ? I18n.t("Aberta") : I18n.t("Protegida"), signal + "%"].join(" · "),
-                hint: net.connected ? I18n.t("⏎ desconectar   ⌦ esquecer") : net.known ? I18n.t("⏎ conectar   ⌦ esquecer") : I18n.t("⏎ conectar")
-            });
+            if (networks.length > 0) list.push({ key: "label:wifi", type: "label", title: I18n.t("Redes Wi-Fi") });
+            for (const net of networks) {
+                const open = net.security === Net.WifiSecurityType.Open;
+                const busy = net.state === Net.ConnectionState.Connecting ? I18n.t("conectando…")
+                    : net.state === Net.ConnectionState.Disconnecting ? I18n.t("desconectando…") : "";
+                list.push({
+                    key: "wifinet:" + net.name, type: "section", kind: "wifiSection", network: net,
+                    icon: signalIcon(net), title: net.name, open: netOpen(net),
+                    subtitle: [
+                        busy || (net.connected ? I18n.t("conectada") : net.known ? I18n.t("salva") : open ? I18n.t("aberta") : I18n.t("protegida")),
+                        securityLabel(net), percentOf(net) + "%"
+                    ].filter(t => t).join(" · ")
+                });
+                if (!netOpen(net)) continue;
+                list.push(...networkOptions(net));
+            }
         }
+
+        list.push({
+            key: "nmtui", type: "action", kind: "nmtui", icon: "settings-2", muted: true,
+            title: I18n.t("Configurações avançadas…"),
+            subtitle: I18n.t("rede oculta, IP fixo, rede empresarial (EAP): nmtui"),
+            hint: I18n.t("⏎ abrir")
+        });
         return list;
+    }
+
+    function networkOptions(net): var {
+        const base = "wifinet:" + net.name + ":";
+        const auto = Network.autoconnect[net.name];
+        const autoRow = half => ({
+            key: base + "auto", type: "action", kind: "wifiAuto", network: net, half, muted: true,
+            icon: "refresh-cw", title: I18n.t("Conectar automaticamente"), subtitle: "", hint: "",
+            toggle: auto?.on ?? true
+        });
+        const forgetRow = half => ({
+            key: base + "forget", type: "action", kind: "wifiForget", network: net, half, muted: true,
+            icon: "trash-2", title: I18n.t("Esquecer esta rede"), subtitle: "",
+            hint: I18n.t("⏎ esquecer")
+        });
+        if (net.connected) return [{
+            key: base + "disconnect", type: "action", kind: "wifiDisconnect", network: net, half: "left", muted: true,
+            icon: "wifi-off", title: I18n.t("Desconectar"),
+            subtitle: Network.wifiNetwork === net && Network.ipAddress ? `IP ${Network.ipAddress}` : "",
+            hint: I18n.t("⏎ desconectar")
+        }, autoRow("right"), forgetRow("left")];
+        if (net.known) return [{
+            key: base + "connect", type: "action", kind: "wifiConnect", network: net, half: "left", muted: true,
+            icon: "wifi", title: I18n.t("Conectar"), subtitle: "", hint: I18n.t("⏎ conectar")
+        }, autoRow("right"), forgetRow("left")];
+        if (isEnterprise(net)) return [{
+            key: base + "eap", type: "note",
+            title: I18n.t("Rede empresarial (EAP): conecte pelas Configurações avançadas (nmtui).")
+        }];
+        if (!needsPassword(net)) return [{
+            key: base + "connect", type: "action", kind: "wifiConnect", network: net, muted: true,
+            icon: "wifi", title: I18n.t("Conectar"), subtitle: I18n.t("rede aberta: sem senha"), hint: I18n.t("⏎ conectar")
+        }];
+        return [{
+            key: base + "password", type: "input", kind: "wifiPassword", network: net, password: true,
+            icon: "lock", title: I18n.t("Senha"), value: "", placeholder: "",
+            hint: I18n.t("⏎ conectar"),
+            error: wifiError.name === net.name ? wifiError.text : ""
+        }];
+    }
+
+    function toggleNetwork(net) {
+        const open = Object.assign({}, openNets);
+        open[net.name] = !netOpen(net);
+        openNets = open;
+        if (!open[net.name] || !needsPassword(net)) return;
+        const key = "wifinet:" + net.name + ":password";
+        Qt.callLater(() => {
+            const i = pageRows.findIndex(r => r.key === key);
+            if (i < 0) return;
+            focusRow = i;
+            resetOption(pageRows[i]);
+            inputRequested(key);
+        });
+    }
+
+    function connectWith(net, password: string) {
+        wifiError = { name: "", text: "" };
+        connectingTo = net;
+        if (password) net.connectWithPsk(password);
+        else net.connect();
+    }
+
+    Connections {
+        target: root.connectingTo
+        ignoreUnknownSignals: true
+        function onConnectionFailed(reason) {
+            root.wifiError = { name: root.connectingTo.name, text: root.failText(reason) };
+            const open = Object.assign({}, root.openNets);
+            open[root.connectingTo.name] = true;
+            root.openNets = open;
+        }
+        function onConnectedChanged() {
+            if (root.connectingTo?.connected) root.wifiError = { name: "", text: "" };
+        }
     }
 
     readonly property var adapter: Bluetooth.defaultAdapter
@@ -297,15 +467,12 @@ PagedProvider {
             current: Idle.keepAwake ? "on" : "off",
             options: [{ value: "off", label: I18n.t("Desligado") }, { value: "on", label: I18n.t("Ligado") }]
         });
-        list.push({
-            key: "note:idle", type: "note",
-            title: I18n.t("Manter acordado ignora os tempos acima até você desligar (ou reiniciar o shell).")
-        });
         return list;
     }
 
     function setChoice(kind: string, value: string) {
-        if (kind === "powerProfile") Power.set(value);
+        if (kind.startsWith("card:")) AudioCards.setProfile(kind.slice(5), value);
+        else if (kind === "powerProfile") Power.set(value);
         else if (kind === "keepAwake") Idle.keepAwake = value === "on";
         else if (kind.startsWith("idle:")) Idle.set(kind.slice(5), parseInt(value));
     }
@@ -316,25 +483,39 @@ PagedProvider {
         case "sink":
         case "source":
             if (alt) toggleMute(row.node);
+            else if (row.isDefault && row.card) selectRequested(row.key);
             else if (row.kind === "sink") Audio.setDefaultSink(row.node);
             else Audio.setDefaultSource(row.node);
             return true;
         case "wired":
+            return true;
+        case "nmtui":
             Run.terminal(["nmtui"], false);
             return false;
         case "wifiToggle":
             Net.Networking.wifiEnabled = !Net.Networking.wifiEnabled;
             return true;
-        case "wifi": {
-            const net = row.network;
-            if (net.connected) net.disconnect();
-            else if (net.known || net.security === Net.WifiSecurityType.Open) net.connect();
-            else {
-                Run.terminal(["nmtui-connect", net.name], false);
-                return false;
-            }
+        case "audioSection": {
+            const open = Object.assign({}, openAudio);
+            open[row.section] = !open[row.section];
+            openAudio = open;
             return true;
         }
+        case "wifiSection":
+            toggleNetwork(row.network);
+            return true;
+        case "wifiConnect":
+            connectWith(row.network, "");
+            return true;
+        case "wifiDisconnect":
+            row.network.disconnect();
+            return true;
+        case "wifiAuto":
+            Network.setAutoconnect(row.network.name, !row.toggle);
+            return true;
+        case "wifiForget":
+            row.network.forget();
+            return true;
         case "nightMode":
             NightLight.cycleMode();
             return true;
@@ -362,13 +543,20 @@ PagedProvider {
     function adjustRow(row, step: int) {
         if (!row) return;
         if (row.type === "audio") setNodeVolume(row.node, (row.node.audio?.volume ?? 0) + step * 0.05);
-        else if (row.type === "brightness") Brightness.change(row.connector, step * 10);
+        else if (row.type === "brightness") Brightness.change(row.connector, step * 5);
         else if (row.type === "temperature") NightLight.changeTemperature(step);
         else if (row.type === "time") NightLight.changeTime(row.which, step);
     }
 
+    function submitRow(row, text: string): string {
+        if (row?.kind !== "wifiPassword") return "";
+        if (text.length < 8 || text.length > 63) return I18n.t("A senha do Wi-Fi tem de 8 a 63 caracteres");
+        connectWith(row.network, text);
+        return "";
+    }
+
     function forgetRow(row): bool {
-        if (row?.kind === "wifi" && row.network.known) {
+        if ((row?.kind === "wifiSection" || row?.kind === "wifiForget") && row.network.known) {
             row.network.forget();
             return true;
         }
@@ -388,7 +576,22 @@ PagedProvider {
             if (!Launcher.open && root.adapter?.discovering) root.adapter.discovering = false;
             for (const dev of Network.devices.filter(d => d.type === Net.DeviceType.Wifi))
                 dev.scannerEnabled = Launcher.open;
+            if (!Launcher.open) {
+                root.openNets = {};
+                root.openAudio = { output: true };
+                root.wifiError = { name: "", text: "" };
+            }
         }
+    }
+
+    Binding {
+        target: AudioCards
+        property: "watching"
+        value: Launcher.open && root.pageKind === "audio"
+    }
+
+    onPageKindChanged: {
+        if (pageKind === "network" && Network.devices.some(d => d.type === Net.DeviceType.Wifi)) Network.refreshAutoconnect();
     }
 
     readonly property bool brightnessAvailable: Brightness.available

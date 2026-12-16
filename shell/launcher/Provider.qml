@@ -28,6 +28,8 @@ Scope {
     function activate(item, alt: bool) { return false; }
 
     function adjust(item, step: int) {}
+    function canWheel(item): bool { return false; }
+    function wheel(item, step: int) {}
 
     function navigate(item, step: int) {}
 

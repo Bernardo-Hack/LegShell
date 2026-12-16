@@ -115,6 +115,28 @@ Singleton {
     // when the tab is already on screen. AppLauncher does both.
     property int pendingProvider: -1
     signal jumpTo(int providerIndex)
+
+    // Opens on a section with ONE of its items selected, so its page shows on
+    // the right (the bar's network icon → Sistema, on Rede). itemKey is the
+    // item's key ("settings:network"). AppLauncher picks pendingItem up, or
+    // gets jumpToItem when the tab is already on screen.
+    property string pendingItem: ""
+    signal jumpToItem(string key)
+    function showItem(sectionKey: string, itemKey: string) {
+        const i = providers.findIndex(p => p.key === sectionKey);
+        const t = i >= 0 ? tabOf(i) : -1;
+        if (open && filter === t + 1) return jumpToItem(itemKey);
+        pendingItem = itemKey;
+        show(t + 1);
+    }
+    // The same, but closes when that item is already the selected one
+    // (click the icon again to close)
+    function toggleItem(sectionKey: string, itemKey: string) {
+        if (open && currentKey === itemKey) close();
+        else showItem(sectionKey, itemKey);
+    }
+    // The selected item's key (AppLauncher keeps it up to date)
+    property string currentKey: ""
     // The selected item's provider (AppLauncher keeps it up to date)
     property int currentProviderIndex: -1
 
@@ -252,6 +274,15 @@ Singleton {
 
     function adjust(item, step: int) {
         if (actsOn(item)) providers[item.providerIndex].adjust(item, step);
+    }
+    // The mouse wheel over a result row, where its provider has a level for it
+    // (canWheel: an app's volume, a player's volume), one step per notch
+    function canWheel(item): bool {
+        const p = item && !item.header ? providers[item.providerIndex] : null;
+        return p?.canWheel(item) ?? false;
+    }
+    function wheelAdjust(item, step: int) {
+        if (canWheel(item)) providers[item.providerIndex].wheel(item, step);
     }
     // Only on the page: does ←/→ adjust the control the cursor is on?
     function canAdjust(item, step: int): bool {

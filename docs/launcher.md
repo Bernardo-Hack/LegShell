@@ -234,6 +234,7 @@ Provider {
 | `search(query, limit)` | on every text or data change. `limit` = how many will be shown (`-1` = all) |
 | `activate(item, alt)` | `⏎` / `⇧⏎`. Returning `true` keeps the launcher open |
 | `adjust(item, step)` | `←`/`→` on the item (Media: ±10 s) |
+| `canWheel(item)` / `wheel(item, step)` | the mouse wheel over that row calls `wheel` (one step per notch) instead of scrolling the list (App volume: its volume; Media: the player's MPRIS volume, if it has one) |
 | `navigate(item, step)` | `⇧↑`/`⇧↓` on the item (Media: previous/next track) |
 | `remove(item)` | `⌦` |
 | `pin(item)` | `Ctrl+P` |
@@ -327,8 +328,8 @@ is the slider with a percentage and an optional mute button.
 | Apps (`apps`) | own, `Super+D` | installed `.desktop` files; remembers the most opened | `⏎` opens |
 | Clipboard (`clipboard`) | Paste | pinned items (`Clipboard.pins`) and the cliphist history | `⏎` copies · `⇧⏎` pastes · `⌦` deletes · `Ctrl+P` pins · `⇧⌦`×2 deletes the history |
 | Emojis (`emoji`) | Paste, `Super+.` | search by name/keyword, in English and Portuguese; recent ones first | `⏎` pastes · `⇧⏎` only copies |
-| Media (`media`) | Media | MPRIS players and what they play | `⏎` play/pause · `⇧⏎` next · `←`/`→` ±10 s · `⇧↑`/`⇧↓` track |
-| App volume (`appvolume`) | Media | each app playing sound, with its own volume | `←`/`→` ±5% · `⏎` mute |
+| Media (`media`) | Media | MPRIS players and what they play | `⏎` play/pause · `⇧⏎` next · `←`/`→` ±10 s · wheel: volume ±5% · `⇧↑`/`⇧↓` track |
+| App volume (`appvolume`) | Media | each app playing sound, with its own volume | `←`/`→` or the wheel ±5% · `⏎` mute |
 | Notifications (`notifications`) | own, `Super+N` | the history | `⏎` default action · `⌦` dismisses · `⇧⌦`×2 all · `Ctrl+G` groups |
 | Hardware (`hardware`) | System, `Super+X` | Audio, Brightness, Network, Bluetooth, Power | page |
 | Settings (`settings`) | System, `Super+Z` | the shell's own settings | page |
@@ -379,8 +380,25 @@ is the slider with a percentage and an optional mute button.
   a headset's name finds the right category). The extra words are in
   Portuguese and English (`som`/`volume`, `bateria`/`battery`...).
 - `⏎` keeps the launcher open so you can change several things in a row. The
-  exception is whatever opens a terminal (a new protected network: the password
-  is typed in `nmtui`).
+  exception is whatever opens a terminal (Network → Advanced settings: `nmtui`).
+- **Network:** each Wi-Fi network is a `section` row (`openNets`, reset when
+  the launcher closes; the connected one starts open) followed by its options
+  (`networkOptions()`). A protected new network's password is an `input` row
+  with `password: true` (`InputRow` hides it, with the eye to show it);
+  `submitRow` calls `connectWithPsk`, and `Network.connectionFailed` on that
+  network (`connectingTo`) puts the reason in the row's `error`. Per-network
+  autoconnect isn't in Quickshell.Networking: `Network.autoconnect` reads it
+  with `nmcli` when the page opens, and `setAutoconnect` writes it.
+- **Audio / Brightness:** each device or monitor is its own row (`half`, or
+  `third` from three on: `sized()`), drawn as a card with a `LevelRing`. The
+  sound cards and their profiles come from `services/AudioCards.qml` (`pactl`,
+  read while the Áudio page is open and on every card event); a device's card
+  is `AudioCards.cardOf(node)` (the node's `device.id` = the card's
+  `object.id`). `⏎` on the device in use emits `selectRequested` to open its
+  profile menu.
+- **Opening on an item:** `Launcher.showItem(section, itemKey)` /
+  `toggleItem(...)` open the launcher with that item selected, so its page shows
+  (the bar's network icon: `toggleItem("hardware", "settings:network")`).
 - The Bluetooth and Wi-Fi scans only run with the launcher open, because they
   tie up the radio and drain battery.
 - It uses `Brightness`, `NightLight` and `Idle` when it is created, at startup.
@@ -400,7 +418,12 @@ is the slider with a percentage and an optional mute button.
   (`components/WindowTip.qml`).
 - **Panels:** `panelsRows()` makes one `section` row per panel (Bar, Dock,
   Notifications, OSD, Launcher; `openSections`, reset when the launcher
-  closes, Bar open) followed by its rows when open.
+  closes, Bar open) followed by its rows when open (`sectioned()`).
+- **Appearance:** `themeRows()` is three sections through the same
+  `sectioned()`: Cores (`colorRows()`, open), Tema (`lookRows()`) and Fonte
+  (`fontRows()`; there is no Font page any more: kind `font` shows Appearance).
+- **Audio:** Saída, Entrada and Placas desligadas are `section` rows of kind
+  `audioSection` (`openAudio`, reset when the launcher closes, Saída open).
 - **Bar:**
   - the **Editing** selector picks the monitor (`shownBarScreen`; `""` = the
     focused one, marked "(current)") then **Style** and the **Bar enabled** switch (an action row with `toggle`);

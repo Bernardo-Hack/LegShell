@@ -21,5 +21,5 @@ BarItem {
         return Theme.colors.secondary;
     }
 
-    onClicked: Run.terminal(["nmtui"], false)
+    onClicked: Launcher.toggleItem("hardware", "settings:network")
 }
