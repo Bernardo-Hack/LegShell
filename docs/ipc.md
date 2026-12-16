@@ -98,4 +98,6 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | | `toggle` | turns on if off, off if on (for a bind) |
 | | `setTemperature <2500-6500>` | temperature, in K (6500 = neutral: hyprsunset doesn't run) |
 | | `get` | mode, whether it is active, temperature and schedule |
+| `updates` | `check` | looks for a LegShell update (`git fetch`) |
+| | `get` | version, commit, branch and, once checked, how far behind/ahead of the remote |
 | `appthemes` | `apply` | rewrites the other apps' color files now |

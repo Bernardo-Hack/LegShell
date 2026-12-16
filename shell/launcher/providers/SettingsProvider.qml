@@ -86,6 +86,14 @@ PagedProvider {
                 subtitle: I18n.t("Terminal") + ": " + Run.terminalName + (Run.pickedTerminal ? "" : " " + I18n.t("(automático)")),
                 icon: "square-terminal",
                 words: "aplicativos apps programas terminal kitty alacritty foot ghostty wezterm konsole xterm uwsm"
+            },
+            {
+                key: "settings:about",
+                kind: "about",
+                title: I18n.t("LegShell"),
+                subtitle: aboutSummary(),
+                icon: "package",
+                words: "legshell sobre about versao version atualizar atualizacao update changelog novidades news git"
             }
         ];
 
@@ -105,6 +113,7 @@ PagedProvider {
         case "weather": return weatherRows();
         case "language": return languageRows();
         case "apps": return appsRows();
+        case "about": return aboutRows();
         }
         return [];
     }
@@ -234,9 +243,9 @@ PagedProvider {
     }
 
     property var openSections: ({ colors: true })
-    function toggleSection(name: string) {
+    function toggleSection(name: string, isOpen: bool) {
         const open = Object.assign({}, openSections);
-        open[name] = !open[name];
+        open[name] = !(isOpen ?? openSections[name] === true);
         openSections = open;
     }
 
@@ -271,7 +280,7 @@ PagedProvider {
     function sectioned(sections: var): var {
         const list = [];
         for (const sec of sections) {
-            const open = openSections[sec.name] === true;
+            const open = openSections[sec.name] ?? sec.startOpen ?? false;
             list.push({
                 key: "section:" + sec.name, type: "section", section: sec.name,
                 icon: sec.icon, title: sec.title, subtitle: sec.subtitle, open
@@ -655,6 +664,70 @@ PagedProvider {
         return list;
     }
 
+    function aboutSummary(): string {
+        if (!Updates.isClone) return Updates.version ? I18n.t("versão %1", Updates.version) : "";
+        return [Updates.version ? I18n.t("versão %1", Updates.version) : "", Updates.commit,
+                Updates.behind > 0 ? I18n.t("atualização disponível") : ""].filter(t => t).join(" · ");
+    }
+
+    function updateRow(): var {
+        const u = Updates;
+        const row = { key: "about:update", type: "action", kind: "update", half: "right", icon: "refresh-cw", hint: "" };
+        if (!u.isClone) return Object.assign(row, {
+            title: I18n.t("Atualizar à mão"), subtitle: I18n.t("não é um clone do git: baixe de novo e rode install.sh"), muted: true
+        });
+        if (u.checking) return Object.assign(row, { title: I18n.t("Procurando atualizações…"), subtitle: "" });
+        if (u.behind > 0) return Object.assign(row, {
+            icon: "download", title: I18n.t("Atualizar"),
+            subtitle: (u.behind === 1 ? I18n.t("1 novidade") : I18n.t("%1 novidades", u.behind)) + " · " + I18n.t("abre o update.sh no terminal"),
+            hint: I18n.t("⏎ atualizar")
+        });
+        const when = u.checked ? I18n.t("verificado às %1", Qt.formatDateTime(u.checkedAt, "hh:mm")) : "";
+        return Object.assign(row, {
+            icon: u.error ? "refresh-cw" : "circle-check",
+            title: !u.checked ? I18n.t("Procurar atualizações") : u.error ? I18n.t("Não deu para verificar") : I18n.t("Está atualizado"),
+            subtitle: u.error || [when, u.ahead > 0 ? I18n.t("%1 commit(s) seus ainda não enviados", u.ahead) : ""].filter(t => t).join(" · "),
+            hint: I18n.t("⏎ verificar de novo")
+        });
+    }
+
+    function aboutRows(): var {
+        const u = Updates;
+        const list = [
+            {
+                key: "about:version", type: "action", kind: "version", half: "left", icon: "package", muted: true,
+                title: u.version ? I18n.t("LegShell %1", u.version) : I18n.t("LegShell"),
+                subtitle: [u.commit ? I18n.t("commit %1", u.commit) : "",
+                           u.commitDate ? Qt.formatDateTime(new Date(u.commitDate), "dd/MM/yyyy") : "",
+                           u.branch,
+                           u.localChanges > 0 ? I18n.t("%1 arquivo(s) mudados aqui", u.localChanges) : ""].filter(t => t).join(" · "),
+                hint: ""
+            },
+            updateRow()
+        ];
+        const sections = [];
+        if (u.incoming.length > 0) sections.push({
+            name: "about:incoming", icon: "sparkles", title: I18n.t("O que vem na atualização"), startOpen: true,
+            subtitle: u.behind === 1 ? I18n.t("1 novidade") : I18n.t("%1 novidades", u.behind),
+            rows: () => [{ key: "about:incoming:list", type: "markdown",
+                           text: u.incoming.map(s => "- " + s).join("\n") + (u.behind > u.incoming.length ? "\n- …" : "") }]
+        });
+        u.changelog.forEach((e, i) => {
+            if (!e.version && e.body.trim() === "") return;
+            sections.push({
+                name: "about:log:" + e.title, icon: e.version ? "history" : "scroll-text",
+                title: e.version ? e.title : I18n.t("Ainda não lançado"),
+                subtitle: e.version ? "" : I18n.t("o que mudou desde a %1", u.version),
+                startOpen: i === 0,
+                rows: () => [{ key: "about:log:" + e.title + ":body", type: "markdown", text: e.body.trim() }]
+            });
+        });
+        if (sections.length > 0) list.push({ key: "label:changelog", type: "label", title: I18n.t("Changelog") });
+        return list.concat(sectioned(sections));
+    }
+
+    readonly property bool updatesKnown: Updates.isClone
+
     property string dirChoices: ""
     property var dirAsk: null
 
@@ -930,7 +1003,7 @@ PagedProvider {
                 open[row.dir] = !row.open;
                 openFolders = open;
             } else {
-                toggleSection(row.section);
+                toggleSection(row.section, row.open);
             }
             break;
         case "opacity":
@@ -971,6 +1044,13 @@ PagedProvider {
             else if (row.kind === "exportthemes") ThemeFile.exportThemes();
             else if (row.kind === "deletepalette") PaletteEditor.remove();
             else if (row.kind === "importthemes") ThemeFile.importThemes();
+            else if (row.kind === "update" && Updates.isClone) {
+                if (Updates.behind > 0) {
+                    Updates.update();
+                    return false;
+                }
+                Updates.check();
+            }
             break;
         }
         return true;
@@ -1035,7 +1115,10 @@ PagedProvider {
         else ColorScheme.settings[kind] = value;
     }
 
-    onPageKindChanged: heldWidget = ""
+    onPageKindChanged: {
+        heldWidget = "";
+        if (pageKind === "about" && !Updates.checking) Updates.check();
+    }
     Connections {
         target: Launcher
         function onInPageChanged() {

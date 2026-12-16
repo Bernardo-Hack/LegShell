@@ -422,6 +422,12 @@ is the slider with a percentage and an optional mute button.
 - **Appearance:** `themeRows()` is three sections through the same
   `sectioned()`: Cores (`colorRows()`, open), Tema (`lookRows()`) and Fonte
   (`fontRows()`; there is no Font page any more: kind `font` shows Appearance).
+- **LegShell page:** `services/Updates.qml` reads the repo (the git clone the
+  shell's folder links into), `CHANGELOG.md` (one entry per `## `; its `### `
+  headings become bold lines) and, when the page opens, `git fetch` +
+  `rev-list HEAD...@{upstream}`. The changelog and the incoming commits are
+  `markdown` rows (`MarkdownRow`, Qt's Markdown text, not focusable). Sections
+  can say `startOpen`.
 - **Input completion:** an `input` row with `completes: true` sends `Tab` to
   `completeRow(row, text)`; the provider answers with `completed(key, text)`
   (Wallpaper → Add a folder: `find` lists the folder, the hint shows the

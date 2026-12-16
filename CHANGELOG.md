@@ -4,62 +4,6 @@ Versions follow [semantic versioning](https://semver.org): while LegShell is
 0.x, a minor version (0.2, 0.3…) may change settings, binds or file locations;
 `update.sh` and the notes here say what to do.
 
-## Unreleased
-
-### Changed
-
-- **Settings → Panels** replaces "Bar and dock" and "Position": one collapsible
-  section per panel (Bar, Dock, Notifications, OSD, Launcher), each header with
-  a summary of its settings. The bar's on/off is a **Bar enabled** switch, its
-  widget sections sit side by side, and the OSD and launcher have their custom
-  position button beside the position select.
-- Settings pages lay out more options two by two (Appearance, Language & time,
-  Power → When idle). Choices with more than two options are selects; the
-  theme mode stays three buttons.
-- **Appearance:** the blur is a switch after the transparency presets; the
-  matugen style only shows with Wallpaper as the color source.
-- **Language & time:** the note about the motherboard clock moved into an (i)
-  next to its title, shown on hover.
-- **Appearance:** Colors, Theme and Font are collapsible sections; the Font
-  page moved into it.
-- **Audio:** Output, Input and Cards turned off are collapsible sections (only
-  Output starts open).
-- Fewer explanatory notes: Font, Power (Keep awake), New palette, Wi-Fi
-  password and Forget this network.
-- **Appearance → Theme:** Border and Border color are one select, so are
-  Texture and its strength; Shadow comes last.
-- **Panels → Notifications:** Custom position… beside Position, like the OSD;
-  the "drag the card" note left both.
-- **Audio / Brightness:** the mouse wheel works anywhere over a device's card
-  (not only the ring), and brightness moves 5% a step (was 10%).
-- **Media:** the mouse wheel over a player's row changes its volume (MPRIS,
-  when the player has one) and over an app's row (App volume) that app's
-  volume, ±5% a notch.
-- **Night light:** the temperature bar grows towards warm (it grew towards
-  cold) and its left end is neutral (6500 K, was 6000 K: hyprsunset isn't run
-  there, so the colors are exactly the normal ones); `→` and a wheel notch
-  move 250 K.
-- Sliders add up the wheel's pieces (smooth-scrolling mice, touchpads) so one
-  notch is one step.
-- **Wallpaper → Add a folder:** `Tab` completes the path.
-- **Panels:** every section starts closed (Bar used to start open).
-- The installed font list is a binding (`Preferences.installedFonts`): filling
-  a cache while the launcher computed its rows logged a binding loop.
-
-### Added
-
-- **Wi-Fi without nmtui** (Sistema → Rede): one collapsible section per
-  network, the password typed in place (with the reason when it fails), connect
-  automatically, forget. Advanced settings still open `nmtui`. The bar's network
-  icon opens this page instead of `nmtui`.
-- **Audio:** devices as volume rings, each with its sound card's profile
-  (pavucontrol's Configuration tab, through `pactl`); cards turned off are
-  listed so they can be turned back on.
-- **Brightness:** one ring per monitor, with the preset buttons under it.
-- **Wallpaper:** several folders, one collapsible section each, with a Remove
-  button in the header and "Add a folder" at the end (IPC `addWallpaperDir`,
-  `removeWallpaperDir`).
-
 ## 0.1.0 — 2026-12-08
 
 The first tagged version: a complete replacement for Noctalia on Hyprland with a
@@ -68,7 +12,7 @@ Lua config.
 ### Shell
 
 - **Bar**, one per monitor, each with its own widgets, order and position (top
-  or bottom), edited in Settings → Bar and dock or over IPC: system stats, workspaces,
+  or bottom), edited in Settings → Panels or over IPC: system stats, workspaces,
   active window, date with calendar, clock with timer and stopwatch, privacy
   indicator, media player, tray with menus in the shell's style, keep awake,
   notifications, network, volume, power. Floating tooltips on every item.
@@ -80,12 +24,41 @@ Lua config.
   light, network, Bluetooth, power profiles, idle), settings, Hyprland
   shortcuts (`?`), files (`/`), quick commands (`>`) and a calculator with unit
   conversions.
+- **System pages** in the launcher:
+  - **Network**: download/upload beside a 60 s graph, the cable and the Wi-Fi
+    switch, and one collapsible section per Wi-Fi network: the password typed
+    in place (with the reason when it fails), connect, disconnect, connect
+    automatically (`nmcli`), forget. Hidden networks, a fixed IP and
+    enterprise (EAP) networks: Advanced settings, which opens `nmtui`. The
+    bar's network icon opens this page.
+  - **Audio**: Output, Input and Cards turned off as collapsible sections;
+    each device is a volume ring (scroll anywhere over its card, 5% a notch)
+    with its sound card's profile (pavucontrol's Configuration tab, through
+    `pactl`); cards turned off are listed so they can be turned back on.
+  - **Brightness**: one ring per monitor (DDC/CI, 5% a step) with
+    0/25/50/75/100% buttons, and the **night light**, whose temperature bar
+    grows towards warm from a neutral end (6500 K: hyprsunset doesn't run).
+  - **Media**: the mouse wheel over a player's row changes its volume (MPRIS)
+    and over an app's row (App volume) that app's volume, 5% a notch.
+- **Settings pages**, the options two by two, selects for choices with more
+  than two options, few notes (the longer ones in an (i) shown on hover):
+  - **Appearance**: Colors, Theme and Font as collapsible sections; the border
+    and the texture are one select each (thickness · color, kind · strength).
+  - **Panels**: one collapsible section per panel (Bar, Dock, Notifications,
+    OSD, Launcher), each header with a summary; custom positions for the
+    notifications, the OSD and the launcher.
+  - **Wallpaper**: several folders, one collapsible section each, with a
+    Remove button in the header and "Add a folder" (`Tab` completes the path;
+    IPC `addWallpaperDir`, `removeWallpaperDir`).
+  - **LegShell**: the installed version, Update (looks for updates with `git
+    fetch` when the page opens, runs `update.sh` in the terminal) with what the
+    update brings, and this changelog (IPC `updates check` / `get`).
 - **Notifications** with popups, history and Do not disturb; **OSD** for
   volume, microphone, Caps/Num Lock and media.
 - **Window switcher** in a circle around the cursor (`Super+Tab`).
 - **Dock** on every monitor (bottom, left or right): pinned apps and the open
   ones, hiding when a window touches it, pin / reorder / close from the dock.
-- **Bar with the apps** (Settings → Bar and dock → Style → Widgets + apps): the widgets
+- **Bar with the apps** (Settings → Panels → Bar → Style → Widgets + apps): the widgets
   at the ends and the dock's apps in the middle, per monitor; it can also sit
   at the left or right side, with compact widgets. Each style keeps its own
   position, order and widgets on/off. The `layouts.lua` model

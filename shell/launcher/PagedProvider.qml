@@ -12,7 +12,7 @@ Provider {
     function rows(kind: string): var { return []; }
 
     function focusable(row): bool {
-        return !["label", "note", "meters"].includes(row.type);
+        return !["label", "note", "meters", "markdown"].includes(row.type);
     }
 
     property int focusRow: -1

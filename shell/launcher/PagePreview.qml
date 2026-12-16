@@ -83,6 +83,7 @@ ColumnLayout {
                         time: timeRow,
                         input: inputRow,
                         note: noteRow,
+                        markdown: markdownRow,
                         meters: metersRow,
                         audio: audioRow,
                         brightness: brightnessRow,
@@ -112,6 +113,7 @@ ColumnLayout {
 
     Component { id: labelRow; LabelRow {} }
     Component { id: noteRow; NoteRow {} }
+    Component { id: markdownRow; MarkdownRow {} }
     Component { id: choiceRow; ChoiceRow {} }
     Component { id: selectRow; SelectRow {} }
     Component { id: tilesRow; TilesRow {} }
