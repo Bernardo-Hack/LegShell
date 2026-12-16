@@ -409,6 +409,13 @@ is the slider with a percentage and an optional mute button.
 **Settings**
 - **Categories:** Appearance, Panels, Wallpaper, Weather, Applications,
   Language & time.
+- **Files:** `SettingsProvider.qml` has the list, the Wallpaper, Weather,
+  Applications and LegShell pages, and hands each row to its page. The
+  bigger pages are their own files, each with its rows and what its rows do
+  (`useRow`, `setChoice`, `submitRow`: true / an answer when the row is
+  theirs): `SettingsPanels.qml` (bar, dock, positions), `SettingsLook.qml`
+  (colors, palettes, theme, font) and `SettingsTime.qml` (language, date and
+  time).
 - **Rows side by side:** `half: "left"/"right"` puts two rows in a line,
   `third: true` three (the bar's widget sections); `←/→` cross from one to the
   next. A choice with more than two options is drawn as a select

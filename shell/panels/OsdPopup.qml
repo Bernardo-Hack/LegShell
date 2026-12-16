@@ -1,7 +1,6 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
-import QtQuick.Layouts
 import qs.config
 import qs.theme
 import qs.components
@@ -56,73 +55,22 @@ Scope {
             x: window.padLeft
             y: window.padTop
 
-            readonly property bool hasBar: Osd.value >= 0
-            readonly property color accent: Osd.highlight ? Theme.colors.primary : Theme.colors.surfaceText
-
-            readonly property bool hasTitle: Osd.title !== ""
-
-            width: Math.max(row.implicitWidth, hasTitle ? Math.min(title.implicitWidth, 320) : 0) + Theme.spacing.xl * 2
+            width: content.implicitWidth + Theme.spacing.xl * 2
             // Without a title: a 48px pill. With one: two lines, so a less round card.
-            height: hasTitle ? content.implicitHeight + Theme.spacing.md * 2 : Theme.panels.osdHeight
-            radius: hasTitle ? Math.min(Theme.radius.lg * 2, Theme.radius.pill(height)) : Theme.radius.pill(height)
+            height: content.hasTitle ? content.implicitHeight + Theme.spacing.md * 2 : Theme.panels.osdHeight
+            radius: content.hasTitle ? Math.min(Theme.radius.lg * 2, Theme.radius.pill(height)) : Theme.radius.pill(height)
 
             PanelEnter { id: opening; target: card }
 
-            ColumnLayout {
+            OsdContent {
                 id: content
                 anchors.centerIn: parent
-                spacing: Theme.spacing.xs
-
-                // Device name (e.g. "ECHO NANO"), centered on top
-                HintText {
-                    id: title
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.maximumWidth: 320
-                    visible: card.hasTitle
-                    text: Osd.title
-                    elide: Text.ElideRight
-                    color: Theme.colors.surfaceVariantText
-                }
-
-                RowLayout {
-                    id: row
-                    Layout.alignment: Qt.AlignHCenter
-                    spacing: Theme.spacing.md
-
-                    Icon {
-                        name: Osd.icon
-                        size: 20
-                        color: Osd.highlight ? Theme.colors.primary : Theme.colors.secondary
-                    }
-
-                    // Volume bar (only when there's a value)
-                    Rectangle {
-                        visible: card.hasBar
-                        implicitWidth: Theme.panels.osdBarWidth
-                        implicitHeight: 6
-                        radius: 3
-                        color: Theme.colors.surfaceVariant
-
-                        Rectangle {
-                            height: parent.height
-                            radius: parent.radius
-                            width: parent.width * Math.min(1, Math.max(0, Osd.value))
-                            color: Osd.muted ? Theme.colors.outline : Theme.colors.primary
-                            Behavior on width { Anim { duration: Theme.anim.fast } }
-                        }
-                    }
-
-                    BarText {
-                        text: Osd.label
-                        // With a bar: fixed width so "5%" → "100%" doesn't make the pill jump
-                        Layout.preferredWidth: card.hasBar ? Theme.panels.osdLabelWidth : implicitWidth
-                        // Long song names: cut with "…" instead of stretching the OSD
-                        Layout.maximumWidth: 360
-                        elide: Text.ElideRight
-                        horizontalAlignment: card.hasBar ? Text.AlignRight : Text.AlignLeft
-                        color: card.accent
-                    }
-                }
+                icon: Osd.icon
+                value: Osd.value
+                label: Osd.label
+                title: Osd.title
+                highlight: Osd.highlight
+                muted: Osd.muted
             }
         }
     }

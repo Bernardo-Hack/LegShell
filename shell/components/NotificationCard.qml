@@ -12,7 +12,10 @@ import qs.config
 Surface {
     id: root
 
-    required property Notification notification
+    // A Notification; or a plain object with the fields read here (id,
+    // appName, summary, body, urgency, actions...), like the position
+    // editor's sample
+    required property var notification
     property bool popup: false
     // Popup: the side it slides in from / out to: "left" | "right" | "top" | "bottom"
     property string slideFrom: "left"
@@ -28,7 +31,7 @@ Surface {
     readonly property var buttons: notification.actions.filter(a => a.identifier !== "default")
     readonly property var defaultAction: notification.actions.find(a => a.identifier === "default") ?? null
 
-    implicitWidth: 360
+    implicitWidth: Theme.panels.notificationWidth
     implicitHeight: content.implicitHeight + Theme.spacing.lg * 2
     radius: Theme.radius.lg
     border.color: critical ? Theme.colors.error : Qt.alpha(Theme.colors.outline, 0.5)

@@ -197,61 +197,39 @@ Scope {
 
                 x: window.gx
                 y: window.gy
-                width: window.isLauncher ? window.gw : window.isOsd ? osdRow.implicitWidth + Theme.spacing.xl * 2 : Theme.panels.notificationWidth
-                height: window.isLauncher ? window.gh : window.isOsd ? Theme.panels.osdHeight : noteRow.implicitHeight + Theme.spacing.lg * 2
+                width: window.isLauncher ? window.gw : window.isOsd ? osdSample.implicitWidth + Theme.spacing.xl * 2 : Theme.panels.notificationWidth
+                height: window.isLauncher ? window.gh : window.isOsd ? Theme.panels.osdHeight : noteSample.implicitHeight
                 onWidthChanged: Qt.callLater(window.startPlace)
                 radius: window.isOsd ? Theme.radius.pill(height) : Theme.radius.lg
                 border.width: 2
                 border.color: Theme.colors.primary
 
-                // A notification (sample)
-                RowLayout {
-                    id: noteRow
+                // A notification (sample): the real card, so the size matches.
+                // Its own border shows the editing color; the drag area below
+                // sits on top of it (no clicks reach the card).
+                NotificationCard {
+                    id: noteSample
                     visible: !window.isOsd && !window.isLauncher
-                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: Theme.spacing.lg }
-                    spacing: Theme.spacing.md
-
-                    Rectangle {
-                        Layout.alignment: Qt.AlignTop
-                        implicitWidth: 40
-                        implicitHeight: 40
-                        radius: Theme.radius.md
-                        color: Theme.colors.surfaceVariant
-                        Icon { anchors.centerIn: parent; name: "bell"; size: 20; color: Theme.colors.primary }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: Theme.spacing.xs
-                        HintText {
-                            text: I18n.t("Notificações")
-                            color: Theme.colors.surfaceVariantText
-                        }
-                        BarText { text: I18n.t("Exemplo de notificação") }
-                        BarText {
-                            Layout.fillWidth: true
-                            text: I18n.t("Arraste para onde ela deve aparecer")
-                            bold: false
-                            elide: Text.ElideRight
-                            color: Theme.colors.surfaceVariantText
-                        }
-                    }
+                    width: parent.width
+                    shadow: false
+                    border.width: 2
+                    border.color: Theme.colors.primary
+                    notification: ({
+                        id: -1, urgency: 0, actions: [],
+                        appName: I18n.t("Notificações"),
+                        summary: I18n.t("Exemplo de notificação"),
+                        body: I18n.t("Arraste para onde ela deve aparecer")
+                    })
                 }
 
                 // The OSD (sample: volume at 50%)
-                RowLayout {
-                    id: osdRow
+                OsdContent {
+                    id: osdSample
                     visible: window.isOsd
                     anchors.centerIn: parent
-                    spacing: Theme.spacing.md
-                    Icon { name: "volume-2"; size: 20; color: Theme.colors.secondary }
-                    Rectangle {
-                        implicitWidth: Theme.panels.osdBarWidth
-                        implicitHeight: 6
-                        radius: 3
-                        color: Theme.colors.surfaceVariant
-                        Rectangle { width: parent.width / 2; height: parent.height; radius: 3; color: Theme.colors.primary }
-                    }
-                    BarText { text: "50%"; Layout.preferredWidth: Theme.panels.osdLabelWidth; horizontalAlignment: Text.AlignRight }
+                    icon: "volume-2"
+                    value: 0.5
+                    label: "50%"
                 }
 
                 // The launcher (sample): tabs, search, list + preview, footer

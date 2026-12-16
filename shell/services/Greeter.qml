@@ -3,7 +3,6 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Greetd
-import Quickshell.Services.Pam
 import QtQuick
 import qs.config
 
@@ -27,13 +26,21 @@ Singleton {
     // false = preview
     readonly property bool real: Greetd.available
 
-    property string user: Preferences.appearance?.user || Quickshell.env("USER")
-    property string password: ""
-    property string error: ""
-    property bool checking: false
-
-    property bool unlocking: false
-    readonly property int fadeDuration: 400
+    // The password, the preview's PAM check and the fade (services/PasswordAuth.qml)
+    PasswordAuth {
+        id: auth
+        user: Preferences.appearance?.user || Quickshell.env("USER")
+        onAccepted: startFade()
+        onFaded: root.finish()
+    }
+    property alias user: auth.user
+    property alias password: auth.password
+    property alias error: auth.error
+    // greetd checking the password (real login); the preview's is PAM's
+    property bool greetdChecking: false
+    readonly property bool checking: real ? greetdChecking : auth.checking
+    readonly property bool unlocking: auth.unlocking
+    readonly property int fadeDuration: auth.fadeDuration
 
     // ===== Sessions (/usr/share/wayland-sessions/*.desktop) =====
     // [{ file: "hyprland-uwsm", name: "Hyprland (uwsm-managed)", exec, desktopNames }]
@@ -86,50 +93,41 @@ Singleton {
     // ===== Login =====
     function submit() {
         if (checking || unlocking || password === "" || user === "") return;
+        if (!real) { auth.check(); return; }
         error = "";
-        checking = true;
-        if (real) Greetd.createSession(user);
-        else pam.start();
+        greetdChecking = true;
+        Greetd.createSession(user);
     }
 
     // Esc: in the preview it closes (with the fade); for real it just clears
     function closePreview() {
         if (real) { password = ""; return; }
         if (unlocking) return;
-        pam.abort();
-        startUnlock();
+        auth.abort();
+        auth.startFade();
     }
 
-    function startUnlock() {
-        unlocking = true;
-        finish.restart();
-    }
-
-    Timer {
-        id: finish
-        interval: root.fadeDuration
-        onTriggered: {
-            if (!root.real) { Qt.quit(); return; }
-            const s = root.session;
-            remembered.user = root.user;
-            remembered.session = s?.file ?? "";
-            // The .desktop Exec split into words, WITHOUT "sh -c": greetd joins the
-            // list with spaces and runs it in its own "sh -c 'exec …'" (sourcing
-            // /etc/profile). ["sh", "-c", "…"] would turn into "sh -c exec uwsm …",
-            // which runs just "exec" — the session closed on the spot.
-            const command = (s?.exec ?? "start-hyprland").replace(/%[a-zA-Z]/g, "").trim().split(/\s+/);
-            Greetd.launch(command, [
-                "XDG_SESSION_TYPE=wayland",
-                `XDG_SESSION_DESKTOP=${s?.file ?? "hyprland"}`,
-                `XDG_CURRENT_DESKTOP=${s?.desktopNames || "Hyprland"}`
-            ]);
-        }
+    // The screen has faded out: launch the session (the preview just quits)
+    function finish() {
+        if (!real) { Qt.quit(); return; }
+        const s = session;
+        remembered.user = user;
+        remembered.session = s?.file ?? "";
+        // The .desktop Exec split into words, WITHOUT "sh -c": greetd joins the
+        // list with spaces and runs it in its own "sh -c 'exec …'" (sourcing
+        // /etc/profile). ["sh", "-c", "…"] would turn into "sh -c exec uwsm …",
+        // which runs just "exec" — the session closed on the spot.
+        const command = (s?.exec ?? "start-hyprland").replace(/%[a-zA-Z]/g, "").trim().split(/\s+/);
+        Greetd.launch(command, [
+            "XDG_SESSION_TYPE=wayland",
+            `XDG_SESSION_DESKTOP=${s?.file ?? "hyprland"}`,
+            `XDG_CURRENT_DESKTOP=${s?.desktopNames || "Hyprland"}`
+        ]);
     }
 
     function failed(message: string) {
-        error = message;
-        password = "";
-        checking = false;
+        auth.fail(message);
+        greetdChecking = false;
     }
 
     Connections {
@@ -144,30 +142,13 @@ Singleton {
             root.failed(I18n.t("Senha incorreta"));
         }
         function onReadyToLaunch() {
-            root.checking = false;
-            root.startUnlock();
+            root.greetdChecking = false;
+            auth.startFade();
         }
         function onError(err) {
             root.failed(I18n.t("Erro no login: %1", err));
             if (Greetd.state !== GreetdState.Inactive) Greetd.cancelSession();
         }
-    }
-
-    // Preview: same check as the lock screen
-    PamContext {
-        id: pam
-        config: "login"
-        user: root.user
-        onPamMessage: if (responseRequired) respond(root.password)
-        onCompleted: result => {
-            if (result === PamResult.Success) {
-                root.checking = false;
-                root.startUnlock();
-            } else {
-                root.failed(I18n.t("Senha incorreta"));
-            }
-        }
-        onError: root.failed(I18n.t("Erro ao verificar a senha"))
     }
 
     // ===== Power (login screen only) =====

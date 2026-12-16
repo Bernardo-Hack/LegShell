@@ -41,8 +41,10 @@ Scope {
             // We can't store the object and compare with "===": the Repeater hands out
             // a COPY of each item as modelData, so it would never be "the same".
             property int pendingIndex: -1
-            property int remaining: 0     // whole seconds, for the "Em 3…" text
             property real progress: 1     // 1 → 0, continuous, for the bar
+            // Whole seconds left, for the "Em 3…" text
+            readonly property int remaining: pendingIndex < 0 ? 0
+                : Math.ceil(progress * (Session.actions[pendingIndex]?.countdown ?? 0))
 
             function choose(index: int) {
                 const action = Session.actions[index];
@@ -51,8 +53,6 @@ Scope {
                     cancel(); // same action again = give up
                 } else if (action.countdown > 0) {
                     pendingIndex = index;
-                    remaining = action.countdown;
-                    countdown.restart();
                     progressAnim.duration = action.countdown * 1000;
                     progressAnim.restart();
                 } else {
@@ -61,32 +61,20 @@ Scope {
             }
 
             function cancel() {
-                countdown.stop();
                 progressAnim.stop();
                 pendingIndex = -1;
             }
 
-            // Text: ticks once per second and runs the action at the end.
-            Timer {
-                id: countdown
-                interval: 1000
-                repeat: true
-                onTriggered: {
-                    window.remaining--;
-                    if (window.remaining <= 0) {
-                        stop();
-                        Session.run(Session.actions[window.pendingIndex]);
-                    }
-                }
-            }
-
-            // Bar: animates "progress" smoothly from 1 to 0 over the whole countdown.
+            // Animates "progress" smoothly from 1 to 0 over the whole countdown
+            // (the bar and the seconds follow it), then runs the action.
+            // (finished isn't sent by stop(): cancelling runs nothing)
             NumberAnimation {
                 id: progressAnim
                 target: window
                 property: "progress"
                 from: 1
                 to: 0
+                onFinished: Session.run(Session.actions[window.pendingIndex])
             }
 
             // Dimmed Background

@@ -369,7 +369,7 @@ monitor, which costs about 0.16% CPU per frame per second. So:
 2. In `shell/bar/BarWidget.qml`, add a `Component` for it to the name map.
 3. In `shell/config/Preferences.qml`, put the name in a section of
    `defaultBarLayout`. `barWidgets`, the list of valid names, is derived from it.
-4. In `shell/launcher/providers/SettingsProvider.qml`, give it a name and an
+4. In `shell/launcher/providers/SettingsPanels.qml`, give it a name and an
    icon in `barWidgetInfo` (the chips in Settings → Panels → Bar).
 5. If it is a small icon that should share a capsule with its neighbors, add
    its name to `groupable` in `Bar.qml`.

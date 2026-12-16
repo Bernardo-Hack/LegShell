@@ -2,7 +2,6 @@ pragma Singleton
 
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.Pam
 import QtQuick
 import qs.config
 
@@ -15,7 +14,7 @@ import qs.config
 //                                yours works before relying on the real lock. Esc closes.
 //
 // The password is checked by PAM with the "login" service (/etc/pam.d/login),
-// the same as a text-console login.
+// the same as a text-console login (services/PasswordAuth.qml).
 Singleton {
     id: root
 
@@ -32,70 +31,54 @@ Singleton {
     property bool locked: marker.text().trim() === "locked"
     property bool preview: false
 
-    // What's typed, shared by every monitor's field
-    property string password: ""
-    property string error: ""
-    readonly property bool checking: pam.active
-    readonly property string user: Quickshell.env("USER")
-
-    // Right password: the screen fades out first (LockContent watches this),
-    // THEN the lock is released — so it doesn't just cut to the desktop.
-    property bool unlocking: false
-    readonly property int fadeDuration: 400
+    // The password, its check and the fade (LockContent's "auth" interface)
+    PasswordAuth {
+        id: auth
+        // Right password: fade, then release
+        onAccepted: {
+            root.passwordOk = true;
+            startFade();
+        }
+        onFaded: root.unlocked()
+    }
+    property alias password: auth.password
+    property alias error: auth.error
+    readonly property bool checking: auth.checking
+    readonly property bool unlocking: auth.unlocking
+    readonly property int fadeDuration: auth.fadeDuration
+    readonly property string user: auth.user
 
     function lock() {
         if (locked) return;
-        unlocking = false;
+        auth.reset();
         preview = false;
-        password = "";
-        error = "";
         marker.setText("locked");
         locked = true;
     }
 
     function openPreview() {
         if (locked) return;
-        unlocking = false;
-        password = "";
-        error = "";
+        auth.reset();
         preview = true;
     }
 
     // Esc in the preview: same fade as a real unlock, without the "correct" OSD
     function closePreview() {
         if (!preview || unlocking) return;
-        pam.abort();
+        auth.abort();
         passwordOk = false;
-        startUnlock();
+        auth.startFade();
     }
 
-    function submit() {
-        if (pam.active || password === "") return;
-        error = "";
-        pam.start();
-    }
+    function submit() { auth.check(); }
 
     // true when the fade is because of a right password (the preview then shows
     // "Senha correta"); false when the preview is just being closed
     property bool passwordOk: false
 
-    // Password accepted (or preview closed): fade, then release
-    function startUnlock() {
-        unlocking = true;
-        releaseLater.restart();
-    }
-
-    Timer {
-        id: releaseLater
-        interval: root.fadeDuration
-        onTriggered: root.unlocked()
-    }
-
     function unlocked() {
-        unlocking = false;
         const wasPreview = preview;
-        password = "";
-        error = "";
+        auth.reset();
         if (locked) {
             marker.setText("");
             locked = false;
@@ -103,33 +86,6 @@ Singleton {
         preview = false;
         if (wasPreview && passwordOk) Osd.show("lock-open", I18n.t("Senha correta"), -1, true, I18n.t("Pré-visualização do bloqueio"));
         passwordOk = false;
-    }
-
-    PamContext {
-        id: pam
-        config: "login"
-
-        // PAM asks for the password (a "response") → give it what was typed
-        onPamMessage: {
-            if (responseRequired) respond(root.password);
-        }
-
-        onCompleted: result => {
-            if (result === PamResult.Success) {
-                root.passwordOk = true;
-                root.startUnlock();
-            } else {
-                root.error = result === PamResult.MaxTries
-                    ? I18n.t("Muitas tentativas. Espere um pouco.")
-                    : I18n.t("Senha incorreta");
-                root.password = "";
-            }
-        }
-
-        onError: err => {
-            root.error = I18n.t("Erro ao verificar a senha");
-            root.password = "";
-        }
     }
 
     // qs -c legshell ipc call lock lock | preview | closePreview | get
