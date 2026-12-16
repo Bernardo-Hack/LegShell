@@ -130,6 +130,9 @@ Lua config.
   what the shell needs). Installs packages from `packages.txt`, the services
   and, optionally, the login screen; checks the config with Hyprland before
   applying it.
+- `install.sh` runs straight from GitHub too (`curl -fsSL .../install.sh | bash`):
+  with no clone next to it, it clones LegShell into `~/.local/share/legshell`
+  (or `LEGSHELL_DIR`) and installs from there.
 - `update.sh` (fast-forward pull + install again) and `uninstall.sh` (restores
   your Hyprland config and services).
 - `tools/migrate-old-layout.sh` for setups from before the installer.

@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
-# LegShell installer. Run it from the clone, as your user (it asks for sudo
-# only for packages and system services):
+# LegShell installer. Run it as your user (it asks for sudo only for packages
+# and system services), from the clone or straight from GitHub: without a
+# clone next to it, it clones LegShell into ~/.local/share/legshell itself
+# (or $LEGSHELL_DIR) and runs the install.sh in there.
 #
-#   git clone <repo> ~/.local/share/legshell && ~/.local/share/legshell/install.sh
+#   curl -fsSL https://raw.githubusercontent.com/Bernardo-Hack/quickshell/main/install.sh | bash
+#   (options after it: ... | bash -s -- --integrate)
+#   ~/.local/share/legshell/install.sh        (from a clone)
 #
 #   ./install.sh              full: LegShell's Hyprland config (yours is backed up;
 #                             your other files in ~/.config/hypr stay)
@@ -20,7 +24,10 @@
 # uninstall.sh undoes it (from the record in ~/.local/state/legshell/install.env).
 set -euo pipefail
 
-REPO="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+# The folder this script is in ("" when it's read from a pipe)
+SELF="${BASH_SOURCE[0]:-}"
+REPO=""
+[ -f "$SELF" ] && REPO="$(cd "$(dirname "$(readlink -f "$SELF")")" && pwd)"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 HYPR="$CONFIG/hypr"
 QS_LINK="$CONFIG/quickshell/legshell"
@@ -70,6 +77,56 @@ ask() {
     reply="${reply:-$def}"
     [[ "$reply" =~ ^[YySs] ]]
 }
+
+# ===== 0. Getting LegShell (no clone next to this script) =====
+
+# Piped from GitHub (or a lone copy of install.sh) there's no LegShell folder
+# here: clone it into $LEGSHELL_DIR (~/.local/share/legshell) and run the
+# install.sh in it with the same options. A function, so a download cut
+# halfway runs nothing.
+LEGSHELL_GIT="${LEGSHELL_GIT:-https://github.com/Bernardo-Hack/quickshell.git}"
+bootstrap() {
+    local dest="${LEGSHELL_DIR:-$HOME/.local/share/legshell}" tmp=0
+    [ "$(id -u)" != 0 ] || die "run it as your user, not root (it asks for sudo when needed)"
+    command -v pacman >/dev/null || die "LegShell's installer is for Arch and derivatives (pacman)"
+    step "Getting LegShell"
+
+    if [ -f "$dest/shell/shell.qml" ] && [ -f "$dest/install.sh" ]; then
+        ok "already in ${dest/#$HOME/\~}"
+        if [ "$DRY" = 0 ] && git -C "$dest" rev-parse --git-dir >/dev/null 2>&1; then
+            if git -C "$dest" pull --ff-only --quiet; then ok "up to date"
+            else warn "couldn't update it (git pull): installing what's there"; fi
+        fi
+    elif [ -e "$dest" ] && [ -n "$(ls -A "$dest" 2>/dev/null)" ]; then
+        die "${dest/#$HOME/\~} exists and isn't LegShell: move it, or pick another folder with LEGSHELL_DIR=..."
+    else
+        if ! command -v git >/dev/null; then
+            info "git isn't installed"
+            [ "$DRY" = 0 ] || die "dry run: install git to see the rest"
+            if ask "Install it with pacman?" y; then sudo pacman -S --needed git; else die "LegShell needs git"; fi
+        fi
+        # Dry run: into a temporary folder, deleted after
+        if [ "$DRY" = 1 ]; then dest="$(mktemp -d)" tmp=1; info "dry run: cloning into $dest (deleted after)"; fi
+        if ! git clone --quiet "$LEGSHELL_GIT" "$dest"; then
+            [ "$tmp" = 0 ] || rm -rf "$dest"
+            die "couldn't clone $LEGSHELL_GIT"
+        fi
+        ok "cloned into ${dest/#$HOME/\~}"
+    fi
+
+    # Read from a pipe, this script's stdin is the download: the questions go
+    # to the terminal instead (without one, --yes's defaults, as before)
+    local input=/dev/stdin
+    if [ ! -t 0 ] && { : </dev/tty; } 2>/dev/null; then input=/dev/tty; fi
+    if [ "$tmp" = 1 ]; then
+        local rc=0
+        bash "$dest/install.sh" "$@" <"$input" || rc=$?
+        rm -rf "$dest"
+        exit "$rc"
+    fi
+    exec bash "$dest/install.sh" "$@" <"$input"
+}
+[ -n "$REPO" ] && [ -f "$REPO/shell/shell.qml" ] || bootstrap "$@"
 
 # The record: KEY='value' lines, kept across runs (the first backup is the one
 # that matters to uninstall.sh)

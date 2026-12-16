@@ -92,6 +92,20 @@ gh auth login            # if not logged in yet (private repository)
 gh repo clone Bernardo-Hack/quickshell ~/.local/share/legshell
 ```
 
+Or let `install.sh` get it: run from GitHub, with no clone next to it, it
+clones the repository into `~/.local/share/legshell` (another folder:
+`LEGSHELL_DIR=...`; another repository: `LEGSHELL_GIT=<url>`) with `git`,
+installing it first if it's missing, and then runs the `install.sh` in there
+with the same options. Its questions still come to the terminal:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Bernardo-Hack/quickshell/main/install.sh | bash -s -- --integrate
+```
+
+Run that way again, it updates the folder (`git pull --ff-only`) and installs
+again; a folder there that isn't LegShell stops it. With `--dry-run` it clones
+into a temporary folder, shows what it would do and deletes it.
+
 (Without git: copy the whole folder to `~/.local/share/legshell/` with `rsync`, a USB stick...) Then the links from "Repository layout" in [development.md](development.md#repository-layout).
 
 - **Don't copy** `.qmlls.ini`: it is a link Quickshell generates itself (it

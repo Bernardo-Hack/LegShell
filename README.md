@@ -26,9 +26,13 @@ Tested with: **CachyOS/Arch**, **Hyprland 0.57.2 (Lua config)**, **Quickshell 0.
 ## Quick install
 
 ```sh
-gh repo clone Bernardo-Hack/quickshell ~/.local/share/legshell
-~/.local/share/legshell/install.sh
+curl -fsSL https://raw.githubusercontent.com/Bernardo-Hack/quickshell/main/install.sh | bash
 ```
+
+It clones LegShell into `~/.local/share/legshell` itself and installs from
+there. Options go after
+`bash -s --` (`... | bash -s -- --integrate`). From a clone you made
+yourself, the same is `~/.local/share/legshell/install.sh`.
 
 `install.sh` does what [docs/install.md](docs/install.md) describes: installs the missing packages
 (`packages.txt`; those not in your repositories go through `paru` or `yay`, if
