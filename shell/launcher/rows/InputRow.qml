@@ -134,13 +134,11 @@ PageRow {
             }
         }
 
-        BarText {
+        HintText {
             Layout.fillWidth: true
             visible: text !== ""
             text: input.error || input.row?.error || (input.row?.hint ?? "")
-            bold: false
             wrapMode: Text.Wrap
-            font.pixelSize: Theme.font.size.small
             color: input.error || input.row?.error ? Theme.colors.error : Theme.colors.outline
         }
     }

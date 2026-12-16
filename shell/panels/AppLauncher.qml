@@ -38,22 +38,13 @@ Scope {
     LazyLoader {
         active: Launcher.open
 
-        PanelWindow {
+        OverlayWindow {
             id: window
 
             screen: Screens.focused
 
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "qs-launcher"
+            name: "qs-launcher"
             WlrLayershell.keyboardFocus: Polkit.active ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
-            color: "transparent"
             // Hidden the moment it closes, before anything else reacts. Closing
             // already empties the results (Launcher.qml) and resets the pages,
             // and the window is only deleted a moment later: it drew one more
@@ -330,16 +321,13 @@ Scope {
                                             font.pixelSize: Theme.font.size.small
                                             color: tab.active ? Theme.colors.primary : Theme.colors.surfaceVariantText
                                         }
-                                        BarText {
+                                        HintText {
                                             id: keyText
                                             anchors.verticalCenter: parent.verticalCenter
                                             visible: text !== ""
                                             opacity: tab.showKey ? 1 : 0
                                             Behavior on opacity { Anim { duration: Theme.anim.fast } }
                                             text: tab.modelData.shortcut ?? ""
-                                            bold: false
-                                            font.pixelSize: Theme.font.size.small
-                                            color: Theme.colors.outline
                                         }
                                     }
 
@@ -490,13 +478,11 @@ Scope {
                                                 elide: Text.ElideRight
                                                 maximumLineCount: 1
                                             }
-                                            BarText {
+                                            HintText {
                                                 Layout.fillWidth: true
                                                 visible: text !== ""
                                                 text: row.modelData.subtitle ?? ""
-                                                bold: false
                                                 elide: Text.ElideRight
-                                                font.pixelSize: Theme.font.size.small
                                                 color: Theme.colors.surfaceVariantText
                                             }
                                         }
@@ -573,7 +559,7 @@ Scope {
                         Layout.fillWidth: true
                         spacing: Theme.spacing.sm
 
-                        BarText {
+                        HintText {
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             horizontalAlignment: Text.AlignRight
@@ -584,8 +570,6 @@ Scope {
                                 ? I18n.t("⇧←→ seções") + "   " + (window.currentProvider?.pageHint ?? "")
                                 : I18n.t("⇧←→ seções") + "   " + (window.current?.hint ?? window.currentProvider?.hint ?? "") + "   " + I18n.t("esc sair")
                             color: window.removeAllArmed ? Theme.colors.error : Theme.colors.outline
-                            bold: false
-                            font.pixelSize: Theme.font.size.small
                         }
                     }
 
@@ -709,12 +693,9 @@ Scope {
                             text: tabTip.tab?.modelData.name ?? ""
                             font.pixelSize: Theme.font.size.small
                         }
-                        BarText {
+                        HintText {
                             visible: text !== ""
                             text: tabTip.tab?.modelData.shortcut ?? ""
-                            bold: false
-                            font.pixelSize: Theme.font.size.small
-                            color: Theme.colors.outline
                         }
                     }
                 }

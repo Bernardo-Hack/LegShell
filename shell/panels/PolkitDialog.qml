@@ -11,7 +11,7 @@ import qs.services
 // Card in the middle of the focused screen, the rest dimmed.
 //   Enter = authenticate   Esc / Cancelar = refuse
 Scope {
-    PanelWindow {
+    OverlayWindow {
         id: window
 
         // The monitor it opened on, kept while it's open: following the focus,
@@ -27,22 +27,13 @@ Scope {
         // layer animation fades it out.
         visible: Polkit.active
 
-        anchors {
-            top: true
-            bottom: true
-            left: true
-            right: true
-        }
-        exclusionMode: ExclusionMode.Ignore
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.namespace: "qs-polkit"
+        name: "qs-polkit"
         WlrLayershell.keyboardFocus: Polkit.active ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-        color: "transparent"
 
         onVisibleChanged: {
             if (!visible) return;
             opening.restart();
-            field.forceActiveFocus();
+            password.field.forceActiveFocus();
         }
 
         PanelEnter { id: opening; target: card; backdrop: dim }
@@ -51,7 +42,7 @@ Scope {
         Rectangle {
             id: dim
             anchors.fill: parent
-            color: Qt.alpha("black", 0.45)
+            color: Theme.colors.scrim
             MouseArea { anchors.fill: parent }
         }
 
@@ -92,84 +83,37 @@ Scope {
                     wrapMode: Text.Wrap
                     color: Theme.colors.surfaceText
                 }
-                BarText {
+                HintText {
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: Polkit.flow?.actionId ?? ""
-                    bold: false
                     elide: Text.ElideMiddle
-                    font.pixelSize: Theme.font.size.small
-                    color: Theme.colors.outline
                 }
 
-                // Password (same look as the lock screen's)
-                Rectangle {
+                // Password (the lock screen's field)
+                PasswordField {
+                    id: password
                     Layout.fillWidth: true
                     Layout.topMargin: Theme.spacing.sm
-                    implicitHeight: 44
-                    radius: Theme.radius.pill(height)
-                    color: Qt.alpha(Theme.colors.surface, 0.85)
-                    border.width: 1
-                    border.color: Polkit.error ? Theme.colors.error
-                                : field.activeFocus ? Qt.alpha(Theme.colors.primary, 0.8)
-                                : Qt.alpha(Theme.colors.outline, 0.5)
-                    Behavior on border.color { ColorAnim {} }
-
-                    RowLayout {
-                        anchors { fill: parent; leftMargin: Theme.spacing.lg; rightMargin: Theme.spacing.md }
-                        spacing: Theme.spacing.md
-
-                        Icon {
-                            name: Polkit.checking ? "lock-keyhole" : "lock"
-                            color: Theme.colors.surfaceVariantText
-                        }
-
-                        TextInput {
-                            id: field
-                            Layout.fillWidth: true
-                            focus: true
-                            echoMode: Polkit.flow?.responseVisible ? TextInput.Normal : TextInput.Password
-                            passwordCharacter: "●"
-                            enabled: !Polkit.checking
-                            color: Theme.colors.surfaceText
-                            font.family: Theme.font.family
-                            font.pixelSize: Theme.font.size.large
-                            clip: true
-
-                            text: Polkit.password
-                            onTextEdited: Polkit.password = text
-
-                            BarText {
-                                anchors.verticalCenter: parent.verticalCenter
-                                visible: field.text === ""
-                                // PAM's prompt is usually just "Password:"; ours is translated
-                                text: Polkit.checking ? I18n.t("Verificando…")
-                                    : `${I18n.t("Senha")} (${Quickshell.env("USER")})`
-                                bold: false
-                                font.pixelSize: Theme.font.size.large
-                                color: Theme.colors.outline
-                            }
-
-                            Keys.onPressed: event => {
-                                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) Polkit.submit();
-                                else if (event.key === Qt.Key_Escape) Polkit.cancel();
-                                else return;
-                                event.accepted = true;
-                            }
-                        }
-                    }
+                    showText: Polkit.flow?.responseVisible ?? false
+                    checking: Polkit.checking
+                    error: Polkit.error !== ""
+                    // PAM's prompt is usually just "Password:"; ours is translated
+                    placeholder: Polkit.checking ? I18n.t("Verificando…") : `${I18n.t("Senha")} (${Quickshell.env("USER")})`
+                    text: Polkit.password
+                    onEdited: text => Polkit.password = text
+                    onAccepted: Polkit.submit()
+                    onCancelled: Polkit.cancel()
                 }
 
                 // Error / Caps Lock
-                BarText {
+                HintText {
                     Layout.fillWidth: true
                     Layout.minimumHeight: implicitHeight
                     text: Polkit.error ? Polkit.error
                         : KeyboardLocks.capsLock ? I18n.t("Caps Lock ativado")
                         : " "
                     wrapMode: Text.Wrap
-                    bold: false
-                    font.pixelSize: Theme.font.size.small
                     color: Polkit.error ? Theme.colors.error : Theme.colors.surfaceVariantText
                 }
 

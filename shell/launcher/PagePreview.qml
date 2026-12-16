@@ -33,14 +33,12 @@ ColumnLayout {
             text: root.entry?.title ?? ""
             font.pixelSize: Theme.font.size.large
         }
-        BarText {
+        HintText {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             text: root.provider?.pageNote(root.kind) ?? ""
             visible: text !== ""
-            bold: false
             elide: Text.ElideRight
-            font.pixelSize: Theme.font.size.small
             color: Theme.colors.surfaceVariantText
         }
         Item {

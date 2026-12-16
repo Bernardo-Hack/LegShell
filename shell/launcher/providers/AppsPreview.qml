@@ -40,15 +40,12 @@ ColumnLayout {
         color: Theme.colors.surfaceVariantText
     }
 
-    BarText {
+    HintText {
         Layout.fillWidth: true
         visible: text !== ""
         text: (app?.categories ?? []).filter(c => !c.startsWith("X-")).join(" · ")
-        bold: false
         wrapMode: Text.Wrap
         horizontalAlignment: Text.AlignHCenter
-        font.pixelSize: Theme.font.size.small
-        color: Theme.colors.outline
     }
 
     Item { Layout.fillHeight: true }

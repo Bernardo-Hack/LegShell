@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 import QtQuick
+import qs.components
 import qs.panels
 import qs.services
 
@@ -16,23 +17,14 @@ ShellRoot {
     Variants {
         model: Quickshell.screens
 
-        PanelWindow {
+        OverlayWindow {
             required property var modelData
             screen: modelData
 
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "qs-greeter"
+            name: "qs-greeter"
             // Typing goes to the monitor with the mouse (the field is shared anyway)
             WlrLayershell.keyboardFocus: modelData.name === (Hyprland.focusedMonitor?.name ?? Quickshell.screens[0].name)
                 ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-            color: "transparent"
 
             LockContent {
                 anchors.fill: parent

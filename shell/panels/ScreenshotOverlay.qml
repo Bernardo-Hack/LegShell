@@ -23,24 +23,15 @@ Scope {
         Variants {
             model: Quickshell.screens
 
-            PanelWindow {
+            OverlayWindow {
                 id: win
 
                 required property var modelData
                 screen: modelData
 
-                anchors {
-                    top: true
-                    bottom: true
-                    left: true
-                    right: true
-                }
-                exclusionMode: ExclusionMode.Ignore
-                WlrLayershell.layer: WlrLayer.Overlay
-                WlrLayershell.namespace: "qs-screenshot"
+                name: "qs-screenshot"
                 // Only the focused monitor's window takes the keyboard (Esc/Enter)
                 WlrLayershell.keyboardFocus: focusedScreen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-                color: "transparent"
 
                 readonly property bool focusedScreen: modelData.name === (Hyprland.focusedMonitor?.name ?? "")
                 readonly property real dpr: modelData.devicePixelRatio ?? 1
@@ -130,7 +121,7 @@ Scope {
                     anchors.fill: parent
                     visible: shot.hasContent && !win.capturing
                     readonly property rect s: win.selection
-                    readonly property color dim: Qt.alpha("black", 0.45)
+                    readonly property color dim: Theme.colors.scrim
 
                     Rectangle { x: 0; y: 0; width: parent.width; height: parent.s.y; color: parent.dim }
                     Rectangle { x: 0; y: parent.s.y + parent.s.height; width: parent.width; height: parent.height - y; color: parent.dim }

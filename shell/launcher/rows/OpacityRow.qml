@@ -67,13 +67,10 @@ PageRow {
             }
         }
 
-        BarText {
+        HintText {
             Layout.fillWidth: true
             text: I18n.t("Vale para a barra, o launcher, o menu de sessão, o OSD e as notificações. Textos e ícones continuam sólidos.")
-            bold: false
             wrapMode: Text.Wrap
-            font.pixelSize: Theme.font.size.small
-            color: Theme.colors.outline
         }
     }
 }

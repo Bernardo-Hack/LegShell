@@ -24,10 +24,8 @@ RowLayout {
                 Icon { name: modelData.icon; size: 22; color: modelData.color }
                 ColumnLayout {
                     spacing: 0
-                    BarText {
+                    HintText {
                         text: modelData.label
-                        bold: false
-                        font.pixelSize: Theme.font.size.small
                         color: Theme.colors.surfaceVariantText
                     }
                     BarText {

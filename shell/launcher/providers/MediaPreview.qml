@@ -104,14 +104,11 @@ ColumnLayout {
                 elide: Text.ElideRight
                 color: Theme.colors.surfaceVariantText
             }
-            BarText {
+            HintText {
                 Layout.fillWidth: true
                 visible: text !== ""
                 text: root.player?.trackAlbum ?? ""
-                bold: false
                 elide: Text.ElideRight
-                font.pixelSize: Theme.font.size.small
-                color: Theme.colors.outline
             }
 
             Item { Layout.fillHeight: true }
@@ -129,17 +126,13 @@ ColumnLayout {
                 }
                 RowLayout {
                     Layout.fillWidth: true
-                    BarText {
+                    HintText {
                         text: root.formatTime(root.player?.position ?? 0)
-                        bold: false
-                        font.pixelSize: Theme.font.size.small
                         color: Theme.colors.surfaceVariantText
                     }
                     Item { Layout.fillWidth: true }
-                    BarText {
+                    HintText {
                         text: root.formatTime(root.player?.length ?? 0)
-                        bold: false
-                        font.pixelSize: Theme.font.size.small
                         color: Theme.colors.surfaceVariantText
                     }
                 }
@@ -268,11 +261,8 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: !(root.player?.volumeSupported ?? false)
         }
-        BarText {
+        HintText {
             text: root.player?.identity ?? ""
-            bold: false
-            font.pixelSize: Theme.font.size.small
-            color: Theme.colors.outline
         }
     }
 

@@ -12,6 +12,7 @@ import qs.config
 //   Run.desktop(entry)                  a .desktop app (DesktopEntry)
 //   Run.terminal(["nmtui"])             a program in the terminal
 //   Run.terminal(["sh", "-c", c], true) ...that stays open after it ends
+//   Run.scoped(["wl-copy", "--", text])  a helper that must outlive the shell
 //
 // The terminal: the one picked in Configurações → Aplicativos
 // (Preferences.terminal), else $TERMINAL, else the first one installed from
@@ -68,6 +69,14 @@ Singleton {
 
     // Starting things
     function app(argv: var) { Quickshell.execDetached(appCommand(argv)); }
+
+    // A helper in its own systemd scope. wl-copy keeps running in the
+    // background to "hold" the copied content: born inside the shell's
+    // service, it would die when the shell restarted (systemd kills the whole
+    // process group) and the clipboard would be empty (~3ms).
+    function scoped(argv: var) {
+        Quickshell.execDetached(["systemd-run", "--user", "--scope", "--quiet", "--collect", "--", ...argv]);
+    }
     function appCommand(argv: var): var { return hasUwsm ? ["uwsm", "app", "--"].concat(argv) : argv; }
 
     // A DesktopEntry (the launcher's apps)

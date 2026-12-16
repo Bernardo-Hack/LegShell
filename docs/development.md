@@ -120,13 +120,25 @@ leaving while others stay on screen.
   outside closes, entry animation, keys). Built on it: `bar/popups/BarPopup.qml`
   (the bar's panels: calendar, clock — the card animates its size) and
   `PopupMenu` (menus).
+- `components/OverlayWindow.qml`: a full-screen window over everything that
+  takes the keyboard (launcher, session menu, dialogs, lock and login
+  screens); `name` is the layer's namespace. Behind a dialog, darken with
+  `Theme.colors.scrim`.
+- `components/HintText.qml`: secondary text (small, regular, the outline
+  color); `components/PasswordField.qml`: the lock screen's and polkit's
+  password box; `components/WheelStep.qml`: mouse-wheel notches as steps;
+  `components/WindowTip.qml`: the hover hint box of a bar, dock or launcher.
+- `services/HyprQuery.qml`: several `hyprctl <query> -j` read in one process,
+  as one object (`onDone: data => ...`).
 - `bar/parts/Capsule.qml` with `clickable: true` + `onClicked`: a bar capsule
   that changes color on hover. `bar/parts/BarTip.qml`: a bar item's floating
   tooltip (the state lives in `services/Tooltip.qml`).
 - `config/JsonStore.qml`: a JSON state/config file (saves once per change,
   ignores its own write, creates the file the 1st time).
 - `config/TimeUtil.js`: `pad2`, `formatMinutes`, `stepMinutes`, `inRange`,
-  `utcOffset`, `duration`, `capitalize`.
+  `utcOffset`, `duration`, `capitalize`, `normalize` (the search's
+  lowercase-without-accents). `Run.scoped(argv)`: a helper that must outlive
+  a shell restart (wl-copy).
 - `Time.date` (changes every second, only for what shows seconds), `Time.minute`
   and `Time.minutes` (minutes since midnight) for hh:mm, dates, "X min ago" and
   schedules — and for periodic reads, `Connections { target: Time }` instead of

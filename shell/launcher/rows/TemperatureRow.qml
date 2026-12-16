@@ -22,11 +22,8 @@ PageRow {
             spacing: Theme.spacing.sm
             Icon { name: "thermometer"; size: 16; color: Theme.colors.surfaceVariantText }
             BarText { Layout.fillWidth: true; text: I18n.t("Temperatura") }
-            BarText {
+            HintText {
                 text: I18n.t("neutra ← → quente")
-                bold: false
-                font.pixelSize: Theme.font.size.small
-                color: Theme.colors.outline
             }
         }
 

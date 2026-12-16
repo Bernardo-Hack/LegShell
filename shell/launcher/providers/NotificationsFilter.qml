@@ -42,11 +42,8 @@ ColumnLayout {
                 color: Theme.colors.primary
                 elide: Text.ElideRight
             }
-            BarText {
+            HintText {
                 text: "Ctrl+G"
-                bold: false
-                font.pixelSize: Theme.font.size.small
-                color: Theme.colors.outline
             }
         }
 

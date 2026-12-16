@@ -74,15 +74,13 @@ Scope {
                 spacing: Theme.spacing.xs
 
                 // Device name (e.g. "ECHO NANO"), centered on top
-                BarText {
+                HintText {
                     id: title
                     Layout.alignment: Qt.AlignHCenter
                     Layout.maximumWidth: 320
                     visible: card.hasTitle
                     text: Osd.title
                     elide: Text.ElideRight
-                    bold: false
-                    font.pixelSize: Theme.font.size.small
                     color: Theme.colors.surfaceVariantText
                 }
 

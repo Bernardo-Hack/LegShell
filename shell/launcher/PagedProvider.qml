@@ -103,6 +103,31 @@ Provider {
 
     function useRow(row, alt: bool): bool { return true; }
 
+    property var openSections: ({})
+    function toggleSection(name: string, isOpen: bool) {
+        const open = Object.assign({}, openSections);
+        open[name] = !isOpen;
+        openSections = open;
+    }
+    function sectioned(sections: var): var {
+        const list = [];
+        for (const sec of sections) {
+            const open = openSections[sec.name] ?? sec.startOpen ?? false;
+            list.push({
+                key: "section:" + sec.name, type: "section", kind: "section", section: sec.name,
+                icon: sec.icon, title: sec.title, subtitle: sec.subtitle, open
+            });
+            if (open) list.push(...sec.rows());
+        }
+        return list;
+    }
+    Connections {
+        target: Launcher
+        function onOpenChanged() {
+            if (!Launcher.open) root.openSections = {};
+        }
+    }
+
     function setChoice(kind: string, value: string) {}
     function adjustRow(row, step: int) {}
     function forgetRow(row): bool { return false; }

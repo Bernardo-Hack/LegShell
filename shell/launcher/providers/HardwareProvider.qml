@@ -103,8 +103,6 @@ PagedProvider {
         return "speaker";
     }
 
-    property var openAudio: ({ output: true })
-
     function audioRows(): var {
         const device = (node, kind, isDefault) => {
             const card = AudioCards.cardOf(node);
@@ -114,28 +112,25 @@ PagedProvider {
         const inUse = (nodes, current) => [
             I18n.t("%1 dispositivos", nodes.length), current ? I18n.t("em uso: %1", Audio.nodeName(current)) : ""
         ].filter(t => t).join(" · ");
-        const list = [];
-        const section = (name, icon, title, subtitle) => {
-            const open = openAudio[name] === true;
-            list.push({ key: "audiosec:" + name, type: "section", kind: "audioSection", section: name, icon, title, subtitle, open });
-            return open;
-        };
-        if (section("output", "speaker", I18n.t("Saída"), inUse(Audio.sinks, Audio.sink)))
-            list.push(...sized(Audio.sinks.map(n => device(n, "sink", n === Audio.sink))));
-        if (section("input", "mic", I18n.t("Entrada"), inUse(Audio.sources, Audio.source)))
-            list.push(...sized(Audio.sources.map(n => device(n, "source", n === Audio.source))));
-
+        const sections = [
+            { name: "output", icon: "speaker", title: I18n.t("Saída"), subtitle: inUse(Audio.sinks, Audio.sink), startOpen: true,
+              rows: () => sized(Audio.sinks.map(n => device(n, "sink", n === Audio.sink))) },
+            { name: "input", icon: "mic", title: I18n.t("Entrada"), subtitle: inUse(Audio.sources, Audio.source),
+              rows: () => sized(Audio.sources.map(n => device(n, "source", n === Audio.source))) }
+        ];
         const off = AudioCards.cards.filter(c => c.active === "off");
-        if (off.length > 0 && !section("off", "cpu", I18n.t("Placas desligadas"),
-                                       off.length === 1 ? I18n.t("1 placa") : I18n.t("%1 placas", off.length))) return list;
-        off.forEach((c, i) => list.push({
-            key: "card:" + c.name, type: "choice", style: "select", kind: "card:" + c.name,
-            icon: c.formFactor === "webcam" ? "webcam" : c.formFactor === "headset" ? "headphones" : "audio-lines",
-            title: c.description, half: i % 2 === 0 ? "left" : "right",
-            current: c.active,
-            options: c.profiles.map(p => ({ value: p.name, label: p.name === "off" ? I18n.t("Desligada") : p.description }))
-        }));
-        return list;
+        if (off.length > 0) sections.push({
+            name: "off", icon: "cpu", title: I18n.t("Placas desligadas"),
+            subtitle: off.length === 1 ? I18n.t("1 placa") : I18n.t("%1 placas", off.length),
+            rows: () => off.map((c, i) => ({
+                key: "card:" + c.name, type: "choice", style: "select", kind: "card:" + c.name,
+                icon: c.formFactor === "webcam" ? "webcam" : c.formFactor === "headset" ? "headphones" : "audio-lines",
+                title: c.description, half: i % 2 === 0 ? "left" : "right",
+                current: c.active,
+                options: c.profiles.map(p => ({ value: p.name, label: p.name === "off" ? I18n.t("Desligada") : p.description }))
+            }))
+        });
+        return sectioned(sections);
     }
 
     function displayRows(): var {
@@ -480,7 +475,7 @@ PagedProvider {
         switch (row.kind) {
         case "sink":
         case "source":
-            if (alt) toggleMute(row.node);
+            if (alt) Audio.toggleNodeMute(row.node);
             else if (row.isDefault && row.card) selectRequested(row.key);
             else if (row.kind === "sink") Audio.setDefaultSink(row.node);
             else Audio.setDefaultSource(row.node);
@@ -491,12 +486,9 @@ PagedProvider {
         case "wifiToggle":
             Net.Networking.wifiEnabled = !Net.Networking.wifiEnabled;
             return true;
-        case "audioSection": {
-            const open = Object.assign({}, openAudio);
-            open[row.section] = !open[row.section];
-            openAudio = open;
+        case "section":
+            toggleSection(row.section, row.open);
             return true;
-        }
         case "wifiSection":
             toggleNetwork(row.network);
             return true;
@@ -538,7 +530,7 @@ PagedProvider {
 
     function adjustRow(row, step: int) {
         if (!row) return;
-        if (row.type === "audio") setNodeVolume(row.node, (row.node.audio?.volume ?? 0) + step * 0.05);
+        if (row.type === "audio") Audio.setNodeVolume(row.node, (row.node.audio?.volume ?? 0) + step * 0.05);
         else if (row.type === "brightness") Brightness.change(row.connector, step * 5);
         else if (row.type === "temperature") NightLight.changeWarmth(step);
         else if (row.type === "time") NightLight.changeTime(row.which, step);
@@ -563,9 +555,6 @@ PagedProvider {
         return false;
     }
 
-    function setNodeVolume(node, value: real) { Audio.setNodeVolume(node, value); }
-    function toggleMute(node) { Audio.toggleNodeMute(node); }
-
     Connections {
         target: Launcher
         function onOpenChanged() {
@@ -574,7 +563,6 @@ PagedProvider {
                 dev.scannerEnabled = Launcher.open;
             if (!Launcher.open) {
                 root.openNets = {};
-                root.openAudio = { output: true };
                 root.wifiError = { name: "", text: "" };
             }
         }

@@ -239,13 +239,6 @@ PagedProvider {
         return list;
     }
 
-    property var openSections: ({ colors: true })
-    function toggleSection(name: string, isOpen: bool) {
-        const open = Object.assign({}, openSections);
-        open[name] = !(isOpen ?? openSections[name] === true);
-        openSections = open;
-    }
-
     function panelsRows(): var {
         const sections = [
             { name: "bar", icon: "panel-top", title: I18n.t("Barra"), subtitle: barScreensText(),
@@ -272,19 +265,6 @@ PagedProvider {
               ] }
         ];
         return sectioned(sections);
-    }
-
-    function sectioned(sections: var): var {
-        const list = [];
-        for (const sec of sections) {
-            const open = openSections[sec.name] ?? sec.startOpen ?? false;
-            list.push({
-                key: "section:" + sec.name, type: "section", section: sec.name,
-                icon: sec.icon, title: sec.title, subtitle: sec.subtitle, open
-            });
-            if (open) list.push(...sec.rows());
-        }
-        return list;
     }
 
     function placementRow(panel: string, half: string, title: string, subtitle: string): var {
@@ -373,7 +353,7 @@ PagedProvider {
     function themeRows(): var {
         const s = ColorScheme.settings;
         return sectioned([
-            { name: "colors", icon: "palette", title: I18n.t("Cores"),
+            { name: "colors", icon: "palette", title: I18n.t("Cores"), startOpen: true,
               subtitle: [s.source === "wallpaper" ? I18n.t("do wallpaper") : ColorScheme.paletteLabel(s.palette),
                          AutoTheme.enabled ? I18n.t("Automático") : s.mode === "dark" ? I18n.t("Escuro") : I18n.t("Claro")].join(" · "),
               rows: () => colorRows() },
@@ -1166,7 +1146,6 @@ PagedProvider {
                 root.tzRegion = "";
                 root.barScreen = "";
                 root.paletteOpen = false;
-                root.openSections = { colors: true };
                 root.openFolders = {};
                 root.dirChoices = "";
                 Weather.clearMatches();

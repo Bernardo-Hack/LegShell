@@ -1,6 +1,5 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
@@ -28,26 +27,13 @@ Scope {
     LazyLoader {
         active: Session.menuOpen
 
-        PanelWindow {
+        OverlayWindow {
             id: window
 
             // Opens on the focused monitor.
             screen: Screens.focused
 
-            // Full screen, on top of everything (including the bars).
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "qs-session"
-            // Exclusive = the whole keyboard comes here while it's open.
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-
-            color: "transparent"
+            name: "qs-session"
 
             // ===== State =====
             property int selected: 0
@@ -107,7 +93,7 @@ Scope {
             Rectangle {
                 id: backdrop
                 anchors.fill: parent
-                color: Qt.alpha("black", 0.45)
+                color: Theme.colors.scrim
 
                 MouseArea {
                     anchors.fill: parent
@@ -234,12 +220,9 @@ Scope {
                 }
 
                 // Shortcut number in the corner
-                BarText {
+                HintText {
                     anchors { top: parent.top; right: parent.right; margins: Theme.spacing.sm }
                     text: button.index + 1
-                    bold: false
-                    font.pixelSize: Theme.font.size.small
-                    color: Theme.colors.outline
                 }
 
                 // Countdown progress bar (shrinks until it disappears)

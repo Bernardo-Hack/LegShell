@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Wayland
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
@@ -16,7 +15,7 @@ Scope {
     LazyLoader {
         active: Windows.open
 
-        PanelWindow {
+        OverlayWindow {
             id: window
 
             // The monitor the cursor is on
@@ -24,17 +23,7 @@ Scope {
                                               && Windows.cursor.y >= s.y && Windows.cursor.y < s.y + s.height)
                     ?? Quickshell.screens[0]
 
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "qs-switcher"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-            color: "transparent"
+            name: "qs-switcher"
 
             readonly property int count: Windows.windows.length
             readonly property int itemSize: 72
@@ -61,7 +50,7 @@ Scope {
             Rectangle {
                 id: dim
                 anchors.fill: parent
-                color: Qt.alpha("black", 0.45)
+                color: Theme.colors.scrim
             }
 
             // ===== Mouse: the direction from the center picks the window =====
@@ -116,14 +105,11 @@ Scope {
                             elide: Text.ElideRight
                             font.pixelSize: Theme.font.size.small
                         }
-                        BarText {
+                        HintText {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignHCenter
                             text: hub.current ? `${hub.current.appId} · ${hub.current.workspace}` : ""
-                            bold: false
                             elide: Text.ElideRight
-                            font.pixelSize: Theme.font.size.small
-                            color: Theme.colors.outline
                         }
                     }
                 }

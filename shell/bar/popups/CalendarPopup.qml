@@ -130,15 +130,13 @@ BarPopup {
             }
         }
 
-        BarText {
+        HintText {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: Theme.spacing.xs
             text: {
                 const s = Time.minute.toLocaleDateString(root.locale, Locale.LongFormat);
                 return TimeUtil.capitalize(s);
             }
-            bold: false
-            font.pixelSize: Theme.font.size.small
             color: Theme.colors.surfaceVariantText
         }
     }

@@ -30,9 +30,11 @@ Singleton {
     }
     // { user, language, radius, opacity, look: {...}, font, fontSize, mode, colors: {...},
     //   wallpaper: "file name" }
-    readonly property var appearance: {
-        if (!greeter) return null;
-        try { return JSON.parse(appearanceFile.text()); } catch (e) { return {}; }
+    readonly property var appearance: greeter ? parsed(appearanceFile.text(), {}) : null
+
+    // A value saved as JSON text; fallback when it's empty, null or broken
+    function parsed(text: string, fallback: var): var {
+        try { return JSON.parse(text || "null") ?? fallback; } catch (e) { return fallback; }
     }
 
     // Interface language: "pt" (Português do Brasil) or "en" (English). See I18n.qml.
@@ -48,7 +50,7 @@ Singleton {
     // first change. The login screen gets it in appearance.json.
     readonly property var look: {
         if (greeter) return appearance?.look ?? {};
-        try { return JSON.parse(adapter.look || "{}"); } catch (e) { return {}; }
+        return parsed(adapter.look, {});
     }
     // Values of the default theme, used for anything the saved look lacks
     readonly property var lookDefaults: ({
@@ -81,10 +83,8 @@ Singleton {
     // itself is in theme/ColorScheme.qml. Before there was a list there was one
     // folder (adapter.wallpaperDir): it's the list until the list is changed.
     readonly property var wallpaperDirs: {
-        try {
-            const list = JSON.parse(adapter.wallpaperDirs || "null");
-            if (Array.isArray(list)) return list;
-        } catch (e) {}
+        const list = parsed(adapter.wallpaperDirs, null);
+        if (Array.isArray(list)) return list;
         return adapter.wallpaperDir ? [adapter.wallpaperDir] : [];
     }
     readonly property string wallpaperDir: wallpaperDirs[0] ?? ""
@@ -130,8 +130,7 @@ Singleton {
     // saved under a name. adapter.userThemes: JSON [{ label, radius, ... }].
     // Here as { name: "user:<label>", label, ...the look }, after the ready ones.
     readonly property var userThemes: {
-        let saved = [];
-        try { saved = JSON.parse(adapter.userThemes || "[]"); } catch (e) {}
+        const saved = parsed(adapter.userThemes, []);
         return (Array.isArray(saved) ? saved : [])
             .filter(t => typeof t?.label === "string" && t.label !== "")
             .map(t => Object.assign(cleanLook(t), { name: "user:" + t.label, label: t.label }));
@@ -321,13 +320,7 @@ Singleton {
     })
     readonly property var barWidgets: [].concat(...barSectionNames.map(s => defaultBarLayout[s]))   // (no flatMap in QML)
 
-    readonly property var barScreens: {
-        try {
-            return adapter.barScreens ? JSON.parse(adapter.barScreens) : {};
-        } catch (e) {
-            return {};
-        }
-    }
+    readonly property var barScreens: parsed(adapter.barScreens, {})
 
     // One style's settings in a monitor's entry, as saved: { position, off, layout }
     // (a merged bar not set yet: a copy of the classic one's)
@@ -492,13 +485,7 @@ Singleton {
         size: ["small", "medium", "large"]
     })
     readonly property var dockDefaults: ({ enabled: true, position: "bottom", hide: "windows", size: "medium" })
-    readonly property var dockSaved: {
-        try {
-            return adapter.dock ? JSON.parse(adapter.dock) : {};
-        } catch (e) {
-            return {};
-        }
-    }
+    readonly property var dockSaved: parsed(adapter.dock, {})
     readonly property bool dockEnabled: dockSaved.enabled !== false
     readonly property string dockPosition: dockOptions.position.includes(dockSaved.position) ? dockSaved.position : dockDefaults.position
     readonly property string dockHide: dockOptions.hide.includes(dockSaved.hide) ? dockSaved.hide : dockDefaults.hide
@@ -563,10 +550,8 @@ Singleton {
     //   gtk qt kde kitty alacritty btop vscode zsh   each one's color file
     readonly property var appThemeNames: ["system", "gtk", "qt", "kde", "kitty", "alacritty", "btop", "vscode", "zsh"]
     readonly property var appThemesOff: {
-        try {
-            const list = JSON.parse(adapter.appThemesOff || "[]");
-            return Array.isArray(list) ? list.filter(n => appThemeNames.includes(n)) : [];
-        } catch (e) { return []; }
+        const list = parsed(adapter.appThemesOff, []);
+        return Array.isArray(list) ? list.filter(n => appThemeNames.includes(n)) : [];
     }
     function appThemeOn(name: string): bool { return !appThemesOff.includes(name); }
     function setAppTheme(name: string, on: bool): bool {
@@ -593,13 +578,7 @@ Singleton {
 
     // Weather (services/Weather.qml): the city and the unit, in ONE property
     // ({ name, region, country, lat, lon, unit: "c" | "f" }, as JSON)
-    readonly property var weather: {
-        try {
-            return adapter.weather ? JSON.parse(adapter.weather) : {};
-        } catch (e) {
-            return {};
-        }
-    }
+    readonly property var weather: parsed(adapter.weather, {})
     // The city (null = none chosen: the clock panel shows no weather)
     readonly property var weatherPlace: weather.lat !== undefined ? weather : null
     readonly property string weatherUnit: weather.unit === "f" ? "f" : "c"

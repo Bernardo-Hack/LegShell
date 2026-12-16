@@ -45,35 +45,32 @@ Singleton {
     }
 
     // Reads windows + monitors in one go, so the overlay can tell which windows are visible.
-    Process {
+    HyprQuery {
         id: reader
-        command: ["sh", "-c", "printf '{\"clients\":'; hyprctl clients -j; printf ',\"monitors\":'; hyprctl monitors -j; printf '}'"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const data = JSON.parse(text);
-                    // Workspaces showing right now (normal + special, per monitor)
-                    const visible = new Set();
-                    for (const m of data.monitors) {
-                        visible.add(m.activeWorkspace.name);
-                        if (m.specialWorkspace.name) visible.add(m.specialWorkspace.name);
-                    }
-                    root.windows = data.clients
-                        .filter(c => c.mapped && !c.hidden && visible.has(c.workspace.name))
-                        .map(c => ({
-                            x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1],
-                            title: c.title,
-                            special: c.workspace.name.startsWith("special:"),
-                            floating: c.floating,
-                            focus: c.focusHistoryID
-                        }))
-                        // Who's on top where windows overlap (an approximation of the stacking order)
-                        .sort((a, b) => (b.special - a.special) || (b.floating - a.floating) || (a.focus - b.focus));
-                } catch (e) {
-                    root.windows = [];
+        queries: ["clients", "monitors"]
+        onDone: data => {
+            try {
+                // Workspaces showing right now (normal + special, per monitor)
+                const visible = new Set();
+                for (const m of data.monitors) {
+                    visible.add(m.activeWorkspace.name);
+                    if (m.specialWorkspace.name) visible.add(m.specialWorkspace.name);
                 }
-                root.active = true;
+                root.windows = data.clients
+                    .filter(c => c.mapped && !c.hidden && visible.has(c.workspace.name))
+                    .map(c => ({
+                        x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1],
+                        title: c.title,
+                        special: c.workspace.name.startsWith("special:"),
+                        floating: c.floating,
+                        focus: c.focusHistoryID
+                    }))
+                    // Who's on top where windows overlap (an approximation of the stacking order)
+                    .sort((a, b) => (b.special - a.special) || (b.floating - a.floating) || (a.focus - b.focus));
+            } catch (e) {
+                root.windows = [];   // (no data: the overlay still opens, without window picking)
             }
+            root.active = true;
         }
     }
 
@@ -87,8 +84,7 @@ Singleton {
         active = false;
         if (copyOnly) {
             // Own scope: wl-copy has to outlive a shell restart to keep holding the image
-            Quickshell.execDetached(["systemd-run", "--user", "--scope", "--quiet", "--collect", "--",
-                "sh", "-c", 'wl-copy --type image/png < "$1"', "sh", tempFile]);
+            Run.scoped(["sh", "-c", 'wl-copy --type image/png < "$1"', "sh", tempFile]);
             Osd.show("clipboard-check", I18n.t("Print copiado"), -1, true, "");
         } else {
             const name = `swash-${Qt.formatDateTime(new Date(), "yyyy-MM-dd_HH:mm:ss")}.png`;

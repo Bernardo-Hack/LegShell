@@ -42,14 +42,11 @@ PageRow {
             text: bright.row?.connector ?? ""
             elide: Text.ElideRight
         }
-        BarText {
+        HintText {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
             text: bright.ready ? (bright.row?.model ?? "") : I18n.t("lendo…")
-            bold: false
             elide: Text.ElideRight
-            font.pixelSize: Theme.font.size.small
-            color: Theme.colors.outline
         }
 
         Flow {

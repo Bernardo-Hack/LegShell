@@ -37,12 +37,9 @@ PageRow {
                 elide: Text.ElideRight
             }
         }
-        BarText {
+        HintText {
             visible: fontItem.row?.isDefault ?? false
             text: I18n.t("padrão")
-            bold: false
-            font.pixelSize: Theme.font.size.small
-            color: Theme.colors.outline
         }
         Icon {
             visible: fontItem.row?.active ?? false

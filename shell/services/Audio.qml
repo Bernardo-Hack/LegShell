@@ -27,13 +27,11 @@ Singleton {
     readonly property string sourceName: nodeName(source)
 
     function toggleMicMute() {
-        if (source?.ready) source.audio.muted = !source.audio.muted;
+        if (source?.ready) toggleNodeMute(source);
     }
 
     function setMicVolume(value: real) {
-        if (!source?.ready) return;
-        source.audio.muted = false;
-        source.audio.volume = Math.round(Math.max(0, Math.min(1, value)) * 100) / 100;
+        if (source?.ready) setNodeVolume(source, value);
     }
 
     function changeMicVolume(delta: real) {
@@ -71,11 +69,8 @@ Singleton {
     function setDefaultSink(node) { Pipewire.preferredDefaultAudioSink = node; }
     function setDefaultSource(node) { Pipewire.preferredDefaultAudioSource = node; }
 
-    // Clamps between 0 and 100% and rounds so 0.6499999... doesn't build up
     function setVolume(value: real) {
-        if (!ready) return;
-        sink.audio.muted = false;
-        sink.audio.volume = Math.round(Math.max(0, Math.min(1, value)) * 100) / 100;
+        if (ready) setNodeVolume(sink, value);
     }
 
     function changeVolume(delta: real) {
@@ -83,10 +78,11 @@ Singleton {
     }
 
     function toggleMute() {
-        if (ready) sink.audio.muted = !sink.audio.muted;
+        if (ready) toggleNodeMute(sink);
     }
 
-    // Any node's volume (a device, or an app in Audio.apps): unmutes it too
+    // Any node's volume (a device, or an app in Audio.apps): unmutes it too.
+    // Clamps between 0 and 100% and rounds so 0.6499999... doesn't build up
     function setNodeVolume(node, value: real) {
         const audio = node?.audio;
         if (!audio) return;

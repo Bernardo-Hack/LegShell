@@ -59,37 +59,30 @@ Singleton {
     readonly property bool dockOn: Preferences.dockEnabled && !Preferences.greeter
     Component.onCompleted: refresh()
 
-    Process {
+    HyprQuery {
         id: reader
-        command: ["sh", "-c", "printf '{\"clients\":'; hyprctl clients -j; printf ',\"monitors\":'; hyprctl monitors -j; printf '}'"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let data;
-                try {
-                    data = JSON.parse(text);
-                } catch (e) {
-                    return;
-                }
-                const visible = {}, reserved = {};
-                for (const m of data.monitors ?? []) {
-                    visible[m.name] = [m.activeWorkspace?.id, m.specialWorkspace?.id].filter(id => id);
-                    reserved[m.name] = m.reserved ?? [0, 0, 0, 0];
-                }
-                root.visibleWorkspaces = visible;
-                root.reserved = reserved;
-                root.windows = (data.clients ?? [])
-                    .filter(c => c.mapped && !c.hidden && c.class)
-                    .map(c => ({
-                        address: c.address,
-                        appId: c.class,
-                        title: c.title,
-                        workspace: c.workspace?.id ?? 0,
-                        floating: c.floating,
-                        fullscreen: c.fullscreen > 0,
-                        x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1],
-                        focus: c.focusHistoryID
-                    }));
+        queries: ["clients", "monitors"]
+        onDone: data => {
+            if (!data) return;
+            const visible = {}, reserved = {};
+            for (const m of data.monitors ?? []) {
+                visible[m.name] = [m.activeWorkspace?.id, m.specialWorkspace?.id].filter(id => id);
+                reserved[m.name] = m.reserved ?? [0, 0, 0, 0];
             }
+            root.visibleWorkspaces = visible;
+            root.reserved = reserved;
+            root.windows = (data.clients ?? [])
+                .filter(c => c.mapped && !c.hidden && c.class)
+                .map(c => ({
+                    address: c.address,
+                    appId: c.class,
+                    title: c.title,
+                    workspace: c.workspace?.id ?? 0,
+                    floating: c.floating,
+                    fullscreen: c.fullscreen > 0,
+                    x: c.at[0], y: c.at[1], w: c.size[0], h: c.size[1],
+                    focus: c.focusHistoryID
+                }));
         }
     }
 

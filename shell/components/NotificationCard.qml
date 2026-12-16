@@ -140,20 +140,15 @@ Surface {
                 Layout.fillWidth: true
                 spacing: Theme.spacing.sm
 
-                BarText {
+                HintText {
                     Layout.fillWidth: true
                     text: root.notification.appName || I18n.t("Notificação")
-                    bold: false
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.font.size.small
                     color: Theme.colors.surfaceVariantText
                 }
-                BarText {
+                HintText {
                     // Time.minute changes every minute → "X min ago" updates by itself
                     text: Notifications.ago(root.notification.id, Time.minute)
-                    bold: false
-                    font.pixelSize: Theme.font.size.small
-                    color: Theme.colors.outline
                 }
                 IconButton {
                     icon: "x"

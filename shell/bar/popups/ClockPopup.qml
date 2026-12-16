@@ -221,7 +221,7 @@ BarPopup {
                         text: root.now ? Qt.formatTime(root.now, "hh:mm:ss") : ""
                         font.pixelSize: Theme.font.size.large + 6
                     }
-                    BarText {
+                    HintText {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.topMargin: -Theme.spacing.sm
                         text: {
@@ -229,17 +229,12 @@ BarPopup {
                             const s = root.now.toLocaleDateString(root.locale, Locale.LongFormat);
                             return TimeUtil.capitalize(s);
                         }
-                        bold: false
-                        font.pixelSize: Theme.font.size.small
                         color: Theme.colors.surfaceVariantText
                     }
-                    BarText {
+                    HintText {
                         Layout.alignment: Qt.AlignHCenter
                         Layout.topMargin: -Theme.spacing.sm
                         text: root.utcOffset
-                        bold: false
-                        font.pixelSize: Theme.font.size.small
-                        color: Theme.colors.outline
                     }
 
                     Rectangle {
@@ -256,16 +251,14 @@ BarPopup {
                             readonly property var now: Weather.current
                             readonly property var look: now ? Weather.describe(now.code, now.isDay) : null
 
-                            BarText {
+                            HintText {
                                 Layout.fillWidth: true
                                 visible: !weather.now
                                 text: !Weather.place ? I18n.t("Clima: escolha a cidade em Configurações → Clima")
                                     : Weather.error ? I18n.t("Clima indisponível (%1)", Weather.error)
                                     : I18n.t("Carregando o clima…")
-                                bold: false
                                 wrapMode: Text.Wrap
                                 horizontalAlignment: Text.AlignHCenter
-                                font.pixelSize: Theme.font.size.small
                                 color: Theme.colors.surfaceVariantText
                             }
 
@@ -288,14 +281,12 @@ BarPopup {
                                         elide: Text.ElideRight
                                         font.pixelSize: Theme.font.size.small
                                     }
-                                    BarText {
+                                    HintText {
                                         Layout.fillWidth: true
                                         text: weather.now
                                             ? I18n.t("Sensação %1 · %2", Weather.degrees(weather.now.feels), Weather.place?.name ?? "")
                                             : ""
-                                        bold: false
                                         elide: Text.ElideRight
-                                        font.pixelSize: Theme.font.size.small
                                         color: Theme.colors.surfaceVariantText
                                     }
                                 }
@@ -315,12 +306,10 @@ BarPopup {
                                         Layout.maximumWidth: Number.POSITIVE_INFINITY
                                         Layout.preferredWidth: 1
                                         spacing: 2
-                                        BarText {
+                                        HintText {
                                             Layout.alignment: Qt.AlignHCenter
                                             text: day.index === 0 ? I18n.t("Hoje")
                                                 : root.locale.dayName(day.modelData.date.getDay(), Locale.ShortFormat).replace(".", "")
-                                            bold: false
-                                            font.pixelSize: Theme.font.size.small
                                             color: Theme.colors.surfaceVariantText
                                         }
                                         Icon {
@@ -398,21 +387,15 @@ BarPopup {
                                 visible: !Timers.timerActive
                                 spacing: Theme.spacing.sm
                                 IconButton { icon: "minus"; onClicked: Timers.addDuration(-60) }
-                                BarText {
+                                HintText {
                                     text: I18n.t("1 min")
-                                    bold: false
-                                    font.pixelSize: Theme.font.size.small
-                                    color: Theme.colors.outline
                                 }
                                 IconButton { icon: "plus"; onClicked: Timers.addDuration(60) }
                             }
-                            BarText {
+                            HintText {
                                 Layout.alignment: Qt.AlignHCenter
                                 visible: Timers.timerPaused
                                 text: I18n.t("pausado")
-                                bold: false
-                                font.pixelSize: Theme.font.size.small
-                                color: Theme.colors.outline
                             }
                         }
 
@@ -507,24 +490,19 @@ BarPopup {
                                 id: lapRow
                                 required property var modelData
                                 Layout.fillWidth: true
-                                BarText {
+                                HintText {
                                     Layout.fillWidth: true
                                     text: I18n.t("Volta %1", lapRow.modelData.n)
-                                    bold: false
-                                    font.pixelSize: Theme.font.size.small
                                     color: Theme.colors.surfaceVariantText
                                 }
                                 BarText {
                                     text: Timers.stopwatchText(lapRow.modelData.split)
                                     font.pixelSize: Theme.font.size.small
                                 }
-                                BarText {
+                                HintText {
                                     Layout.preferredWidth: root.size * 0.38
                                     horizontalAlignment: Text.AlignRight
                                     text: Timers.stopwatchText(lapRow.modelData.total)
-                                    bold: false
-                                    font.pixelSize: Theme.font.size.small
-                                    color: Theme.colors.outline
                                 }
                             }
                         }

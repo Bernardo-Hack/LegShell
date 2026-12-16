@@ -73,14 +73,11 @@ ColumnLayout {
         onToggleMute: Audio.toggleNodeMute(root.node)
     }
 
-    BarText {
+    HintText {
         Layout.fillWidth: true
         text: I18n.t("Por cima do volume da saída: 100% = o volume do sistema")
-        bold: false
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.Wrap
-        font.pixelSize: Theme.font.size.small
-        color: Theme.colors.outline
     }
 
     Item { Layout.fillHeight: true }

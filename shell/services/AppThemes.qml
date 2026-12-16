@@ -162,9 +162,9 @@ Singleton {
         }
         if (on("zsh")) put(p10k, Templates.p10k(c, t));
         if (on("kde")) {
-            put(kdeScheme, Templates.kdeScheme(c, dark));
+            put(kdeScheme, Templates.kdeScheme(c));
             kdeglobals.reload();   // other programs write it too: start from what's there now
-            put(kdeglobals, Templates.kdeglobals(kdeglobals.text(), c, dark));
+            put(kdeglobals, Templates.kdeglobals(kdeglobals.text(), c));
         }
 
         // kitty re-reads its config (and the include) on SIGUSR1

@@ -41,13 +41,11 @@ ColumnLayout {
         }
     }
 
-    BarText {
+    HintText {
         Layout.fillWidth: true
         visible: Notifications.dnd
         text: I18n.t("Não perturbe ativado: só notificações críticas aparecem.")
-        bold: false
         wrapMode: Text.Wrap
-        font.pixelSize: Theme.font.size.small
         color: Theme.colors.error
     }
 

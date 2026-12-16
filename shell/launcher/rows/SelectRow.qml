@@ -2,27 +2,18 @@ import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import qs.theme
-import qs.components
-import qs.services
 import qs.launcher
 
 PageRow {
     id: select
     body: selectBody
 
-    readonly property bool open: menu.visible
     readonly property var options: row?.options ?? []
     readonly property var currentOption: options.find(o => o.value === row?.current) ?? null
 
     function toggleMenu() {
         select.provider.focusAt(rowIndex);
-        menu.toggle(options.map(o => ({
-            text: o.label,
-            value: o.value,
-            buttonType: QsMenuButtonType.RadioButton,
-            checked: o.value === row.current,
-            swatch: o.swatch
-        })), selectButton);
+        button.toggle();
     }
 
     function pick(value) {
@@ -37,63 +28,27 @@ PageRow {
 
         RowHeader { row: select.row }
 
-        Rectangle {
-            id: selectButton
+        DropdownButton {
+            id: button
             Layout.maximumWidth: selectBody.width
-            implicitWidth: Math.max(96, buttonContent.implicitWidth + Theme.spacing.md * 2)
-            implicitHeight: Theme.font.size.normal + 12
-            radius: Theme.radius.pill(height)
-            color: buttonMouse.containsMouse || select.open ? Qt.alpha(Theme.colors.primary, 0.25) : Qt.alpha(Theme.colors.primary, 0.12)
-            border.width: select.open ? 1 : 0
-            border.color: Theme.colors.primary
-            Behavior on color { ColorAnim {} }
-
-            RowLayout {
-                id: buttonContent
-                anchors { fill: parent; leftMargin: Theme.spacing.md; rightMargin: Theme.spacing.sm }
-                spacing: Theme.spacing.xs
-                ColorSwatch {
-                    visible: select.currentOption?.swatch !== undefined
-                    small: true
-                    colors: select.currentOption?.swatch ?? null
-                }
-                BarText {
-                    Layout.fillWidth: true
-                    elide: Text.ElideRight
-                    text: select.currentOption?.label ?? ""
-                    color: Theme.colors.primary
-                    font.pixelSize: Theme.font.size.normal
-                }
-                Icon { name: select.open ? "chevron-up" : "chevron-down"; size: 14; color: Theme.colors.primary }
-            }
-
-            MouseArea {
-                id: buttonMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: select.toggleMenu()
-            }
+            minWidth: 96
+            text: select.currentOption?.label ?? ""
+            swatch: select.currentOption?.swatch
+            entries: select.options.map(o => ({
+                text: o.label,
+                value: o.value,
+                buttonType: QsMenuButtonType.RadioButton,
+                checked: o.value === select.row?.current,
+                swatch: o.swatch
+            }))
+            onClicked: select.toggleMenu()
+            onChosen: value => select.pick(value)
         }
     }
 
-    PopupMenu {
-        id: menu
-        onChosen: entry => select.pick(entry.value)
-        onVisibleChanged: {
-            if (visible) Launcher.menu = menu;
-            else if (Launcher.menu === menu) Launcher.menu = null;
-        }
-    }
     Connections {
         target: select.provider
         ignoreUnknownSignals: true
         function onSelectRequested(key) { if (key === select.row?.key) select.toggleMenu(); }
-    }
-
-    Connections {
-        target: Launcher
-        function onInPageChanged() { if (!Launcher.inPage) menu.close(); }
-        function onOpenChanged() { menu.close(); }
     }
 }

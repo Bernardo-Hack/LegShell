@@ -66,36 +66,28 @@ Singleton {
         open = false;
     }
 
-    Process {
+    // Windows + the mouse position
+    HyprQuery {
         id: reader
-        // Windows + the mouse position, in one JSON
-        command: ["sh", "-c", "printf '{\"clients\":'; hyprctl clients -j; printf ',\"cursor\":'; hyprctl cursorpos -j; printf '}'"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let clients = [];
-                try {
-                    const data = JSON.parse(text);
-                    clients = data.clients;
-                    root.cursor = Qt.point(data.cursor.x, data.cursor.y);
-                } catch (e) {
-                    return;
-                }
-                root.windows = clients
-                    .filter(c => c.mapped && !c.hidden)
-                    .sort((a, b) => a.focusHistoryID - b.focusHistoryID)   // 0 = the focused one
-                    .map(c => ({
-                        address: c.address,
-                        title: c.title,
-                        appId: c.class,
-                        workspace: c.workspace.name.replace(/^special:/, ""),
-                        special: c.workspace.name.startsWith("special:")
-                    }));
-                if (root.windows.length === 0) return;
-                // Starts on the previous window (index 1): one Super+Tab = "go back"
-                const n = root.windows.length;
-                root.selected = n > 1 ? (root.pendingStep > 0 ? 1 : n - 1) : 0;
-                root.open = true;
-            }
+        queries: ["clients", "cursorpos"]
+        onDone: data => {
+            if (!data?.clients || !data.cursorpos) return;
+            root.cursor = Qt.point(data.cursorpos.x, data.cursorpos.y);
+            root.windows = data.clients
+                .filter(c => c.mapped && !c.hidden)
+                .sort((a, b) => a.focusHistoryID - b.focusHistoryID)   // 0 = the focused one
+                .map(c => ({
+                    address: c.address,
+                    title: c.title,
+                    appId: c.class,
+                    workspace: c.workspace.name.replace(/^special:/, ""),
+                    special: c.workspace.name.startsWith("special:")
+                }));
+            if (root.windows.length === 0) return;
+            // Starts on the previous window (index 1): one Super+Tab = "go back"
+            const n = root.windows.length;
+            root.selected = n > 1 ? (root.pendingStep > 0 ? 1 : n - 1) : 0;
+            root.open = true;
         }
     }
 

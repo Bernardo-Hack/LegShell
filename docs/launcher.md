@@ -407,33 +407,32 @@ is the slider with a percentage and an optional mute button.
   `hypridle.conf`.
 
 **Settings**
-- **Categories:** Appearance, Panels, Wallpaper, Font, Weather, Applications,
-  Language & time. (`rows("bar")` and `rows("position")` still answer, with
-  the Panels page.)
+- **Categories:** Appearance, Panels, Wallpaper, Weather, Applications,
+  Language & time.
 - **Rows side by side:** `half: "left"/"right"` puts two rows in a line,
   `third: true` three (the bar's widget sections); `←/→` cross from one to the
   next. A choice with more than two options is drawn as a select
   (`PagedProvider.isSelect`) unless it says `style: "pills"` or `"tiles"`. A
   row with `info` shows an (i) after its title, with the text on hover
   (`components/WindowTip.qml`).
-- **Panels:** `panelsRows()` makes one `section` row per panel (Bar, Dock,
-  Notifications, OSD, Launcher; `openSections`, reset when the launcher
-  closes, all closed) followed by its rows when open (`sectioned()`).
-- **Appearance:** `themeRows()` is three sections through the same
-  `sectioned()`: Cores (`colorRows()`, open), Tema (`lookRows()`) and Fonte
-  (`fontRows()`; there is no Font page any more: kind `font` shows Appearance).
+- **Collapsible sections:** `PagedProvider.sectioned([{ name, icon, title,
+  subtitle, startOpen, rows: () => [...] }])` makes one `section` row per
+  entry followed by its rows when open. Which are open is `openSections`,
+  reset when the launcher closes (then only the `startOpen` ones are).
+- **Panels:** `panelsRows()` is one section per panel (Bar, Dock,
+  Notifications, OSD, Launcher), all closed.
+- **Appearance:** `themeRows()` is three sections: Cores (`colorRows()`,
+  open), Tema (`lookRows()`) and Fonte (`fontRows()`).
 - **LegShell page:** `services/Updates.qml` reads the repo (the git clone the
   shell's folder links into), `CHANGELOG.md` (one entry per `## `; its `### `
   headings become bold lines) and, when the page opens, `git fetch` +
   `rev-list HEAD...@{upstream}`. The changelog and the incoming commits are
-  `markdown` rows (`MarkdownRow`, Qt's Markdown text, not focusable). Sections
-  can say `startOpen`.
+  `markdown` rows (`MarkdownRow`, Qt's Markdown text, not focusable).
 - **Input completion:** an `input` row with `completes: true` sends `Tab` to
   `completeRow(row, text)`; the provider answers with `completed(key, text)`
   (Wallpaper → Add a folder: `find` lists the folder, the hint shows the
   choices).
-- **Audio:** Saída, Entrada and Placas desligadas are `section` rows of kind
-  `audioSection` (`openAudio`, reset when the launcher closes, Saída open).
+- **Audio:** Saída (open), Entrada and Placas desligadas are sections too.
 - **Bar:**
   - the **Editing** selector picks the monitor (`shownBarScreen`; `""` = the
     focused one, marked "(current)") then **Style** and the **Bar enabled** switch (an action row with `toggle`);

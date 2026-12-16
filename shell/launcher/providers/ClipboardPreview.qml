@@ -115,16 +115,13 @@ Item {
             Layout.fillHeight: false
             spacing: Theme.spacing.sm
 
-            BarText {
+            HintText {
                 Layout.fillWidth: true
                 visible: root.current !== null
                 text: root.current?.isImage
                     ? root.current.info
                     : root.stats(root.fullText)
-                bold: false
                 elide: Text.ElideRight
-                font.pixelSize: Theme.font.size.small
-                color: Theme.colors.outline
             }
 
             PillButton {

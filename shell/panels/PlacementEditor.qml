@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Wayland
 import QtQuick
 import QtQuick.Layouts
 import qs.config
@@ -18,23 +17,13 @@ Scope {
     LazyLoader {
         active: Placement.active
 
-        PanelWindow {
+        OverlayWindow {
             id: window
 
             // The monitor it opened on (doesn't follow the focus while open)
             screen: Quickshell.screens.find(s => s.name === Placement.screenName) ?? Quickshell.screens[0]
 
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "qs-placement"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-            color: "transparent"
+            name: "qs-placement"
 
             readonly property string panel: Placement.panel
             readonly property bool isOsd: panel === "osd"
@@ -233,10 +222,8 @@ Scope {
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Theme.spacing.xs
-                        BarText {
+                        HintText {
                             text: I18n.t("Notificações")
-                            bold: false
-                            font.pixelSize: Theme.font.size.small
                             color: Theme.colors.surfaceVariantText
                         }
                         BarText { text: I18n.t("Exemplo de notificação") }
@@ -477,12 +464,10 @@ Scope {
                         BarText {
                             text: window.isLauncher ? I18n.t("Launcher") : window.isOsd ? I18n.t("OSD") : I18n.t("Notificações")
                         }
-                        BarText {
+                        HintText {
                             text: window.isLauncher
                                 ? I18n.t("arraste · bordas: tamanho · linha do meio: lista · ←↑↓→ mover, Alt+←↑↓→ tamanho (⇧ 10)")
                                 : I18n.t("arraste · ←↑↓→ 1 px (⇧ 10) · ⇧ ao arrastar: sem ímã")
-                            bold: false
-                            font.pixelSize: Theme.font.size.small
                             color: Theme.colors.surfaceVariantText
                         }
                     }

@@ -36,13 +36,11 @@ PageRow {
                     text: action.row?.title ?? ""
                     elide: Text.ElideRight
                 }
-                BarText {
+                HintText {
                     Layout.fillWidth: true
                     visible: text !== ""
                     text: action.row?.subtitle ?? ""
-                    bold: false
                     elide: Text.ElideRight
-                    font.pixelSize: Theme.font.size.small
                     color: Theme.colors.surfaceVariantText
                 }
                 ToggleSwitch {
@@ -55,12 +53,9 @@ PageRow {
                     }
                 }
             }
-            BarText {
+            HintText {
                 visible: action.focused && text !== ""
                 text: action.row?.hint ?? ""
-                bold: false
-                font.pixelSize: Theme.font.size.small
-                color: Theme.colors.outline
             }
             IconButton {
                 visible: action.canForget

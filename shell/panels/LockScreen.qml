@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Wayland
 import QtQuick
+import qs.components
 import qs.services
 
 // Lock screen (services/Lock.qml has the state and the password check).
@@ -25,19 +26,9 @@ Scope {
     LazyLoader {
         active: Lock.preview
 
-        PanelWindow {
+        OverlayWindow {
             screen: Screens.focused
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "qs-lock-preview"
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-            color: "transparent"
+            name: "qs-lock-preview"
 
             LockContent {
                 anchors.fill: parent

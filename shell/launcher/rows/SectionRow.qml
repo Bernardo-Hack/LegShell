@@ -36,15 +36,12 @@ PageRow {
             text: section.row?.title ?? ""
             elide: Text.ElideMiddle
         }
-        BarText {
+        HintText {
             Layout.fillWidth: true
             Layout.horizontalStretchFactor: 1
             horizontalAlignment: Text.AlignRight
             text: section.row?.subtitle ?? ""
-            bold: false
             elide: Text.ElideRight
-            font.pixelSize: Theme.font.size.small
-            color: Theme.colors.outline
         }
 
         Rectangle {
@@ -65,10 +62,8 @@ PageRow {
                     size: 14
                     color: trashMouse.containsMouse ? Theme.colors.error : Theme.colors.surfaceVariantText
                 }
-                BarText {
+                HintText {
                     text: section.row?.trash?.label ?? ""
-                    bold: false
-                    font.pixelSize: Theme.font.size.small
                     color: trashMouse.containsMouse ? Theme.colors.error : Theme.colors.surfaceVariantText
                 }
             }

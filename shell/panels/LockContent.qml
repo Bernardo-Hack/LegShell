@@ -54,7 +54,7 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
-        color: Qt.alpha("black", 0.45)
+        color: Theme.colors.scrim
     }
 
     // ===== Time / date / user / password =====
@@ -116,9 +116,9 @@ Item {
             font.family: Theme.font.family
             font.pixelSize: Theme.font.size.normal
             font.bold: true
-            KeyNavigation.tab: field
-            Keys.onReturnPressed: field.forceActiveFocus()
-            Keys.onEnterPressed: field.forceActiveFocus()
+            KeyNavigation.tab: password.field
+            Keys.onReturnPressed: password.field.forceActiveFocus()
+            Keys.onEnterPressed: password.field.forceActiveFocus()
 
             // Underline while editing
             Rectangle {
@@ -130,78 +130,28 @@ Item {
         }
 
         // Password
-        Rectangle {
+        PasswordField {
+            id: password
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacing.sm
-            implicitHeight: 44
-            radius: Theme.radius.pill(height)
-            color: Qt.alpha(Theme.colors.surface, 0.85)
-            border.width: 1
-            border.color: root.auth.error ? Theme.colors.error
-                        : field.activeFocus ? Qt.alpha(Theme.colors.primary, 0.8)
-                        : Qt.alpha(Theme.colors.outline, 0.5)
-            Behavior on border.color { ColorAnim {} }
-
-            RowLayout {
-                anchors { fill: parent; leftMargin: Theme.spacing.lg; rightMargin: Theme.spacing.md }
-                spacing: Theme.spacing.md
-
-                Icon {
-                    name: root.auth.checking ? "lock-keyhole" : "lock"
-                    color: Theme.colors.surfaceVariantText
-                }
-
-                TextInput {
-                    id: field
-                    Layout.fillWidth: true
-                    focus: true
-                    echoMode: TextInput.Password
-                    passwordCharacter: "●"
-                    enabled: !root.auth.checking
-                    color: Theme.colors.surfaceText
-                    font.family: Theme.font.family
-                    font.pixelSize: Theme.font.size.large
-                    clip: true
-                    KeyNavigation.backtab: root.greeter ? userField : null
-
-                    // Every monitor's field shows (and edits) the same password
-                    text: root.auth.password
-                    onTextEdited: root.auth.password = text
-
-                    BarText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: field.text === ""
-                        text: root.auth.checking ? I18n.t("Verificando…") : I18n.t("Senha")
-                        bold: false
-                        font.pixelSize: Theme.font.size.large
-                        color: Theme.colors.outline
-                    }
-
-                    Keys.onPressed: event => {
-                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                            root.auth.submit();
-                        } else if (event.key === Qt.Key_Escape) {
-                            // Preview: Esc closes it. Otherwise Esc only clears the field.
-                            if (root.preview) root.auth.closePreview();
-                            else root.auth.password = "";
-                        } else {
-                            return;
-                        }
-                        event.accepted = true;
-                    }
-                }
-
-                // Same as Enter
-                IconButton {
-                    icon: "arrow-right"
-                    visible: root.auth.password !== "" && !root.auth.checking
-                    onClicked: root.auth.submit()
-                }
+            backtab: root.greeter ? userField : null
+            submitButton: true
+            checking: root.auth.checking
+            error: root.auth.error !== ""
+            placeholder: root.auth.checking ? I18n.t("Verificando…") : I18n.t("Senha")
+            // Every monitor's field shows (and edits) the same password
+            text: root.auth.password
+            onEdited: text => root.auth.password = text
+            onAccepted: root.auth.submit()
+            // Preview: Esc closes it. Otherwise Esc only clears the field.
+            onCancelled: {
+                if (root.preview) root.auth.closePreview();
+                else root.auth.password = "";
             }
         }
 
         // Status: error / caps lock / preview hint
-        BarText {
+        HintText {
             Layout.alignment: Qt.AlignHCenter
             Layout.minimumHeight: implicitHeight
             text: root.auth.error ? root.auth.error
@@ -211,8 +161,6 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             Layout.fillWidth: true
-            bold: false
-            font.pixelSize: Theme.font.size.small
             color: root.auth.error ? Theme.colors.error : Qt.alpha("white", 0.7)
         }
 
@@ -231,10 +179,8 @@ Item {
                 anchors.centerIn: parent
                 spacing: Theme.spacing.sm
                 Icon { name: "monitor"; size: 14; color: Qt.alpha("white", 0.8) }
-                BarText {
+                HintText {
                     text: root.greeter ? (root.auth.session?.name ?? "") : ""
-                    bold: false
-                    font.pixelSize: Theme.font.size.small
                     color: Qt.alpha("white", 0.8)
                 }
                 Icon {

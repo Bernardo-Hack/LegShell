@@ -70,31 +70,26 @@ Singleton {
         return /^\d+$/.test(id);
     }
 
-    // wl-copy keeps running in the background to "hold" the copied content.
-    // If it were born inside the shell's service, it would die when the shell
-    // restarted (systemd kills the whole process group) and the clipboard
-    // would be empty. "systemd-run --scope" gives it its own group (~3ms).
-    readonly property var ownScope: ["systemd-run", "--user", "--scope", "--quiet", "--collect", "--"]
+    // Runs a copy command (sh, $1, $2... = args) in its own scope (Run.scoped:
+    // wl-copy must outlive a shell restart). paste = then sends Ctrl+V to the
+    // window that had focus (Ctrl+Shift+V in terminals); the sleep gives the
+    // launcher time to close and focus to return to the window.
+    function wlCopy(script: string, args: var, paste: bool) {
+        const tail = paste ? ` && sleep 0.3 && hyprctl eval "$${args.length + 1}"` : "";
+        Run.scoped(["sh", "-c", script + tail, "sh", ...args, ...(paste ? [pasteLua] : [])]);
+    }
 
+    // A history entry
     function copy(id: string) {
-        if (!valid(id)) return;
-        Quickshell.execDetached([...ownScope, "sh", "-c", 'cliphist decode "$1" | wl-copy', "sh", id]);
+        if (valid(id)) wlCopy('cliphist decode "$1" | wl-copy', [id], false);
     }
-
-    // Copies and sends Ctrl+V to the window that had focus (Ctrl+Shift+V in terminals).
-    // The sleep gives the launcher time to close and focus to return to the window.
     function paste(id: string) {
-        if (!valid(id)) return;
-        Quickshell.execDetached([...ownScope, "sh", "-c", 'cliphist decode "$1" | wl-copy && sleep 0.3 && hyprctl eval "$2"', "sh", id, pasteLua]);
+        if (valid(id)) wlCopy('cliphist decode "$1" | wl-copy', [id], true);
     }
 
-    // Any text (e.g. an emoji): copy it, or copy it and paste it into the window
-    function copyText(text: string) {
-        Quickshell.execDetached([...ownScope, "wl-copy", "--", text]);
-    }
-    function pasteText(text: string) {
-        Quickshell.execDetached([...ownScope, "sh", "-c", 'wl-copy -- "$1" && sleep 0.3 && hyprctl eval "$2"', "sh", text, pasteLua]);
-    }
+    // Any text (e.g. an emoji)
+    function copyText(text: string) { wlCopy('wl-copy -- "$1"', [text], false); }
+    function pasteText(text: string) { wlCopy('wl-copy -- "$1"', [text], true); }
 
     // Lua for Hyprland: Ctrl+V on the focused window (Ctrl+Shift+V in terminals)
     readonly property string pasteLua: `
@@ -177,14 +172,10 @@ Singleton {
     }
 
     // Copy / paste a pinned item (images with their type, so apps take them as pictures)
-    function copyPin(pin) {
-        const type = pin.isImage ? "image/" + pin.ext.replace("jpg", "jpeg") : "text/plain";
-        Quickshell.execDetached([...ownScope, "sh", "-c", 'wl-copy --type "$2" < "$1"', "sh", pinFile(pin), type]);
-    }
-    function pastePin(pin) {
-        const type = pin.isImage ? "image/" + pin.ext.replace("jpg", "jpeg") : "text/plain";
-        Quickshell.execDetached([...ownScope, "sh", "-c", 'wl-copy --type "$2" < "$1" && sleep 0.3 && hyprctl eval "$3"',
-                                 "sh", pinFile(pin), type, pasteLua]);
+    function copyPin(pin) { wlCopy('wl-copy --type "$2" < "$1"', [pinFile(pin), pinType(pin)], false); }
+    function pastePin(pin) { wlCopy('wl-copy --type "$2" < "$1"', [pinFile(pin), pinType(pin)], true); }
+    function pinType(pin): string {
+        return pin.isImage ? "image/" + pin.ext.replace("jpg", "jpeg") : "text/plain";
     }
 
     // qs -c legshell ipc call clipboard remove <id> | clear | list

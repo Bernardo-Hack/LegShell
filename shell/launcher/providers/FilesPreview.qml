@@ -84,17 +84,14 @@ ColumnLayout {
         color: Theme.colors.surfaceVariantText
     }
 
-    BarText {
+    HintText {
         Layout.fillWidth: true
         visible: root.info !== null
         text: root.info
             ? (root.entry?.isDir ? "" : root.sizeText(root.info.size) + "   ·   ")
               + root.info.time.toLocaleString(Qt.locale(I18n.locale), Locale.ShortFormat)
             : ""
-        bold: false
         horizontalAlignment: Text.AlignHCenter
-        font.pixelSize: Theme.font.size.small
-        color: Theme.colors.outline
     }
 
     Item { Layout.fillHeight: true }

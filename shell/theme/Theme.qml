@@ -41,6 +41,8 @@ Singleton {
         // Background of the bar and panels: "surface" with the transparency
         // chosen in Configurações → Aparência (Preferences.opacity).
         readonly property color panel: Qt.alpha(surface, Preferences.opacity)
+        // Darkens the screen behind a full-screen dialog or menu
+        readonly property color scrim: Qt.alpha("black", 0.45)
     }
 
     // Fonts
