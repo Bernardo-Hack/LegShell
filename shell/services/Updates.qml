@@ -11,6 +11,7 @@ import qs.config
 // The install is a git clone (~/.local/share/legshell; the shell's folder is a
 // link into its shell/). So:
 //   version    the newest released "## x.y.z" in CHANGELOG.md, plus the commit
+//              (read at the start and again on each check)
 //   changelog  CHANGELOG.md, one entry per "## " heading
 //   update     git fetch, then what the remote branch has that we don't
 //              (check(): when the page opens, and on its own with
@@ -47,6 +48,8 @@ Singleton {
     property bool checked: false
 
     function check() {
+        // the commit and the local changes may have moved since (a commit, a pull)
+        refresh();
         if (!isClone || checker.running) return;
         checking = true;
         error = "";
@@ -89,6 +92,11 @@ Singleton {
     }
 
     // ===== Reading =====
+    // At the start and on every check()
+    function refresh() {
+        if (!info.running) info.running = true;
+    }
+
     Process {
         id: info
         running: true
