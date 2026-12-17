@@ -112,12 +112,15 @@ All in `shell/config/Preferences.qml`, in the `barScreens` JSON:
   the style in use (`barStyleEntry(entry, style)`), and every getter and
   setter goes through it (`editBarSettings`).
 - A monitor with no `merged` yet: its merged bar shows the classic one's
-  settings (the middle section folded into the first). Its first change
-  copies them under `merged`, and from then on the two are apart.
+  settings (the middle section folded into the first). While the classic
+  order is the default, the merged bar shows its own default order instead.
+  Its first change copies them under `merged`, and from then on the two are
+  apart.
 - It only stores what differs from the default (`saveBarScreens` cleans up the
-  rest). A new monitor starts with `defaultBarLayout`. A `merged` entry stays
-  even when all-default: it means "its own settings", no longer the classic
-  one's. Older files with a side position at the monitor's level get it moved
+  rest). A new monitor starts with `defaultBarLayouts`: one default order per
+  style (`classic` and `merged`, whose middle section stays empty). A `merged`
+  entry stays even when all-default: it means "its own settings", no longer
+  the classic one's. Older files with a side position at the monitor's level get it moved
   under `merged` on the next save.
 - Functions: `barShown`, `barStyleOf`, `barPositionOf`, `barPositionsOf`,
   `barSectionsOf`, `barHasApps`, `barLayoutOf`, `barWidget`,
@@ -370,8 +373,9 @@ monitor, which costs about 0.16% CPU per frame per second. So:
    whatever it needs, plus `readonly property string tip` (and `wanted`, if it
    sometimes hides).
 2. In `shell/bar/BarWidget.qml`, add a `Component` for it to the name map.
-3. In `shell/config/Preferences.qml`, put the name in a section of
-   `defaultBarLayout`. `barWidgets`, the list of valid names, is derived from it.
+3. In `shell/config/Preferences.qml`, put the name in a section of both
+   `defaultBarLayouts` (`classic` and `merged`). `barWidgets`, the list of
+   valid names, is derived from the classic one.
 4. In `shell/launcher/providers/SettingsPanels.qml`, give it a name and an
    icon in `barWidgetInfo` (the chips in Settings → Panels → Bar).
 5. If it is a small icon that should share a capsule with its neighbors, add

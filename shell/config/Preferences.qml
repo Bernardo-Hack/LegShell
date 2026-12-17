@@ -308,17 +308,27 @@ Singleton {
     //   { "DP-3": { hidden: true, style: "merged", position: "bottom", off: ["tray"], layout: {...},
     //               merged: { position: "left", off: [], layout: {...} } } }
     // A monitor with no "merged" yet: its merged bar starts as a copy of its
-    // classic one (and keeps it from its first change on).
+    // classic one (and keeps it from its first change on); while the classic
+    // order is the default one, with the merged bar's own default order.
     readonly property var barSectionNames: ["left", "center", "right"]
     readonly property var barStyles: ["classic", "merged"]
     // Where each style can go
     readonly property var barPlaces: ({ classic: ["top", "bottom"], merged: ["top", "bottom", "left", "right"] })
-    readonly property var defaultBarLayout: ({
-        left: ["stats", "workspaces", "window"],
-        center: ["date", "launcher", "clock"],
-        right: ["privacy", "media", "tray", "keepawake", "notifications", "network", "volume", "power"]
+    // Each style's default order (a merged bar has only its two ends: its
+    // middle section stays empty)
+    readonly property var defaultBarLayouts: ({
+        classic: {
+            left: ["launcher", "stats", "workspaces", "window"],
+            center: ["date", "keepawake", "privacy", "clock"],
+            right: ["media", "tray", "notifications", "network", "volume", "power"]
+        },
+        merged: {
+            left: ["launcher", "workspaces", "date", "clock", "media", "privacy", "keepawake", "window", "stats"],
+            center: [],
+            right: ["tray", "notifications", "network", "volume", "power"]
+        }
     })
-    readonly property var barWidgets: [].concat(...barSectionNames.map(s => defaultBarLayout[s]))   // (no flatMap in QML)
+    readonly property var barWidgets: [].concat(...barSectionNames.map(s => defaultBarLayouts.classic[s]))   // (no flatMap in QML)
 
     readonly property var barScreens: parsed(adapter.barScreens, {})
 
@@ -352,17 +362,19 @@ Singleton {
     }
 
     // A saved order, cleaned: unknown names out, each widget once, and a widget
-    // missing from it (a new one) back in its default section, at the end. For
-    // a merged bar, the middle section joins the end of the first one.
+    // missing from it (a new one) back in its style's default section, at the
+    // end. Nothing saved: the style's default order. For a merged bar, the
+    // middle section joins the end of the first one.
     function cleanBarLayout(saved, style: string): var {
+        const defaults = defaultBarLayouts[style] ?? defaultBarLayouts.classic;
         const seen = new Set();
         const out = {};
         for (const sec of barSectionNames) {
-            const list = Array.isArray(saved?.[sec]) ? saved[sec] : defaultBarLayout[sec];
+            const list = Array.isArray(saved?.[sec]) ? saved[sec] : defaults[sec];
             out[sec] = list.filter(w => barWidgets.includes(w) && !seen.has(w) && seen.add(w));
         }
         for (const sec of barSectionNames)
-            for (const w of defaultBarLayout[sec]) if (!seen.has(w)) out[sec].push(w);
+            for (const w of defaults[sec]) if (!seen.has(w)) out[sec].push(w);
         if (style === "merged") {
             out.left = out.left.concat(out.center);
             out.center = [];
