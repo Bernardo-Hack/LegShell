@@ -21,6 +21,7 @@ Scope {
             readonly property bool atBottom: edge === "bottom"
             readonly property string popupSide: edge === "left" ? "right" : edge === "right" ? "left" : ""
             readonly property int thickness: Theme.bar.heightOf(modelData.name)
+            readonly property int inner: thickness - Theme.bar.border
 
             anchors {
                 top: edge !== "bottom"
@@ -66,6 +67,10 @@ Scope {
 
             Loader {
                 anchors.fill: parent
+                anchors.topMargin: window.edge === "bottom" ? Theme.bar.border : 0
+                anchors.bottomMargin: window.edge === "top" ? Theme.bar.border : 0
+                anchors.leftMargin: window.edge === "right" ? Theme.bar.border : 0
+                anchors.rightMargin: window.edge === "left" ? Theme.bar.border : 0
                 sourceComponent: window.merged ? mergedLayout : classicLayout
             }
 
@@ -131,7 +136,7 @@ Scope {
                         readonly property real at: Math.max(from, Math.min(to - length, middle - length / 2))
 
                         side: window.edge
-                        cell: Math.max(20, Math.min(window.thickness, Math.floor((room - (hasSeparator ? separatorSize : 0)) / count)))
+                        cell: Math.max(20, Math.min(window.inner, Math.floor((room - (hasSeparator ? separatorSize : 0)) / count)))
                         iconSize: Math.min(Theme.bar.appIconSize, cell - 12)
                         x: window.vertical ? Math.round((body.width - width) / 2) : Math.round(at)
                         y: window.vertical ? Math.round(at) : Math.round((body.height - height) / 2)

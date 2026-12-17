@@ -279,9 +279,13 @@ Singleton {
         // the dock's size (Preferences.dockSize), with room around them
         readonly property int appIconSize: ({ small: 24, medium: 32, large: 40 })[Preferences.dockSize] ?? 32
         readonly property int mergedHeight: Math.max(height, appIconSize + 14)
+        // The outline on the bar's inner edge (the theme's border). The bar is
+        // that much thicker, so the items keep the same room on both sides of
+        // them (bar/Bar.qml leaves it out of their area)
+        readonly property int border: root.surface.borderWidth
         // The bar's thickness on a monitor (its height; its width at a side)
         function heightOf(screen: string): int {
-            return Preferences.barStyleOf(screen) === "merged" ? mergedHeight : height;
+            return (Preferences.barStyleOf(screen) === "merged" ? mergedHeight : height) + border;
         }
     }
 }

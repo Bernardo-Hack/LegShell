@@ -76,16 +76,17 @@ Rectangle {
                     border.width: 1
                     border.color: Qt.alpha(Theme.colors.outline, 0.6)
                 }
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 5
-                    height: 5
-                    radius: 2.5
-                    visible: cover.status === Image.Ready
-                    color: Theme.colors.panel
-                    border.width: 1
-                    border.color: Qt.alpha(Theme.colors.outline, 0.6)
-                }
+            }
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: 6
+                height: 6
+                radius: 3
+                visible: cover.status === Image.Ready
+                color: Theme.colors.panel
+                border.width: 1
+                border.color: Qt.alpha(Theme.colors.outline, 0.6)
             }
 
             Shape {

@@ -40,7 +40,10 @@ Bar.qml  (Variants: one PanelWindow per monitor with the bar on)
   `edge` from `Preferences.barPositionOf(name)`: top / bottom, and left / right
   for a merged bar. The window anchors to that edge and spans the other side;
   `thickness` is `Theme.bar.heightOf(name)` (a merged bar is thicker:
-  `Theme.bar.mergedHeight`, from the dock's icon size).
+  `Theme.bar.mergedHeight`, from the dock's icon size), plus the theme's
+  border (`Theme.bar.border`), drawn only on the inner edge. The layout's
+  `Loader` leaves that border out (`inner` = `thickness` minus it), so the
+  items have the same room on both sides of them.
 - The window tells what hangs from it which way to open: `atBottom` (upward)
   and `popupSide` ("right" for a bar at the left, "left" at the right, "" for
   the others). Popups, the tray menu and the tooltip read them from
