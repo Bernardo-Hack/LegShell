@@ -17,32 +17,84 @@ Singleton {
     // The VALUES come from ColorScheme.qml (palette file, wallpaper via matugen,
     // or a color forced by hand). They're bindings: when the scheme changes,
     // everything using Theme.colors.x repaints by itself.
+    //
+    // A change fades in (Theme.anim.fade, ease in-out: a cross-fade, like the
+    // wallpaper's): each color has a Behavior, so they aren't readonly (don't
+    // assign them: change ColorScheme). Not at startup: the first colors
+    // appear as they are (see fadeColors). The Behaviors spell their animation
+    // out: components/ColorAnim.qml imports the theme, and an inline component
+    // isn't a type yet while this singleton loads.
     readonly property QtObject colors: QtObject {
         readonly property var c: ColorScheme.colors
 
-        readonly property color primary: c.primary
-        readonly property color primaryText: c.primaryText
-        readonly property color secondary: c.secondary
-        readonly property color secondaryText: c.secondaryText
-        readonly property color tertiary: c.tertiary
-        readonly property color tertiaryText: c.tertiaryText
-        readonly property color error: c.error
-        readonly property color errorText: c.errorText
+        property color primary: c.primary
+        property color primaryText: c.primaryText
+        property color secondary: c.secondary
+        property color secondaryText: c.secondaryText
+        property color tertiary: c.tertiary
+        property color tertiaryText: c.tertiaryText
+        property color error: c.error
+        property color errorText: c.errorText
 
-        readonly property color surface: c.surface                    // bar / panel background
-        readonly property color surfaceText: c.surfaceText            // main text
-        readonly property color surfaceVariant: c.surfaceVariant      // background of "pills", buttons
-        readonly property color surfaceVariantText: c.surfaceVariantText // secondary text
-        readonly property color outline: c.outline                    // borders, separators
-        readonly property color shadow: c.shadow
-        readonly property color hover: c.hover
-        readonly property color hoverText: c.hoverText
+        property color surface: c.surface                    // bar / panel background
+        property color surfaceText: c.surfaceText            // main text
+        property color surfaceVariant: c.surfaceVariant      // background of "pills", buttons
+        property color surfaceVariantText: c.surfaceVariantText // secondary text
+        property color outline: c.outline                    // borders, separators
+        property color shadow: c.shadow
+        property color hover: c.hover
+        property color hoverText: c.hoverText
+
+        Behavior on primary { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on primaryText { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on secondary { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on secondaryText { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on tertiary { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on tertiaryText { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on error { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on errorText { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on surface { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on surfaceText { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on surfaceVariant { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on surfaceVariantText { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on outline { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on shadow { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on hover { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        Behavior on hoverText { enabled: root.fadeColors; ColorAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
 
         // Background of the bar and panels: "surface" with the transparency
-        // chosen in Configurações → Aparência (Preferences.opacity).
-        readonly property color panel: Qt.alpha(surface, Preferences.opacity)
+        // chosen in Configurações → Aparência (Preferences.opacity), which
+        // fades too (a theme going from glass to solid)
+        property real panelOpacity: Preferences.opacity
+        Behavior on panelOpacity { enabled: root.fadeColors; NumberAnimation { duration: root.anim.fade; easing.type: Easing.InOutQuad } }
+        readonly property color panel: Qt.alpha(surface, panelOpacity)
         // Darkens the screen behind a full-screen dialog or menu
         readonly property color scrim: Qt.alpha("black", 0.45)
+    }
+
+    // Off for the first second: the colors read at startup (or the wallpaper's,
+    // a moment later) show up at once instead of fading in from the fallback
+    property bool fadeColors: false
+    Timer {
+        running: true
+        interval: 1000
+        onTriggered: root.fadeColors = true
+    }
+
+    // True while the colors fade (components/ColorAnim.qml follows them at once)
+    property bool colorsFading: false
+    Timer {
+        id: fadeEnd
+        interval: root.anim.fade
+        onTriggered: root.colorsFading = false
+    }
+    Connections {
+        target: ColorScheme
+        function onColorsChanged() {
+            if (!root.fadeColors) return;
+            root.colorsFading = true;
+            fadeEnd.restart();
+        }
     }
 
     // Fonts
@@ -140,6 +192,8 @@ Singleton {
         readonly property int fast: 120
         readonly property int normal: 200
         readonly property int slow: 350
+        // A theme change: the wallpaper's cross-fade and the colors' fade
+        readonly property int fade: slow * 2
 
         // Panels opening (components/PanelEnter.qml): fade in while growing from
         // enterScale to full size, in enter ms.

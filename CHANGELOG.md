@@ -77,7 +77,9 @@ Lua config.
   kitty, alacritty, btop, VSCodium (through the Matugen Theme extension) and
   the zsh prompt with Powerlevel10k (`assets/p10k.zsh`, live). Settings →
   Applications → App themes turns each app on or off and says whether its
-  config reads the colors yet.
+  config reads the colors yet. Changes fade: the wallpaper cross-fades into the
+  new one, and the colors and the panels' transparency move to the new ones
+  together.
 - **Themes** (Settings → Appearance → Theme): Default, Glass, Soft, Solid,
   Square, Grain and Paper set at once the corners, the transparency, the blur
   behind the panels, the border (none / thin / bold, subtle or accent color),

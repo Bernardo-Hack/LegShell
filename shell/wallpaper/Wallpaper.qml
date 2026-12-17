@@ -64,7 +64,9 @@ Scope {
                 modelData.width * modelData.devicePixelRatio,
                 modelData.height * modelData.devicePixelRatio)
 
-            // The image on screen now.
+            // The image on screen now. Its source is set by hand, never bound
+            // to root.source: a binding would swap it the moment the path
+            // changes, with no fade (the old image gone, the new one popping in).
             Image {
                 id: current
                 anchors.fill: parent
@@ -72,7 +74,7 @@ Scope {
                 sourceSize: window.pixelSize
                 asynchronous: true                   // decode off the UI thread
                 cache: false                         // each window holds its own copy anyway
-                source: root.source                  // first image: no fade
+                Component.onCompleted: source = root.source   // first image: no fade
 
                 // After a fade, "current" takes over the new image. Once it has
                 // finished loading it, hide "next" (it's identical, so no visual change)
@@ -105,7 +107,7 @@ Scope {
                     id: fadeIn
                     running: false
                     to: 1
-                    duration: Theme.anim.slow * 2
+                    duration: Theme.anim.fade
                     // Faded in: pass the image to "current" (see its onStatusChanged).
                     onFinished: current.source = next.source
                 }

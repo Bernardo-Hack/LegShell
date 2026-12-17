@@ -155,7 +155,7 @@ Scope {
                         enabled: panel.opacity >= 1
                         Anim {}
                     }
-                    Behavior on border.color { ColorAnim { duration: Theme.anim.normal } }
+                    Behavior on border.color { ColorAnim { ms: Theme.anim.normal } }
                 }
 
                 RowLayout {
@@ -187,7 +187,7 @@ Scope {
                 radius: Theme.radius.md
                 // The selection is drawn by the "highlight" above; here only the countdown tint.
                 color: isPending ? Qt.alpha(accent, 0.18) : Qt.alpha(accent, 0)
-                Behavior on color { ColorAnim { duration: Theme.anim.normal } }
+                Behavior on color { ColorAnim { ms: Theme.anim.normal } }
 
                 ColumnLayout {
                     anchors.centerIn: parent

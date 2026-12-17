@@ -86,6 +86,18 @@ in `animations.lua` (3 = 300 ms). The shell reads that speed in
 `Theme.anim.exit`, used where it has to draw the exit itself: a notification
 leaving while others stay on screen.
 
+**Theme changes** fade, in `Theme.anim.fade` (700 ms): the wallpaper
+cross-fades (`wallpaper/Wallpaper.qml`: the new image loads hidden on top and
+fades in once decoded), and each of `Theme.colors` has a `Behavior`, so the
+colors (and the panels' transparency) move to the new ones together. Not in
+the first second after startup (`Theme.fadeColors`). While they fade,
+`Theme.colorsFading` is true: `ColorAnim` then follows at once (a hover
+animation restarted on every frame of the fade would lag and jump at the end),
+and `services/WindowLook.qml` waits for the colors to settle before sending
+them to Hyprland (once, instead of on every frame). Something that runs a
+command or writes a file from a color should read `ColorScheme.colors` (the
+final values) or wait the same way.
+
 **Reusable parts** (in new code, use these instead of repeating):
 
 - Folders: `components/` only has parts used by **more than one** part of the

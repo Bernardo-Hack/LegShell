@@ -85,7 +85,14 @@ Singleton {
         Quickshell.execDetached(["hyprctl", "eval", root.lua]);
     }
 
-    onLuaChanged: apply()
+    // A theme change fades the colors (Theme.colors), so "lua" changes on every
+    // frame for a moment: send it once, when it settles
+    onLuaChanged: settle.restart()
+    Timer {
+        id: settle
+        interval: 100
+        onTriggered: root.apply()
+    }
     Component.onCompleted: apply()
 
     Connections {
