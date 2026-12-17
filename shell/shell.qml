@@ -14,9 +14,13 @@ import qs.services
 import qs.theme
 
 ShellRoot {
-    // Services nothing on screen uses: a singleton only starts once something
-    // mentions it, so they're mentioned here.
-    readonly property var backgroundServices: [AppThemes, GreeterSync, AutoTheme, Run, WindowLook, ThemeFile, PaletteEditor]
+    // Services that must run from the start, though nothing on screen uses them
+    // then (the launcher's pages only load when it opens): work of their own
+    // (the night light, the update check) or an IPC target for the binds
+    // (brightness keys). A singleton only starts once something mentions it,
+    // so they're mentioned here.
+    readonly property var backgroundServices: [AppThemes, GreeterSync, AutoTheme, Run, WindowLook, ThemeFile, PaletteEditor,
+                                             NightLight, Brightness, Power, Updates]
 
     Wallpaper {}
     Bar {}

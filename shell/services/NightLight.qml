@@ -31,6 +31,8 @@ Singleton {
     // quick ± clicks on the times used to undo each other)
     JsonStore {
         path: Quickshell.statePath("nightlight.json")
+        onLoaded: root.loaded = true
+        onLoadFailed: root.loaded = true
 
         JsonAdapter {
             id: adapter
@@ -59,9 +61,15 @@ Singleton {
         || (settings.mode === "auto" && inSchedule(now))
 
     // ===== hyprsunset ===== (a required package: docs/install.md §1)
+    // Started only once the file is read: its values arrive one at a time,
+    // "mode" before "temperature", so on a start or a reload it used to run
+    // with the default temperature. The socket's correction right after came
+    // before hyprsunset was listening, and got lost
+    property bool loaded: false
+
     Process {
         id: sunset
-        running: root.active && !root.neutral
+        running: root.loaded && root.active && !root.neutral
         // The starting temperature; later changes go through the socket (below).
         command: ["hyprsunset", "--temperature", `${root.settings.temperature}`]
     }
