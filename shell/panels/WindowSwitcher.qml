@@ -134,7 +134,7 @@ Scope {
                         width: window.labelWidth
                         height: window.itemSize + label.implicitHeight + Theme.spacing.xs
 
-                        Rectangle {
+                        Surface {
                             id: bubble
                             anchors.horizontalCenter: parent.horizontalCenter
                             width: window.itemSize
@@ -165,9 +165,12 @@ Scope {
 
                         // Title on a pill, so it reads over any background. (Mostly
                         // opaque on purpose: it's there for legibility, whatever
-                        // the transparency setting is.)
-                        Rectangle {
+                        // the transparency setting is.) A Surface, like the hub and
+                        // the icons: the theme's texture, without a shadow (it sits
+                        // right under its icon)
+                        Surface {
                             id: label
+                            shadow: false
                             anchors.top: bubble.bottom
                             anchors.topMargin: Theme.spacing.sm + (item.selected ? 6 : 0)
                             anchors.horizontalCenter: parent.horizontalCenter

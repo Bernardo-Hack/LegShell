@@ -307,7 +307,7 @@ To blur it (already in `legshell/shell.lua`):
 ```lua
 legshell_blur = hl.layer_rule({
   name = "legshell",
-  match = { namespace = "^(quickshell|qs-(launcher|session|osd|notifications|dock))$" },
+  match = { namespace = "^(quickshell|qs-(launcher|session|osd|notifications|dock|polkit|switcher))$" },
   ignore_alpha = 0.28,   -- doesn't blur the launcher's dimming (alpha 0.15)
   blur = true,
   blur_popups = true,

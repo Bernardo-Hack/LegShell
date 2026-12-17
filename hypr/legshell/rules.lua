@@ -25,8 +25,8 @@ hl.window_rule({
     },
     float = true,
     size = {
-        "max(monitor_w, monitor_h)*0.20",
-        "min(monitor_w, monitor_h)*0.20"
+        "max(monitor_w, monitor_h)*0.17",
+        "min(monitor_w, monitor_h)*0.17"
     },
     keep_aspect_ratio = true,
     pin               = true,
