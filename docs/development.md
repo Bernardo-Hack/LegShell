@@ -24,8 +24,8 @@ legshell/                   cloned to ~/.local/share/legshell
   greeter/                  login screen (greetd): install.sh, update.sh
   systemd/                  legshell.service (qs -c legshell), cliphist-images.service
   docs/                     how the code works: bar.md, launcher.md
-  tools/                    check.sh, migrate-old-layout.sh, gen-lucide-icons.py,
-                            gen-emoji.py, gen-textures.py
+  tools/                    check.sh, migrate-old-layout.sh, migrate-noctalia.sh,
+                            gen-lucide-icons.py, gen-emoji.py, gen-textures.py
 ```
 
 

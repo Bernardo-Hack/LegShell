@@ -64,7 +64,8 @@ never overwritten.
 
 Options: `--dry-run` (shows what it would do, without changing anything),
 `--yes` (accepts the default answers), `--no-packages`, `--greeter` (the login
-screen too, [details](docs/install.md#47-login-screen-optional)), `--no-start`. What it did is recorded in
+screen too, without asking: a first install asks whether you want it,
+[details](docs/install.md#47-login-screen-optional)), `--no-start`. What it did is recorded in
 `~/.local/state/legshell/install.env`.
 
 ```sh

@@ -16,8 +16,12 @@
 #   --dry-run       show what it would do, change nothing
 #   --yes           don't ask: take the default answer everywhere
 #   --no-packages   skip installing packages
-#   --greeter       also set up the login screen (greetd)
+#   --greeter       also set up the login screen (greetd); without it, a
+#                   first install asks
 #   --no-start      enable the services but don't start them now
+#
+# Coming from Noctalia: at the end it offers to turn it off
+# (tools/migrate-noctalia.sh; removing it is a second run of that, later).
 #
 # Safe to run again: what's already in place is skipped, your files in
 # ~/.config/hypr/user are never overwritten. update.sh pulls and runs it again;
@@ -198,6 +202,16 @@ have_terminal() {
     done
     return 1
 }
+
+# The login screen: asked on a first install (--greeter already says yes;
+# once it's set up, update.sh keeps it up to date). Asked here so its
+# packages go in with the others.
+GREETER_ASKED=0
+if [ "$GREETER" = 0 ] && [ "$UPDATE" = 0 ] && [ ! -d "$GREETER_DIR" ]; then
+    step "Login screen"
+    info "LegShell has its own login screen (greetd), in your theme and wallpaper: docs/usage.md, \"Login screen\""
+    if ask "Install it? (it asks again before switching to it)" n; then GREETER=1 GREETER_ASKED=1; fi
+fi
 
 if [ "$PACKAGES" = 1 ]; then
     step "Packages"
@@ -438,8 +452,15 @@ fi
 if systemctl --user is-enabled quickshell.service >/dev/null 2>&1; then
     warn "quickshell.service is enabled too: that's a second shell. Disable it: systemctl --user disable --now quickshell.service"
 fi
+# Noctalia: section 9 offers to turn it off (tools/migrate-noctalia.sh)
+noctalia=0
+if [ -n "$(pacman -Qq noctalia cachyos-hypr-noctalia noctalia-greeter 2>/dev/null)" ] || command -v noctalia >/dev/null \
+    || [ -d "$CONFIG/noctalia" ]; then noctalia=1; fi
 others=()
-for p in noctalia waybar mako dunst swaync ags hyprpanel fnott; do pgrep -x "$p" >/dev/null 2>&1 && others+=("$p"); done
+for p in noctalia waybar mako dunst swaync ags hyprpanel fnott; do
+    [ "$p" = noctalia ] && [ "$noctalia" = 1 ] && [ "$UPDATE" = 0 ] && continue
+    pgrep -x "$p" >/dev/null 2>&1 && others+=("$p")
+done
 [ "${#others[@]}" = 0 ] || warn "also running: ${others[*]} — stop them and take them out of your autostart (one bar and one notification server at a time)"
 
 if [ "$UPDATE" = 0 ]; then
@@ -476,19 +497,29 @@ fi
 
 # ===== 7. Login screen =====
 
-if [ "$GREETER" = 1 ]; then
+if [ "$GREETER" = 1 ] && ! command -v greetd >/dev/null && [ "$DRY" = 0 ]; then
     step "Login screen (greetd)"
-    command -v greetd >/dev/null || [ "$DRY" = 1 ] || die "greetd isn't installed (it's in packages.txt [greeter])"
+    warn "greetd isn't installed (packages.txt [greeter]): login screen skipped. Later: $REPO/install.sh --greeter"
+elif [ "$GREETER" = 1 ]; then
+    step "Login screen (greetd)"
     [ -w "$GREETER_DIR" ] || run sudo "$REPO/greeter/install.sh"
     run "$REPO/greeter/update.sh"
+    # (asked a moment ago whether to install it: a yes then is the default now)
     if grep -qs 'qs-greeter/session.sh' /etc/greetd/config.toml; then
         ok "greetd already uses it"
-    elif ask "Make greetd use it? (after a reboot; your current one is backed up)" n; then
+    elif ask "Make greetd use it? (after a reboot; your current one is backed up)" "$([ "$GREETER_ASKED" = 1 ] && echo y || echo n)"; then
         run sudo "$REPO/greeter/install.sh" enable
         remember GREETER_ENABLED 1
         info "if it doesn't come up: Ctrl+Alt+F2, log in, sudo $REPO/greeter/install.sh disable && sudo systemctl restart greetd"
     else
         info "later: sudo $REPO/greeter/install.sh enable"
+    fi
+    # greetd only shows it if greetd is the login manager (not sddm, gdm...):
+    # switching is left to you (it means turning the current one off)
+    if ! systemctl is-enabled greetd >/dev/null 2>&1; then
+        dm="$(readlink /etc/systemd/system/display-manager.service 2>/dev/null || true)"; dm="${dm##*/}"; dm="${dm%.service}"
+        warn "greetd isn't your login manager${dm:+ ($dm is)}: until it is, the login screen won't show up. To switch:"
+        info "  sudo systemctl disable ${dm:-<your login manager>} && sudo systemctl enable greetd   (then reboot)"
     fi
 elif [ -w "$GREETER_DIR" ]; then
     step "Login screen"
@@ -525,6 +556,24 @@ if in_session; then
             warn "keys bound twice (by you and by LegShell): move yours to another key"
             printf '%s\n' "$clashes" | sed 's/^/      /'
         fi
+    fi
+fi
+
+# ===== 9. Coming from Noctalia =====
+
+# Turning it off (its autostart, keys and rules in ~/.config/hypr, the apps'
+# colors) needs LegShell running, or there'd be no bar. Removing the packages
+# is a second run, after logging in through the new login screen.
+if [ "$noctalia" = 1 ] && [ "$UPDATE" = 0 ]; then
+    step "Noctalia"
+    if [ "$DRY" = 0 ] && [ "$(systemctl --user is-active legshell 2>/dev/null)" != active ]; then
+        info "it's installed here: once LegShell is running, turn it off with"
+        info "  $REPO/tools/migrate-noctalia.sh   (docs/install.md §4.10)"
+    elif ask "Noctalia is installed: turn it off now? (tools/migrate-noctalia.sh: it backs up what it changes)" y; then
+        margs=(); [ "$DRY" = 1 ] && margs+=(--dry-run); [ "$YES" = 1 ] && margs+=(--yes)
+        "$REPO/tools/migrate-noctalia.sh" "${margs[@]}" || warn "tools/migrate-noctalia.sh stopped: run it again once you've looked at the message above"
+    else
+        info "later: $REPO/tools/migrate-noctalia.sh   (docs/install.md §4.10)"
     fi
 fi
 

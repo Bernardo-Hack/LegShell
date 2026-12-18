@@ -412,6 +412,12 @@ or the wallpaper's colors, in System → Appearance (`Super+Z`).
 
 ### 4.7 Login screen (optional)
 
+`install.sh` asks on a first install whether to set it up (no by default;
+`--greeter` says yes without asking), and then again before greetd switches to
+it. It only shows up if greetd is your login manager: coming from SDDM or GDM,
+`install.sh` says so and gives the commands to switch (`sudo systemctl disable
+sddm && sudo systemctl enable greetd`, then reboot). By hand:
+
 Test, install and enable it, as in [Login screen (greetd)](usage.md#login-screen-greetd), and
 **reboot the PC**. If it doesn't open, the same text explains how to go back to
 the previous one from the terminal (`Ctrl+Alt+F2`). The shell checks **once, at
@@ -449,6 +455,24 @@ The commands and the checklist in section 5.
 This shell does everything Noctalia did, so **don't run both together**. In
 order: the new shell working first (steps 4.2 to 4.9), Noctalia removed last.
 That way you are never left without a bar, a login screen or a session.
+
+`tools/migrate-noctalia.sh` does the steps below for you, in two runs
+(`install.sh` offers the first one when it finds Noctalia). The first one turns
+Noctalia off: it comments out what still starts or calls it in `~/.config/hypr`
+(its autostart line, its keys, its rules; each file is backed up, and it writes
+an `undo.sh`), stops it, and points the apps' colors at LegShell's. The second one, with `--remove`, removes the packages and the
+leftover files, after checking that the login screen and the NVIDIA variables
+don't go with them. `--dry-run` shows what each would do:
+
+```sh
+~/.local/share/legshell/tools/migrate-noctalia.sh --dry-run
+~/.local/share/legshell/tools/migrate-noctalia.sh
+# reboot, log in through LegShell's login screen (if you set it up), then:
+~/.local/share/legshell/tools/migrate-noctalia.sh --remove
+```
+
+Lines that mention Noctalia in the middle of a larger statement are only
+listed, for you to change by hand. By hand, the steps are:
 
 1. **Stop Noctalia.** In `~/.config/hypr/config/autostart.lua`, delete the
    `hl.exec_cmd("noctalia")` line. Replace the binds that still call Noctalia
