@@ -70,6 +70,7 @@ screen too, without asking: a first install asks whether you want it,
 
 ```sh
 ~/.local/share/legshell/update.sh      # git pull (fast-forward only) + install.sh again + restarts the shell
+~/.local/share/legshell/update.sh --branch development   # the same, on another branch (--branch main goes back)
 ~/.local/share/legshell/uninstall.sh   # undoes it: services, links, your ~/.config/hypr back
 ```
 
