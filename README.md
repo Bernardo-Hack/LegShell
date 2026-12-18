@@ -8,18 +8,28 @@ Tested with: **CachyOS/Arch**, **Hyprland 0.57.2 (Lua config)**, **Quickshell 0.
 
 ## Screenshots
 
-|                                                                                       |                                                                          |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| ![Launcher: Apps](docs/screenshots/launcher-apps.webp)                                | ![Launcher: Emojis](docs/screenshots/launcher-emoji.webp)                |
-| **Launcher**: tabs on top, list on the left, preview on the right (`Super+D`) | **Emojis** (`Super+.`)                                           |
-| ![Launcher: Hardware](docs/screenshots/launcher-hardware.webp)                        | ![Launcher: Settings](docs/screenshots/launcher-settings.webp)           |
-| **Hardware**: audio, brightness, network, Bluetooth, power (`Super+X`)        | **Settings**: appearance, theme, wallpaper, language (`Super+Z`) |
-| ![Launcher: Media](docs/screenshots/launcher-media.webp)                              | ![Window switcher](docs/screenshots/switcher.webp)                       |
-| **Media**, with the visualizer (`Super+A`)                                    | **Window switcher** around the cursor (`Super+Tab`)              |
-| ![Session menu](docs/screenshots/session.webp)                                        | ![Volume OSD](docs/screenshots/osd.webp)                                 |
-| **Session menu** (`Super+Alt+C`)                                              | Volume **OSD**, with the device                                    |
-| ![Lock screen](docs/screenshots/lock.webp)                                            | ![Login screen](docs/screenshots/greeter.webp)                           |
-| **Lock screen** (`Super+L`)                                                   | **Login screen** (greetd): session and power buttons               |
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/launcher-apps.webp" alt="Launcher: Apps"><br><b>Launcher</b>: tabs on top, list on the left, preview on the right (<code>Super+D</code>)</td>
+    <td width="50%"><img src="docs/screenshots/launcher-emoji.webp" alt="Launcher: Emojis"><br><b>Emojis</b> (<code>Super+.</code>)</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/launcher-hardware.webp" alt="Launcher: Hardware"><br><b>Hardware</b>: audio, brightness, network, Bluetooth, power (<code>Super+X</code>)</td>
+    <td width="50%"><img src="docs/screenshots/launcher-settings.webp" alt="Launcher: Settings"><br><b>Settings</b>: appearance, theme, wallpaper, language (<code>Super+Z</code>)</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/launcher-media.webp" alt="Launcher: Media"><br><b>Media</b>, with the visualizer (<code>Super+A</code>)</td>
+    <td width="50%"><img src="docs/screenshots/switcher.webp" alt="Window switcher"><br><b>Window switcher</b> around the cursor (<code>Super+Tab</code>)</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/session.webp" alt="Session menu"><br><b>Session menu</b> (<code>Super+Alt+C</code>)</td>
+    <td width="50%"><img src="docs/screenshots/osd.webp" alt="Volume OSD"><br>Volume <b>OSD</b>, with the device</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/lock.webp" alt="Lock screen"><br><b>Lock screen</b> (<code>Super+L</code>)</td>
+    <td width="50%"><img src="docs/screenshots/greeter.webp" alt="Login screen"><br><b>Login screen</b> (greetd): session and power buttons</td>
+  </tr>
+</table>
 
 (The screenshots are in `docs/screenshots/`.)
 
@@ -71,14 +81,14 @@ Something not working: [common problems](docs/install.md#8-common-problems).
 
 ## Documentation
 
-|                                                                |                                                                                                                                         |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| [docs/install.md](docs/install.md)                              | packages, what the installer changes, manual install, NVIDIA, coming from Noctalia, what depends on the hardware, common problems       |
-| [docs/usage.md](docs/usage.md)                                  | the bar, the launcher and its sections, notifications, lock and login screens, screenshots, wallpaper, theme and the other apps' colors |
-| [docs/ipc.md](docs/ipc.md)                                      | the `qs -c legshell ipc call ...` commands, for your own binds and scripts                                                            |
-| [docs/development.md](docs/development.md)                      | repository layout, conventions, `tools/check.sh`                                                                                      |
+| Document                                                         | What it covers                                                                                                                          |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| [docs/install.md](docs/install.md)                               | packages, what the installer changes, manual install, NVIDIA, coming from Noctalia, what depends on the hardware, common problems       |
+| [docs/usage.md](docs/usage.md)                                   | the bar, the launcher and its sections, notifications, lock and login screens, screenshots, wallpaper, theme and the other apps' colors |
+| [docs/ipc.md](docs/ipc.md)                                       | the `qs -c legshell ipc call ...` commands, for your own binds and scripts                                                              |
+| [docs/development.md](docs/development.md)                       | repository layout, conventions, `tools/check.sh`                                                                                        |
 | [docs/bar.md](docs/bar.md), [docs/launcher.md](docs/launcher.md) | how the bar and the launcher work inside                                                                                                |
-| [CHANGELOG.md](CHANGELOG.md)                                    | what changed in each version                                                                                                            |
+| [CHANGELOG.md](CHANGELOG.md)                                     | what changed in each version                                                                                                            |
 
 ## AI use
 
