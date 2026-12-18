@@ -43,6 +43,12 @@ Singleton {
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream)
     readonly property var sources: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream)
 
+    // What the Áudio page lists: without the ones with nothing plugged in (a
+    // laptop's HDMI outputs and headset mic exist even with no cable), unless
+    // it's the one in use. The IPC keeps listing all of them.
+    readonly property var shownSinks: sinks.filter(n => n === sink || !AudioCards.unplugged.includes(n.name))
+    readonly property var shownSources: sources.filter(n => n === source || !AudioCards.unplugged.includes(n.name))
+
     // Apps playing sound right now (Spotify, Firefox, Discord...): PipeWire's
     // "Stream/Output/Audio" nodes, which Quickshell flags as stream + sink.
     // Each has its own volume, on top of the output's.

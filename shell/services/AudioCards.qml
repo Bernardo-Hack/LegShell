@@ -9,12 +9,17 @@ import QtQuick
 // "Analog Stereo Output + Mono Input", or Off). Quickshell's Pipewire module
 // doesn't expose profiles, so this asks pactl (pipewire-pulse).
 //
+// It also says which outputs/inputs have nothing plugged in: a device's active
+// port (its jack, the HDMI connector) is "not available" then — what
+// pavucontrol marks "(unplugged)". Quickshell's nodes don't carry that either.
+//
 // Read while `watching` is on (the launcher's Áudio page), and again whenever
 // pactl reports a card change (a profile switched here or in pavucontrol, a
-// card plugged in).
+// card plugged in, a cable plugged into a jack).
 //
 //   AudioCards.cardOf(node)              the card a device (PwNode) belongs to
 //   AudioCards.setProfile(card, profile) switch it
+//   AudioCards.unplugged                 node names with nothing plugged in
 Singleton {
     id: root
 
@@ -23,6 +28,9 @@ Singleton {
     // Only the profiles that are available (like pavucontrol's default "Hide
     // unavailable card profiles"), plus the active one even if it isn't.
     property var cards: []
+    // ["alsa_output.pci-0000_00_1f.3-platform-skl_hda_dsp_generic.HiFi__HDMI1__sink", …]
+    // (pactl's sink/source name is the PipeWire node's node.name)
+    property var unplugged: []
     property bool watching: false
     onWatchingChanged: if (watching) refresh()
 
@@ -49,11 +57,21 @@ Singleton {
 
     Process {
         id: reader
-        command: ["pactl", "-f", "json", "list", "cards"]
+        // Three JSON lists in one go, split by a "---" line
+        command: ["sh", "-c", "pactl -f json list cards; echo; echo ---; pactl -f json list sinks; echo; echo ---; pactl -f json list sources"]
         stdout: StdioCollector {
             onStreamFinished: {
+                const [cards, sinks, sources] = text.split("\n---\n");
                 try {
-                    root.cards = JSON.parse(text).map(c => ({
+                    // ports: [{ name, availability: "available" | "not available" | "availability unknown" }]
+                    root.unplugged = [...JSON.parse(sinks), ...JSON.parse(sources)]
+                        .filter(d => d.ports?.find(p => p.name === d.active_port)?.availability === "not available")
+                        .map(d => d.name);
+                } catch (e) {
+                    root.unplugged = [];
+                }
+                try {
+                    root.cards = JSON.parse(cards).map(c => ({
                         id: String(c.properties?.["object.id"] ?? c.index),
                         name: c.name,
                         description: c.properties?.["device.description"] ?? c.name,

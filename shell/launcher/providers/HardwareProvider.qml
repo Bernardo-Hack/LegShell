@@ -29,7 +29,7 @@ PagedProvider {
                     : I18n.t("Nenhum dispositivo"),
                 icon: Audio.muted ? "volume-x" : "volume-2",
                 words: "som volume microfone mic saida entrada alto falante "
-                    + [...Audio.sinks, ...Audio.sources].map(n => Audio.nodeName(n)).join(" ")
+                    + [...Audio.shownSinks, ...Audio.shownSources].map(n => Audio.nodeName(n)).join(" ")
             },
             {
                 key: "settings:display",
@@ -113,10 +113,10 @@ PagedProvider {
             I18n.t("%1 dispositivos", nodes.length), current ? I18n.t("em uso: %1", Audio.nodeName(current)) : ""
         ].filter(t => t).join(" · ");
         const sections = [
-            { name: "output", icon: "speaker", title: I18n.t("Saída"), subtitle: inUse(Audio.sinks, Audio.sink), startOpen: true,
-              rows: () => sized(Audio.sinks.map(n => device(n, "sink", n === Audio.sink))) },
-            { name: "input", icon: "mic", title: I18n.t("Entrada"), subtitle: inUse(Audio.sources, Audio.source),
-              rows: () => sized(Audio.sources.map(n => device(n, "source", n === Audio.source))) }
+            { name: "output", icon: "speaker", title: I18n.t("Saída"), subtitle: inUse(Audio.shownSinks, Audio.sink), startOpen: true,
+              rows: () => sized(Audio.shownSinks.map(n => device(n, "sink", n === Audio.sink))) },
+            { name: "input", icon: "mic", title: I18n.t("Entrada"), subtitle: inUse(Audio.shownSources, Audio.source),
+              rows: () => sized(Audio.shownSources.map(n => device(n, "source", n === Audio.source))) }
         ];
         const off = AudioCards.cards.filter(c => c.active === "off");
         if (off.length > 0) sections.push({
