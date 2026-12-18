@@ -36,10 +36,10 @@ PagedProvider {
                 kind: "display",
                 title: I18n.t("Brilho"),
                 subtitle: Brightness.available
-                    ? Brightness.monitors.map(m => `${m.connector} ${m.ready ? Math.round(m.value * 100 / m.max) + "%" : "…"}`).join(" · ")
-                    : I18n.t("Nenhum monitor com DDC/CI"),
+                    ? Brightness.monitors.map(m => `${m.connector} ${m.ready ? Math.round(m.value * 100 / m.max) + "%" : m.failed ? "—" : "…"}`).join(" · ")
+                    : I18n.t("Nenhum monitor com brilho ajustável"),
                 icon: "sun",
-                words: "monitor tela luz ddc night light luz noturna"
+                words: "monitor tela luz ddc backlight notebook laptop night light luz noturna"
             },
             {
                 key: "settings:network",
@@ -140,7 +140,8 @@ PagedProvider {
             title: I18n.t("Nenhum monitor respondeu ao DDC/CI. Ele precisa estar ligado no menu do monitor, e o ddcutil instalado.")
         });
         list.push(...sized(Brightness.monitors.map(m => ({
-            key: "brightness:" + m.connector, type: "brightness", connector: m.connector, model: m.model
+            key: "brightness:" + m.connector, type: "brightness", connector: m.connector,
+            model: m.kind === "backlight" ? I18n.t("Tela do notebook") : m.model
         }))));
         return list.concat(nightLightRows());
     }
@@ -575,6 +576,7 @@ PagedProvider {
     }
 
     onPageKindChanged: {
+        if (pageKind === "display") Brightness.refresh();
         if (pageKind === "network" && Network.devices.some(d => d.type === Net.DeviceType.Wifi)) Network.refreshAutoconnect();
     }
 }

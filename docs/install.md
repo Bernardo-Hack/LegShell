@@ -50,7 +50,7 @@ sudo pacman -S --needed quickshell hyprland uwsm xdg-desktop-portal-hyprland \
 | `libnotify` | `notify-send` (end of the timer, testing notifications) |
 | `power-profiles-daemon` | power profile (Power saver / Balanced / Performance) in System → Hardware → Power |
 | `upower` | battery (laptops) in System → Hardware → Power |
-| `ddcutil` | external monitor brightness in System → Hardware → Brightness (the package already installs the udev rule that opens up `/dev/i2c-*`) |
+| `ddcutil` | external monitor brightness in System → Hardware → Brightness (the package already installs the udev rule that opens up `/dev/i2c-*`; a laptop's own screen doesn't need it) |
 | `hyprsunset` | night light in System → Hardware → Brightness |
 | `bluez` + `bluez-utils` | Bluetooth in System → Hardware (afterwards: `systemctl enable --now bluetooth`) |
 | `hypridle` | lock / turn off the screens / suspend when idle (section 3.1) |
@@ -592,7 +592,7 @@ up:
 | CPU temperature (`services/SysInfo.qml`) | the `coretemp` (Intel), `k10temp`/`zenpower` (AMD) sensor | stays at 0 |
 | Caps/Num Lock OSD | keyboard LEDs in `/sys/class/leds/*::capslock` | doesn't show up |
 | Camera indicator (bar) | a regular USB webcam (`uvcvideo` driver) | the camera icon doesn't show up (microphone and screen still do) |
-| Brightness (Hardware, `brightness` IPC) | an **external** monitor with DDC/CI on (in the monitor's menu) + `ddcutil` | the brightness items don't show up; a laptop screen (`/sys/class/backlight`) is **not yet** supported |
+| Brightness (Hardware, `brightness` IPC) | an **external** monitor with DDC/CI on (in the monitor's menu) + `ddcutil`; a **laptop** screen needs nothing (`/sys/class/backlight`, written through logind) | the brightness items don't show up; a monitor that lists but doesn't answer shows "didn't answer" |
 | Night light (Hardware, `nightlight` IPC) | `hyprsunset` (Hyprland), a required package | — |
 | Bluetooth (Hardware) | an adapter + `bluetooth.service` running | shows "No adapter" |
 | Wi-Fi (Hardware) | a Wi-Fi card managed by NetworkManager | the Wi-Fi items don't show up |

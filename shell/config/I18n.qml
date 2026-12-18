@@ -136,7 +136,7 @@ Singleton {
         "Bluetooth": "Bluetooth",
         "Nenhum dispositivo": "No devices",
         "mudo": "muted",
-        "Nenhum monitor com DDC/CI": "No DDC/CI monitor",
+        "Nenhum monitor com brilho ajustável": "No monitor with adjustable brightness",
         "Desconectado": "Disconnected",
         "Conectado": "Connected",
         "Cabo": "Cable",
@@ -154,6 +154,8 @@ Singleton {
 
         // --- Hardware: display ---
         "lendo…": "reading…",
+        "não respondeu": "didn't answer",
+        "Tela do notebook": "Laptop screen",
         "Nenhum monitor respondeu ao DDC/CI. Ele precisa estar ligado no menu do monitor, e o ddcutil instalado.":
             "No monitor answered over DDC/CI. It must be enabled in the monitor's menu, and ddcutil installed.",
         "Luz noturna": "Night light",

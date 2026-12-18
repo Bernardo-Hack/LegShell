@@ -11,6 +11,7 @@ PageRow {
     body: brightBody
     readonly property var monitor: Brightness.find(row?.connector ?? "")
     readonly property bool ready: monitor?.ready ?? false
+    readonly property bool failed: !ready && (monitor?.failed ?? false)
     readonly property int percent: ready ? Math.round(monitor.value * 100 / monitor.max) : 0
 
     color: focused ? Theme.colors.surfaceVariant : Qt.alpha(Theme.colors.surfaceVariant, 0.5)
@@ -32,7 +33,7 @@ PageRow {
             active: bright.ready
             value: bright.percent / 100
             icon: "sun"
-            text: bright.ready ? bright.percent + "%" : "…"
+            text: bright.ready ? bright.percent + "%" : bright.failed ? "—" : "…"
         }
 
         BarText {
@@ -45,7 +46,7 @@ PageRow {
         HintText {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            text: bright.ready ? (bright.row?.model ?? "") : I18n.t("lendo…")
+            text: bright.ready ? (bright.row?.model ?? "") : bright.failed ? I18n.t("não respondeu") : I18n.t("lendo…")
             elide: Text.ElideRight
         }
 
