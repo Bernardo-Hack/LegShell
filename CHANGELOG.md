@@ -4,6 +4,65 @@ Versions follow [semantic versioning](https://semver.org): while LegShell is
 0.x, a minor version (0.2, 0.3…) may change settings, binds or file locations;
 `update.sh` and the notes here say what to do.
 
+## 0.1.1 — 2026-12-22
+
+Nothing to do when updating: `update.sh` brings it all. The new gestures and
+the KeepSecret rule are in the `hypr/user/` models, which only a new install
+copies: to get them, turn on `inputs.lua` and `rules.lua` in Settings →
+LegShell → Hyprland files (your files are replaced by the models, and kept
+in a backup), or copy the parts you want by hand.
+
+### Shell
+
+- **Brightness on laptops**: the laptop's own screen shows up on the
+  Brightness page, the brightness keys and the OSD, read from
+  `/sys/class/backlight` and set through logind (no root, no extra package).
+  It stops at 1%, since 0 can turn the panel fully off.
+- **Brightness that never loaded**: outputs that `ddcutil` lists but that
+  don't answer DDC/CI ("Invalid display": a laptop's panel, a monitor with
+  DDC/CI off; "Phantom display") are left out. A monitor that misses a read
+  is tried again (2, 5 and 10 s later), then shows "didn't answer" instead
+  of reading forever, and is read again each time the page opens.
+- **Audio page**: outputs and inputs with nothing plugged in (a laptop's HDMI
+  outputs and headset mic with no cable) are left out, unless one is in use.
+  Plugging a cable in shows it. The IPC still lists every device.
+
+### Hyprland config
+
+- **Hyprland files** (Settings → LegShell): a switch per `~/.config/hypr/user/`
+  file. The ones turned on are replaced by the repository's model every time
+  `update.sh` or `install.sh` runs, yours backed up first in
+  `~/.local/state/legshell/user-sync-<date>/`; the others stay yours, as
+  before. The list is `~/.config/legshell/user-sync`; IPC `updates
+  userFiles` / `setUserSync`.
+- `user/inputs.lua` model: touchpad gestures. Four fingers sideways switch
+  workspaces, four fingers down open the `Super+S` scratchpad, three fingers
+  sideways scroll a scrolling workspace and a three-finger pinch zooms at
+  the cursor. A swipe switches at 30% of the way, and a whole workspace is
+  150 px of swipe.
+- `user/rules.lua` model: KeepSecret floats at 65% of the monitor.
+
+### Install
+
+- **Coming from Noctalia**: `tools/migrate-noctalia.sh` turns it off in two
+  runs, so there's never a moment without a bar or a login screen. The first
+  comments out what starts or calls Noctalia in `~/.config/hypr`, stops it
+  and points GTK, kitty, alacritty, btop, qt6ct and Dolphin at LegShell's
+  colors, with a backup and an `undo.sh`. `--remove`, after a reboot,
+  removes its packages and files. `install.sh` offers the first run when it
+  finds Noctalia (docs/install.md §4.10).
+- `install.sh` asks on a first install whether to set up the login screen
+  (`--greeter` still says yes without asking), and says how to switch from
+  another login manager (sddm, gdm…) to greetd.
+- `update.sh --branch <name>` switches to another branch and updates it
+  (`--branch development` to try what isn't released, `--branch main` to go
+  back). A local branch that followed nothing now follows the GitHub one
+  instead of stopping with "follows no remote branch".
+
+### Docs
+
+- README: the screenshots and docs tables without an empty header row.
+
 ## 0.1.0 — 2026-12-08
 
 The first tagged version: a complete replacement for Noctalia on Hyprland with a

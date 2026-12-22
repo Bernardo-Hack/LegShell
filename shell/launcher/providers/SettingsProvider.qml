@@ -207,6 +207,7 @@ PagedProvider {
                 hint: "", toggle: Preferences.updateCheck
             }
         ];
+        if (u.isClone && u.userModels.length > 0) list.push(...sectioned([userSyncSection()]));
         const sections = [];
         if (u.incoming.length > 0) sections.push({
             name: "about:incoming", icon: "sparkles", title: I18n.t("O que vem na atualização"), startOpen: true,
@@ -226,6 +227,44 @@ PagedProvider {
         });
         if (sections.length > 0) list.push({ key: "label:changelog", type: "label", title: I18n.t("Changelog") });
         return list.concat(sectioned(sections));
+    }
+
+    readonly property var userFileInfo: ({
+        "animations.lua": I18n.t("Animações das janelas"),
+        "autostart.lua": I18n.t("Programas abertos com o Hyprland"),
+        "binds.lua": I18n.t("Atalhos de janelas, workspaces e apps"),
+        "decorations.lua": I18n.t("Bordas, cantos, sombra e blur"),
+        "inputs.lua": I18n.t("Teclado, mouse, touchpad e gestos"),
+        "layouts.lua": I18n.t("Ajustes dos layouts"),
+        "misc.lua": I18n.t("Opções gerais"),
+        "monitors.lua": I18n.t("Monitores, refeitos com os de agora"),
+        "rules.lua": I18n.t("Regras de janelas e apps"),
+        "variables.lua": I18n.t("Variáveis: monitores, apps, cores"),
+        "workspaces.lua": I18n.t("Workspaces e o layout de cada um")
+    })
+
+    function userSyncSection(): var {
+        const u = Updates;
+        const integrate = u.installMode === "integrate";
+        return {
+            name: "about:usersync", icon: "folder-sync", title: I18n.t("Arquivos do Hyprland"),
+            subtitle: integrate ? I18n.t("não usados com --integrate")
+                : u.userSync.length === 0 ? I18n.t("todos seus")
+                : u.userSync.length === 1 ? I18n.t("1 sincronizado com o repositório")
+                : I18n.t("%1 sincronizados com o repositório", u.userSync.length),
+            rows: () => [
+                { key: "about:usersync:note", type: "note",
+                  title: integrate
+                    ? I18n.t("A instalação com --integrate usa o seu hyprland.lua, sem os arquivos de user/.")
+                    : I18n.t("Os ligados são trocados pelo modelo do repositório a cada atualização; o seu fica em ~/.local/state/legshell/user-sync-<data>/. Os desligados são seus e nunca mudam.") },
+                ...u.userModels.map((n, i) => ({
+                    key: "usersync:" + n, type: "action", kind: "usersync", file: n,
+                    half: i % 2 === 0 ? "left" : "right", muted: true,
+                    icon: "file-sliders", title: "user/" + n,
+                    subtitle: root.userFileInfo[n] ?? "", hint: "", toggle: u.userSyncOn(n)
+                }))
+            ]
+        };
     }
 
     property string dirChoices: ""
@@ -414,6 +453,7 @@ PagedProvider {
                 Weather.clearMatches();
             } else if (row.kind === "weatherclear") Preferences.setWeatherPlace(null);
             else if (row.kind === "updatecheck") Preferences.setUpdateCheck(!Preferences.updateCheck);
+            else if (row.kind === "usersync") Updates.setUserSync(row.file, !row.toggle);
             else if (row.kind === "apptheme") Preferences.setAppTheme(row.app, !Preferences.appThemeOn(row.app));
             else if (row.kind === "update" && Updates.isClone) {
                 if (Updates.behind > 0) {

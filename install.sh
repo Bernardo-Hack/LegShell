@@ -337,35 +337,67 @@ adopt_defaults() {
     info "${D}your files as they were: ${bak/#$HOME/\~}$N"
 }
 
-# Your files in user/: copied from the models once, never overwritten
+# One user/ model as this computer gets it, on stdout: monitors.lua with the
+# monitors as they are now, inputs.lua with the keyboard layout (localectl).
+model_of() {
+    local f="$REPO/hypr/user/$1" monitors layout variant
+    case "$1" in
+    monitors.lua)
+        monitors="$(current_monitors)"
+        if [ -n "$monitors" ]; then
+            sed '/^hl\.monitor/,$d' "$f"
+            echo 'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })   -- any other'
+            echo; echo "-- As they were when install.sh wrote this file:"; echo "$monitors"
+            return
+        fi ;;
+    inputs.lua)
+        layout="$(localectl status 2>/dev/null | awk -F': *' '/X11 Layout/ { print $2 }')"
+        variant="$(localectl status 2>/dev/null | awk -F': *' '/X11 Variant/ { print $2 }')"
+        if [ -n "$layout" ]; then
+            sed -e "s|kb_layout = \"us\",.*|kb_layout = \"$layout\",   -- from localectl when install.sh wrote this file|" \
+                -e "${variant:+s|-- kb_variant = \"\",|kb_variant = \"$variant\",|}" "$f"
+            return
+        fi ;;
+    esac
+    cat "$f"
+}
+
+# The user/ files to keep equal to the models (Settings → LegShell → Hyprland
+# files, or by hand): one name per line, "#" comments.
+USER_SYNC="$CONFIG/legshell/user-sync"
+user_sync_list() {
+    [ -f "$USER_SYNC" ] || return 0
+    sed -e 's/#.*//' -e 's/[[:space:]]//g' "$USER_SYNC" | grep -E '^[A-Za-z0-9_.-]+\.lua$' || true
+}
+
+# Your files in user/: copied from the models once, and from then on yours,
+# except the ones in USER_SYNC: those are replaced by the model on every run
+# (yours kept in $STATE/user-sync-<date>/).
 user_files() {
-    local f name dst monitors layout variant
+    local f name dst tmp bak="" sync
+    sync=" $(user_sync_list | tr '\n' ' ') "
     run mkdir -p "$HYPR/user"
     for f in "$REPO"/hypr/user/*.lua; do
         name="$(basename "$f")"; dst="$HYPR/user/$name"
-        [ -e "$dst" ] && continue
-        case "$name" in
-        monitors.lua)
-            monitors="$(current_monitors)"
-            if [ -n "$monitors" ] && [ "$DRY" = 0 ]; then
-                { sed '/^hl\.monitor/,$d' "$f"
-                  echo 'hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })   -- any other'
-                  echo; echo "-- As they were when LegShell was installed:"; echo "$monitors"; } > "$dst"
-                ok "user/$name: your $(echo "$monitors" | wc -l) monitor(s) as they are now"
-                continue
-            fi ;;
-        inputs.lua)
-            layout="$(localectl status 2>/dev/null | awk -F': *' '/X11 Layout/ { print $2 }')"
-            variant="$(localectl status 2>/dev/null | awk -F': *' '/X11 Variant/ { print $2 }')"
-            if [ -n "$layout" ] && [ "$DRY" = 0 ]; then
-                sed -e "s|kb_layout = \"us\",.*|kb_layout = \"$layout\",   -- from localectl when LegShell was installed|" \
-                    -e "${variant:+s|-- kb_variant = \"\",|kb_variant = \"$variant\",|}" "$f" > "$dst"
-                ok "user/$name: keyboard layout \"$layout\"${variant:+ ($variant)}"
-                continue
-            fi ;;
-        esac
-        run install -m 644 "$f" "$dst"
-        ok "user/$name (model)"
+        tmp="$(mktemp)"
+        model_of "$name" > "$tmp"
+        if [ ! -e "$dst" ]; then
+            if [ "$DRY" = 1 ]; then info "would copy user/$name (model)"
+            else install -m 644 "$tmp" "$dst"; ok "user/$name (model)"; fi
+        elif [[ "$sync" == *" $name "* ]] && ! cmp -s "$tmp" "$dst"; then
+            # Without Hyprland running, monitors.lua would lose your monitors
+            if [ "$name" = monitors.lua ] && [ -z "$(current_monitors)" ]; then
+                warn "user/monitors.lua: not synced (Hyprland isn't running, so the monitors can't be read)"
+            elif [ "$DRY" = 1 ]; then
+                info "would replace user/$name with the model (synced)"
+            else
+                [ -n "$bak" ] || { bak="$STATE/user-sync-$TS"; mkdir -p "$bak"; }
+                cp -a "$dst" "$bak/$name"
+                cat "$tmp" > "$dst"
+                ok "user/$name: replaced by the model (synced; yours: ${bak/#$HOME/\~}/$name)"
+            fi
+        fi
+        rm -f "$tmp"
     done
 }
 

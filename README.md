@@ -50,7 +50,8 @@ present), creates the links, generates your `user/` files, installs and
 enables the services and checks the config with Hyprland itself before
 applying it. It only asks for `sudo` for packages and system services. It can
 run again: whatever is already done is skipped, and your `user/` files are
-never overwritten.
+never overwritten, except the ones you choose to keep equal to LegShell's
+(Settings → LegShell → Hyprland files).
 
 - **Full** (default): LegShell's Hyprland config. Your `~/.config/hypr` is
   copied to `~/.config/hypr.bak-<date>`; its other files (`hypridle.conf`,

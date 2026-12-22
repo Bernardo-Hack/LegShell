@@ -102,4 +102,6 @@ The full list, straight from the running shell: `qs -c legshell ipc show`.
 | `updates` | `check` | looks for a LegShell update (`git fetch`); returns at once, `get` shows the result |
 | | `setAuto <true\|false>` | check on its own (at start, then every 6 h) and notify, or only when asked |
 | | `get` | version, commit, branch and the last check: up to date / update available (how many commits) and when; "checking…" while `check` runs |
+| | `userFiles` | each `hypr/user/` model: `synced` (replaced by the model on every update) or `yours` |
+| | `setUserSync <file> <true\|false>` | sync that file or keep it yours (`inputs` or `inputs.lua`) |
 | `appthemes` | `apply` | rewrites the other apps' color files now |

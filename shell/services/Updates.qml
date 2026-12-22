@@ -113,6 +113,7 @@ Singleton {
                 root.branch = lines[2].trim();
                 root.localChanges = parseInt(lines[3]) || 0;
                 root.isClone = true;
+                if (!models.running) models.running = true;
             }
         }
     }
@@ -169,7 +170,70 @@ Singleton {
         }
     }
 
+    // ===== Hyprland files kept equal to the models =====
+    // hypr/user/*.lua are models: install.sh copies each into
+    // ~/.config/hypr/user/ once, and from then on it's yours. The ones listed
+    // in ~/.config/legshell/user-sync (one name per line) are replaced by the
+    // model on every update.sh / install.sh run instead, yours backed up first.
+    // Only the full install has user/ files (--integrate keeps your config).
+    readonly property string userSyncFile: (Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config") + "/legshell/user-sync"
+    property var userModels: []        // ["animations.lua", …] in the repo
+    property var userSync: []          // the ones replaced on update
+    property string installMode: ""    // "full" | "integrate" | "" (no install record)
+
+    function userSyncOn(name: string): bool { return userSync.includes(name); }
+
+    function setUserSync(name: string, on: bool) {
+        if (!userModels.includes(name)) return;
+        // in the models' order; names that aren't models anymore are dropped
+        userSync = userModels.filter(n => n === name ? on : userSync.includes(n));
+        syncWrite.restart();
+    }
+
+    Process {
+        id: models
+        command: ["sh", "-c", "cd \"$1/hypr/user\" && ls -1 -- *.lua", "sh", root.repo]
+        stdout: StdioCollector {
+            onStreamFinished: root.userModels = text.split("\n").filter(n => /^[A-Za-z0-9_.-]+\.lua$/.test(n))
+        }
+    }
+
+    // Same rules as install.sh's user_sync_list: "#" comments, blanks ignored
+    FileView {
+        path: root.userSyncFile
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: root.userSync = text().split("\n").map(l => l.replace(/#.*/, "").replace(/\s/g, ""))
+                                       .filter(n => /^[A-Za-z0-9_.-]+\.lua$/.test(n))
+        onLoadFailed: root.userSync = []
+    }
+
+    // Written a moment after the last change (switches flipped in a row make one
+    // write); mkdir: ~/.config/legshell may not exist yet
+    Timer {
+        id: syncWrite
+        interval: 300
+        onTriggered: {
+            syncWriter.command = ["sh", "-c", "mkdir -p \"$(dirname \"$1\")\" && printf '%s' \"$2\" > \"$1\"", "sh", root.userSyncFile,
+                "# user/ files that install.sh / update.sh replace with LegShell's models (Settings → LegShell)\n"
+                + root.userSync.map(n => n + "\n").join("")];
+            syncWriter.running = true;
+        }
+    }
+    Process { id: syncWriter }
+
+    // The install record: MODE='full' or 'integrate'
+    FileView {
+        path: (Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state") + "/legshell/install.env"
+        printErrors: false
+        onLoaded: root.installMode = text().match(/^MODE='(\w+)'/m)?.[1] ?? ""
+        onLoadFailed: root.installMode = ""
+    }
+
     // qs -c legshell ipc call updates check | get | setAuto false
+    // qs -c legshell ipc call updates userFiles                  → the user/ files, synced or yours
+    // qs -c legshell ipc call updates setUserSync inputs true    → replaced by the model on update
     IpcHandler {
         target: "updates"
         // Starts the check and returns at once (git fetch can take up to 30 s):
@@ -192,6 +256,17 @@ Singleton {
             return `LegShell ${root.version || "?"} · ${root.commit} · ${root.branch} · ${state}`
                 + (root.error ? ` · ${root.error}` : "")
                 + (Preferences.updateCheck ? " · checks on its own" : " · checks only when asked");
+        }
+        function userFiles(): string {
+            if (root.userModels.length === 0) return "no hypr/user models found (not a git clone?)";
+            return root.userModels.map(n => `${root.userSyncOn(n) ? "synced" : "yours "}  ${n}`).join("\n")
+                + (root.installMode === "integrate" ? "\n(--integrate install: there are no user/ files to sync)" : "");
+        }
+        function setUserSync(file: string, on: bool): string {
+            const name = file.endsWith(".lua") ? file : file + ".lua";
+            if (!root.userModels.includes(name)) return `no model "${name}": ${root.userModels.join(", ")}`;
+            root.setUserSync(name, on);
+            return on ? `${name}: replaced by the model on every update (yours backed up)` : `${name}: yours, never replaced`;
         }
     }
 }

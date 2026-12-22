@@ -123,7 +123,14 @@ full config also loads `legshell/rules.lua`, the general window rules (dialogs
 and utility windows float, Picture-in-Picture, apps kept solid), updated with
 LegShell. The rest of LegShell's config (look, animations, layouts, workspaces,
 binds, game and app rules) is copied once into your `~/.config/hypr/user/` and
-is yours from then on. This section explains each
+is yours from then on, unless you choose to sync it: the files turned on in
+Settings → LegShell → **Hyprland files** (listed in
+`~/.config/legshell/user-sync`, one name per line) are replaced by the
+repository's model every time `install.sh` or `update.sh` runs. Yours is kept
+first in `~/.local/state/legshell/user-sync-<date>/`. `monitors.lua` and
+`inputs.lua` are rewritten as on a first install (the monitors as they are
+now, the keyboard layout from `localectl`); `monitors.lua` is skipped when
+Hyprland isn't running. This section explains each
 part.
 
 **What the shell needs, and what is yours:**
