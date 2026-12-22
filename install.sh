@@ -4,7 +4,7 @@
 # clone next to it, it clones LegShell into ~/.local/share/legshell itself
 # (or $LEGSHELL_DIR) and runs the install.sh in there.
 #
-#   curl -fsSL https://raw.githubusercontent.com/Bernardo-Hack/quickshell/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Bernardo-Hack/LegShell/main/install.sh | bash
 #   (options after it: ... | bash -s -- --integrate)
 #   ~/.local/share/legshell/install.sh        (from a clone)
 #
@@ -88,7 +88,7 @@ ask() {
 # here: clone it into $LEGSHELL_DIR (~/.local/share/legshell) and run the
 # install.sh in it with the same options. A function, so a download cut
 # halfway runs nothing.
-LEGSHELL_GIT="${LEGSHELL_GIT:-https://github.com/Bernardo-Hack/quickshell.git}"
+LEGSHELL_GIT="${LEGSHELL_GIT:-https://github.com/Bernardo-Hack/LegShell.git}"
 bootstrap() {
     local dest="${LEGSHELL_DIR:-$HOME/.local/share/legshell}" tmp=0
     [ "$(id -u)" != 0 ] || die "run it as your user, not root (it asks for sudo when needed)"

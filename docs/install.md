@@ -85,11 +85,10 @@ without it, the default cursor is used.
 
 ## 2. Getting the folder
 
-The folder is in the **private** `Bernardo-Hack/quickshell` repository on GitHub:
+The folder is the `Bernardo-Hack/LegShell` repository on GitHub:
 
 ```sh
-gh auth login            # if not logged in yet (private repository)
-gh repo clone Bernardo-Hack/quickshell ~/.local/share/legshell
+git clone https://github.com/Bernardo-Hack/LegShell.git ~/.local/share/legshell
 ```
 
 Or let `install.sh` get it: run from GitHub, with no clone next to it, it
@@ -99,7 +98,7 @@ installing it first if it's missing, and then runs the `install.sh` in there
 with the same options. Its questions still come to the terminal:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Bernardo-Hack/quickshell/main/install.sh | bash -s -- --integrate
+curl -fsSL https://raw.githubusercontent.com/Bernardo-Hack/LegShell/main/install.sh | bash -s -- --integrate
 ```
 
 Run that way again, it updates the folder (`git pull --ff-only`) and installs
@@ -555,7 +554,7 @@ over the shell's settings, keeps the old repo in
 runs `install.sh`:
 
 ```sh
-gh repo clone Bernardo-Hack/quickshell ~/.local/share/legshell
+git clone https://github.com/Bernardo-Hack/LegShell.git ~/.local/share/legshell
 ~/.local/share/legshell/tools/migrate-old-layout.sh --dry-run   # what it would do
 ~/.local/share/legshell/tools/migrate-old-layout.sh
 ```

@@ -36,7 +36,7 @@ Tested with: **CachyOS/Arch**, **Hyprland 0.57.2 (Lua config)**, **Quickshell 0.
 ## Quick install
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/Bernardo-Hack/quickshell/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Bernardo-Hack/LegShell/main/install.sh | bash
 ```
 
 It clones LegShell into `~/.local/share/legshell` itself and installs from

@@ -5,7 +5,7 @@
 # Moves them to LegShell's layout. Run it from a NEW clone (don't git pull
 # the old ~/.config/quickshell: main moved the shell into shell/):
 #
-#   gh repo clone Bernardo-Hack/quickshell ~/.local/share/legshell
+#   git clone https://github.com/Bernardo-Hack/LegShell.git ~/.local/share/legshell
 #   ~/.local/share/legshell/tools/migrate-old-layout.sh [--dry-run] [install.sh options]
 #
 # 1. stops and removes quickshell.service (a copy is kept)

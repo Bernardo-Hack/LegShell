@@ -1,6 +1,6 @@
 [Unit]
 Description=LegShell (Quickshell)
-Documentation=https://github.com/Bernardo-Hack/quickshell
+Documentation=https://github.com/Bernardo-Hack/LegShell
 PartOf=graphical-session.target
 After=graphical-session.target
 
