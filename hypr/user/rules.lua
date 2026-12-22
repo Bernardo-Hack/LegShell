@@ -95,3 +95,15 @@ hl.window_rule({
         "min(monitor_w, monitor_h)*0.65"
     },
 })
+
+-- KeepSecret
+hl.window_rule({
+    match = {
+        title = "^([Kk]eep[Ss]ecret)$"
+    },
+    float = true,
+    size = {
+        "max(monitor_w, monitor_h)*0.65",
+        "min(monitor_w, monitor_h)*0.65"
+    },
+})
