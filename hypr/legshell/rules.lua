@@ -30,6 +30,7 @@ hl.window_rule({
     },
     keep_aspect_ratio = true,
     pin               = true,
+    opacity = "1.0 override"
 })
 
 -- Opacity: apps that look wrong see-through stay solid
